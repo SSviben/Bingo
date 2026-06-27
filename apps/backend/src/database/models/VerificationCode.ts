@@ -4,7 +4,7 @@ import {
   VerificationCodeAttributes,
   VerificationCodeCreationAttributes,
   VerificationCodeType,
-} from '../../interfaces/verificationCode.interface';
+} from '../../interfaces';
 
 export class VerificationCode
   extends Model<VerificationCodeAttributes, VerificationCodeCreationAttributes>

@@ -1,14 +1,10 @@
-import { Role } from "./user.interface";
+import { Role } from './user';
 
-//
+// The backend-only AuthRequest (extends express.Request) lives in apps/backend/src/interfaces/index.ts, not here, because this shared package must not depend on Express.
 export interface IBase {
   id?: string;
   [key: string]: unknown;
 }
-
-// NOTE: The backend-only `AuthRequest` (extends express.Request) is NOT here.
-// It lives in apps/backend/src/interfaces/common.interface.ts because it couples
-// to Express, which this shared package must not depend on.
 
 // API Response interfaces
 export interface ApiResponse<T extends IBase> {
@@ -44,7 +40,7 @@ export interface PaginatedResponse<T> {
 export interface BaseFilters extends PaginationParams {
   search?: string;
   sortBy?: string;
-  sortOrder?: "ASC" | "DESC";
+  sortOrder?: 'ASC' | 'DESC';
 }
 
 // Database transaction interface

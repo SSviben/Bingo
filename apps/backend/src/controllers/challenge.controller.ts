@@ -2,17 +2,18 @@ import { NextFunction, Response } from 'express';
 import { PaymentPlans } from '../constants/plan';
 import { ChallengeCategory, Participant, User } from '../database/models';
 import {
+  AuthRequest,
   BingoCardAttributes,
   BingoCardType,
   BingoTaskStatus,
   CategoryPlan,
   ChallengeStatus,
+  IBase,
   MessageCreationAttributes,
   ParticipantCreationAttributes,
   ParticipantStatus,
   Role,
 } from '../interfaces';
-import { AuthRequest, IBase } from '../interfaces/common.interface';
 import {
   createBingoCards,
   createBingoTask,

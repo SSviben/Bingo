@@ -3,7 +3,7 @@ import { sequelize } from '..';
 import {
   PromoAttributes,
   PromoCreationAttributes,
-} from '../../interfaces/promo.interface';
+} from '../../interfaces';
 
 export class Promo
   extends Model<PromoAttributes, PromoCreationAttributes>

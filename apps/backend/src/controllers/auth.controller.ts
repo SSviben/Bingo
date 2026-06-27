@@ -1,11 +1,12 @@
 import bcrypt from 'bcryptjs';
 import { NextFunction, Request, Response } from 'express';
-import { AuthRequest, VerificationCodeType } from '../interfaces';
 import {
   AuthProvider,
+  AuthRequest,
   Role,
   UserCreationAttributes,
-} from '../interfaces/user.interface';
+  VerificationCodeType,
+} from '../interfaces';
 import {
   createUser,
   findOrCreateUser,

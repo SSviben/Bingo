@@ -18,10 +18,16 @@ the award constants (formerly `backend/src/constants/awards.ts`). Because it exp
 (`ChallengeStatus`, `Role`, `BingoTaskStatus`, …) and `const` award maps, it is a **built** package
 (not type-only).
 
-- Backend keeps thin **re-export shims** at the old paths (`src/interfaces/*.interface.ts`,
-  `src/interfaces/index.ts`, `src/constants/awards.ts`) so its ~63 importers need no changes.
-- The backend-only `AuthRequest` (extends `express.Request`) deliberately stays in
-  `apps/backend/src/interfaces/common.interface.ts` — the shared package must not depend on Express.
+- **File naming:** one flat module per domain, no suffix (`bingoCard.ts`, `challenge.ts`, `user.ts`,
+  `awards.ts`, …). The old backend `*.interface.ts` suffix was dropped here because these files hold
+  enums and `const` maps, not only interfaces; `index.ts` is the barrel that re-exports every module.
+- Consumers import from the package **root** (`@healthbingo/types`) only — never deep paths — so the
+  internal module names are free to change without rippling into the apps.
+
+- Backend exposes the package through a single barrel, `src/interfaces/index.ts` (plus
+  `src/constants/awards.ts`); all backend modules import domain types from `../interfaces`.
+- The backend-only `AuthRequest` (extends `express.Request`) is defined in that barrel
+  (`apps/backend/src/interfaces/index.ts`) — the shared package must not depend on Express.
 
 ## `@healthbingo/tsconfig`
 `base.json` (safe common options) → `node.json` (backend, CommonJS/strict) and `react.json`

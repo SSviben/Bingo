@@ -11,7 +11,7 @@ import {
   paymentWebhook,
   verifyApplePayment,
 } from '../controllers/payment.controller';
-import { Role } from '../interfaces/user.interface';
+import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
 import { requireUserole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';

@@ -3,12 +3,10 @@ import {
   AuthRequest,
   BingoCardAttributes,
   BingoCardType,
-  IBase,
-} from '../interfaces';
-import {
   BingoTaskAttributes,
   BingoTaskStatus,
-} from '../interfaces/bingoTask.interface';
+  IBase,
+} from '../interfaces';
 import {
   createBingoCards,
   createBingoTask,

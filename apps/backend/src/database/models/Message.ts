@@ -3,7 +3,7 @@ import { sequelize } from '..';
 import {
   MessageAttributes,
   MessageCreationAttributes,
-} from '../../interfaces/message.interface';
+} from '../../interfaces';
 
 export class Message
   extends Model<MessageAttributes, MessageCreationAttributes>

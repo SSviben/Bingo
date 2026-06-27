@@ -2,6 +2,40 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-06-28 — Refactor: normalize `@healthbingo/types` file naming + cleanup
+
+**Workflow:** 3 (Refactoring — naming consistency, dead-comment removal, doc sync). **Author:** Claude.
+
+- Renamed all 15 `packages/types/src/*.interface.ts` modules to drop the `.interface` suffix
+  (`bingoCard.ts`, `challenge.ts`, `user.ts`, …) via `git mv`, so every file matches the existing
+  `awards.ts` and the name accurately reflects that these modules export enums + `const` maps, not
+  just interfaces. Updated `index.ts` (barrel) and the two intra-package imports
+  (`participant.ts` → `./challenge`, `common.ts` → `./user`). No exported identifier changed.
+- `common.ts`: removed a stray empty `//` line, condensed the multi-line `AuthRequest` locator note
+  to a single line, and switched double-quotes to single-quotes (matching the rest of the package).
+- `bingoTask.ts`: removed the inline `// Array of UUID strings` comment (CLAUDE.md bans inline
+  explanatory comments; `card_ids: string[]` is self-describing and UUID-as-`string` is the uniform
+  convention for every id field in the package).
+- Confirmed no consumer imports deep paths (`@healthbingo/types/...`), so apps were untouched.
+- Updated `docs/modules/packages.md` (new "File naming" note). Verified: `types` clean rebuild
+  (no `.interface` leftovers in `dist/`), and `tsc --noEmit` passes for types, backend, admin, web.
+
+## 2026-06-28 — Refactor: collapse backend `interfaces/` to a single barrel
+
+**Workflow:** 3 (Refactoring — remove duplication, sync docs). **Author:** Claude.
+
+- Removed the 14 pure re-export shim files (`src/interfaces/*.interface.ts`, each only
+  `export * from '@healthbingo/types'`) and folded the backend-only `AuthRequest` from
+  `common.interface.ts` into `src/interfaces/index.ts`. The `interfaces/` directory is now a
+  single `index.ts` barrel: `export * from '@healthbingo/types'` plus the `AuthRequest` definition.
+- Repointed all ~19 importers that referenced specific shim paths (`../interfaces/<name>.interface`)
+  to the barrel `../interfaces`, merging split import statements where a file imported from both.
+  No type identifiers changed — every name still resolves through `@healthbingo/types`.
+- Updated `docs/modules/backend.md` and `docs/modules/packages.md` (which described the now-removed
+  per-name shims) and the locator comment in `packages/types/src/common.interface.ts`.
+- Verified: `tsc --noEmit` passes. The 3 pre-existing `no-unused-vars` lint errors in
+  `auth.controller.ts` are unrelated to imports and left untouched (out of scope).
+
 ## 2026-06-28 — Fix `npm run dev`: restore Turbo workspace resolution + dev log visibility
 
 **Workflow:** 2 (Bug fix — dev tooling). **Author:** Claude.

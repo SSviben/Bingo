@@ -1,6 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { AuthRequest } from '../interfaces';
-import { MessageCreationAttributes } from '../interfaces/message.interface';
+import { AuthRequest, MessageCreationAttributes } from '../interfaces';
 import {
   createProgress,
   getBingoCardsByIds,

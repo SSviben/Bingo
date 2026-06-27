@@ -23,7 +23,7 @@ Express + TypeScript + Sequelize REST API. Path: `apps/backend`. Node 20.16.0.
 | `services/` | Business logic + external integrations (see below). |
 | `database/` | Sequelize `models/`, `migrations/`, `seeders/`, `config.js`, setup `index.ts`. |
 | `schemas/` | Joi validation schemas. |
-| `interfaces/` | TypeScript domain interfaces (source of truth for shared types). |
+| `interfaces/` | Single `index.ts` barrel: re-exports `@healthbingo/types` and defines the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
 | `middleware/` | Auth, rate limiting, error/notFound handlers. |
 | `jobs/` | node-cron jobs + scheduler. |
 | `utils/` | Helpers. |

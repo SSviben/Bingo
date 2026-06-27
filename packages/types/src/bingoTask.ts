@@ -7,7 +7,7 @@ export enum BingoTaskStatus {
 
 export interface BingoTaskAttributes {
   id: string;
-  card_ids: string[]; // Array of UUID strings
+  card_ids: string[];
   week_number: number;
   challenge_id: string;
   status: BingoTaskStatus;

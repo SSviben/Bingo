@@ -4,7 +4,7 @@ import {
   BingoTaskAttributes,
   BingoTaskCreationAttributes,
   BingoTaskStatus,
-} from '../../interfaces/bingoTask.interface';
+} from '../../interfaces';
 
 export class BingoTask
   extends Model<BingoTaskAttributes, BingoTaskCreationAttributes>

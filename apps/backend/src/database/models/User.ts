@@ -6,7 +6,7 @@ import {
   Role,
   UserAttributes,
   UserCreationAttributes,
-} from '../../interfaces/user.interface';
+} from '../../interfaces';
 
 export class User
   extends Model<UserAttributes, UserCreationAttributes>

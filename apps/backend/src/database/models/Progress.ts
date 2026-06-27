@@ -4,7 +4,7 @@ import { AwardType } from '../../constants/awards';
 import {
   ProgressAttributes,
   ProgressCreationAttributes,
-} from '../../interfaces/progress.interface';
+} from '../../interfaces';
 
 export class Progress
   extends Model<ProgressAttributes, ProgressCreationAttributes>

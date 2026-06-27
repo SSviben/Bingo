@@ -1,7 +1,6 @@
 import { NextFunction, Response } from 'express';
 import { Participant } from '../database/models';
-import { BingoTaskStatus, CategoryPlan, ChallengeStatus, MessageCreationAttributes, ParticipantStatus } from '../interfaces';
-import { AuthRequest } from '../interfaces/common.interface';
+import { AuthRequest, BingoTaskStatus, CategoryPlan, ChallengeStatus, MessageCreationAttributes, ParticipantStatus } from '../interfaces';
 import { calculatePointsForBingoTask } from '../jobs/pointCalculator';
 import {
   createBingoTask,

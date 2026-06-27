@@ -1,6 +1,5 @@
 import { Response } from 'express';
-import { AuthRequest } from '../interfaces/common.interface';
-import { MessageCreationAttributes } from '../interfaces/message.interface';
+import { AuthRequest, MessageCreationAttributes } from '../interfaces';
 import {
   createMessage,
   getMessages as getMessagesService,

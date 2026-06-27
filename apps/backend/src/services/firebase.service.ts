@@ -5,7 +5,7 @@ import {
   MulticastMessage,
   TokenMessage,
   TopicMessage,
-} from '../interfaces/firebase.interface';
+} from '../interfaces';
 import { AppError } from '../utils/error';
 
 class FirebaseService {

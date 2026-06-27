@@ -1,4 +1,4 @@
-import { ChallengeAttributes } from './challenge.interface';
+import { ChallengeAttributes } from './challenge';
 
 export enum ParticipantStatus {
   JOINED = 'joined',

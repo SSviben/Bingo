@@ -3,7 +3,7 @@ import { sequelize } from '..';
 import {
   MeasureAttributes,
   MeasureCreationAttributes,
-} from '../../interfaces/measure.interface';
+} from '../../interfaces';
 
 export class Measure
   extends Model<MeasureAttributes, MeasureCreationAttributes>

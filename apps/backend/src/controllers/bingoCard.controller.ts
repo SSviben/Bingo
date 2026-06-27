@@ -1,6 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { BingoCardType, Role } from '../interfaces';
-import { AuthRequest } from '../interfaces/common.interface';
+import { AuthRequest, BingoCardType, Role } from '../interfaces';
 import {
   createBingoCard as createBingoCardService,
   deleteBingoCard,

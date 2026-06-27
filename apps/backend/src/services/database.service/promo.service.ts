@@ -2,7 +2,7 @@ import Promo from '../../database/models/Promo';
 import {
   PromoCreationAttributes,
   PromoUpdateAttributes,
-} from '../../interfaces/promo.interface';
+} from '../../interfaces';
 
 export const createPromo = async (promo: PromoCreationAttributes) => {
   const newPromo = await Promo.create(promo);

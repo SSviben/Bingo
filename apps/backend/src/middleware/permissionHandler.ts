@@ -1,7 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { AuthRequest } from '../interfaces/common.interface';
-import { ParticipantRole } from '../interfaces/participant.interface';
-import { Role } from '../interfaces/user.interface';
+import { AuthRequest, ParticipantRole, Role } from '../interfaces';
 import { getParticipantByUserIdAndChallengeId } from '../services/database.service';
 import { AppError } from '../utils/error';
 

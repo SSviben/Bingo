@@ -4,7 +4,7 @@ import {
   BingoCardAttributes,
   BingoCardCreationAttributes,
   BingoCardType,
-} from '../../interfaces/bingoCard.interface';
+} from '../../interfaces';
 
 export class BingoCard
   extends Model<BingoCardAttributes, BingoCardCreationAttributes>
