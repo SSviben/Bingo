@@ -2,6 +2,19 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-06-28 — Fix `npm run dev`: restore Turbo workspace resolution + dev log visibility
+
+**Workflow:** 2 (Bug fix — dev tooling). **Author:** Claude.
+
+- `package.json`: added `"packageManager": "npm@11.8.0"`. Turbo 2.x refused to resolve the
+  workspace graph without it (`Could not resolve workspaces. Missing packageManager field`), so
+  `npm run dev` aborted before scoping any package.
+- `turbo.json`: added `"ui": "tui"` so persistent `dev` tasks render Turbo's interactive
+  dashboard (per-task running/errored status + scrollable per-app log panes), instead of the terse
+  `cache bypass, force executing <hash>` stream that hid each app's ports, `console.log` output, and
+  startup crashes.
+- Verified: all three dev servers start individually — backend `:3000`, admin `:8080`, web `:4321`.
+
 ## 2026-06-27 — Sync from `bingo`: Apple IAP + Sign in with Apple
 
 **Workflow:** 2 (Feature update — code sync from the upstream `bingo` repos). **Author:** Claude.
