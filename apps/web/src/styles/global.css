@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-brand-green: #07901e;
+    --color-brand-navy: #03264f;
+    --color-brand-coral: #ef476f;
+    --color-brand-gold: #ffd700;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-brand-navy antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-bold text-brand-navy;
+    text-wrap: balance;
+  }
+
+  /* Respect reduced-motion globally. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Visible, accessible focus state. */
+  :focus-visible {
+    outline: 3px solid var(--color-brand-green);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .container-content {
+    @apply mx-auto w-full max-w-content px-5 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-semibold transition-transform duration-150 focus-visible:outline-offset-4;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-green text-white hover:scale-[1.03] hover:bg-[#06801a];
+  }
+
+  .btn-secondary {
+    @apply btn border-2 border-brand-navy bg-white text-brand-navy hover:scale-[1.03];
+  }
+
+  .section {
+    @apply py-16 sm:py-20 lg:py-24;
+  }
+
+  .eyebrow {
+    @apply text-sm font-bold uppercase tracking-wider text-brand-green;
+  }
+}

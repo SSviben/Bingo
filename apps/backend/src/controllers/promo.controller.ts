@@ -1,0 +1,198 @@
+import { NextFunction, Response } from 'express';
+import { AuthRequest, ChallengeStatus } from '../interfaces';
+import {
+  createPromo,
+  decrementPromoUsage,
+  deletePromo as deletePromoService,
+  getChallengeById,
+  getPromos as getPromosService,
+  togglePromoDeleted as togglePromoDeletedService,
+  updateChallenge,
+  updatePromo as updatePromoService,
+} from '../services/database.service';
+import { firebaseService } from '../services/firebase.service';
+import { AppError } from '../utils/error';
+import { validatePromoCode } from '../utils/promo';
+import { generateCode } from '../utils/random';
+
+export const generatePromoCode = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { expiration_duration, usage_limit } = req.body;
+    const expiration_date = new Date(
+      Date.now() + expiration_duration * 24 * 60 * 60 * 1000
+    );
+
+    const promoCode = generateCode(16);
+
+    const promo = await createPromo({
+      code: promoCode,
+      expiration_date,
+      usage_limit,
+      deleted: false,
+    });
+
+    res.status(201).json({
+      message: 'Promo generated successfully',
+      data: promo,
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const validatePromoCodeController = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { code } = req.body;
+    const validation = await validatePromoCode(code);
+
+    if (!validation.isValid) {
+      return next(validation.error);
+    }
+
+    res.status(200).json({
+      message: 'Promo code validated successfully',
+      data: validation.promo,
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const getPromos = async (
+  _req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const promos = await getPromosService();
+    res.status(200).json({
+      message: 'Promos fetched successfully',
+      data: promos,
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const payWithPromoCode = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { challenge_id, code } = req.body;
+
+    // Validate promo code
+    const validation = await validatePromoCode(code);
+    if (!validation.isValid) {
+      return next(validation.error);
+    }
+
+    const promo = validation.promo;
+
+    // Check if challenge exists and is unpaid
+    const challenge = await getChallengeById(challenge_id);
+    if (!challenge) {
+      return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    if (challenge.status !== ChallengeStatus.UNPAID) {
+      return next(
+        new AppError(new Error('Challenge is not in unpaid status'), 400)
+      );
+    }
+
+    // Decrement promo usage limit
+    await decrementPromoUsage(promo.id);
+
+    // Update challenge status to pending and add promo code
+    await updateChallenge(challenge_id, {
+      status: ChallengeStatus.PENDING,
+      promo_code: code,
+    });
+
+    try {
+      await firebaseService.writeChallengeUpdateNotification(challenge_id);
+    } catch (error) {
+      // Continue even if Firebase notification fails
+    }
+
+    res.status(200).json({
+      message: 'Payment with promo code successful',
+      data: {
+        challenge_id,
+        promo_code: code,
+        status: ChallengeStatus.PENDING,
+      },
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const deletePromo = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { id } = req.params;
+    await deletePromoService(id as string);
+    res.status(200).json({
+      message: 'Promo expired successfully',
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const togglePromoStatus = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { id } = req.params;
+    const updatedPromo = await togglePromoDeletedService(id as string);
+
+    if (!updatedPromo) {
+      return next(new AppError(new Error('Promo not found'), 404));
+    }
+
+    res.status(200).json({
+      message: 'Promo status toggled successfully',
+      data: updatedPromo,
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};
+
+export const updatePromo = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { id } = req.params;
+    const { expiration_duration, usage_limit } = req.body;
+    const updatedPromo = await updatePromoService(id as string, {
+      expiration_date: new Date(Date.now() + expiration_duration * 24 * 60 * 60 * 1000),
+      usage_limit,
+    });
+    res.status(200).json({
+      message: 'Promo updated successfully',
+      data: updatedPromo,
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 500));
+  }
+};

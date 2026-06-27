@@ -1,0 +1,60 @@
+import stripe, { Stripe } from 'stripe';
+import {
+  CreatePaymentIntentRequest,
+  CreatePaymentIntentResponse,
+} from '../interfaces';
+
+class StripeService {
+  private stripe: Stripe;
+
+  constructor() {
+    this.stripe = new stripe(process.env['STRIPE_SECRET_KEY'] || '');
+  }
+
+  async createPaymentIntent(
+    request: CreatePaymentIntentRequest
+  ): Promise<CreatePaymentIntentResponse> {
+    const paymentIntent = await this.stripe.paymentIntents.create({
+      amount: request.amount,
+      currency: request.currency.toLowerCase(),
+      automatic_payment_methods: { enabled: true },
+      metadata: { ...request.metadata, user_id: request.user_id },
+    });
+
+    return {
+      client_secret: paymentIntent.client_secret!,
+      payment_intent_id: paymentIntent.id,
+      amount: paymentIntent.amount,
+      currency: paymentIntent.currency,
+    };
+  }
+
+  async confirmPayment(paymentIntentId: string) {
+    const paymentIntent = await this.stripe.paymentIntents.retrieve(
+      paymentIntentId
+    );
+
+    if (paymentIntent.status === 'requires_confirmation') {
+      const confirmedPaymentIntent = await this.stripe.paymentIntents.confirm(
+        paymentIntentId
+      );
+      return confirmedPaymentIntent;
+    }
+
+    return paymentIntent;
+  }
+
+  async getClientSecret(paymentIntentId: string) {
+    const paymentIntent = await this.stripe.paymentIntents.retrieve(
+      paymentIntentId
+    );
+
+    return {
+      client_secret: paymentIntent.client_secret,
+      payment_intent_id: paymentIntent.id,
+      status: paymentIntent.status,
+    };
+  }
+}
+
+export const stripeService = new StripeService();

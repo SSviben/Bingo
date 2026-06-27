@@ -1,0 +1,63 @@
+# Module: mobile (`HealthBingo`)
+
+React Native 0.78 (React 19) + TypeScript app. Path: `apps/mobile`.
+**Excluded from the npm workspace** — see `docs/decisions/0001-monorepo-structure.md`.
+
+## Responsibilities
+The end-user app: sign in, create/join challenges, play the bingo board, log measures, track
+progress, chat, receive push notifications, and pay.
+
+## Navigation (`src/navigation`)
+`AppNavigator` is the root; it composes per-flow navigators:
+`AuthNavigator`, `DashboardNavigator`, `CreateChallengeNavigator`, `JoinChallengeNavigator`,
+`PlayChallengeNavigator`.
+
+## Screens (`src/screens`)
+Grouped by flow: `Welcome/`, `auth/`, `dashboard/`, `create-challenge/`, `join-challenge/`,
+`play-challenge/`.
+
+## Services (`src/services`)
+One per backend domain plus device integrations:
+`auth`, `user`, `challenge`, `participant`, `bingocard`, `progress`, `measure`, `payment`,
+`promo`, `chat`, `firebase-chat`, `fcm`, `notification`, `sound`.
+
+## Structure (`src/`)
+`assets/`, `components/`, `constants/`, `hooks/`, `navigation/`, `provider/`, `screens/`,
+`services/`, `store/` (Zustand), `theme/`, `types/`, `utils/`.
+
+## Native config
+- Android: `android/` (Gradle; `google-services.json`, signing keystores committed).
+- iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
+- `metro.config.js`, `babel.config.js`, `react-native.config.js`, `app.json`, `Gemfile`.
+- Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, image-picker,
+  sound, vector-icons.
+
+## Install & run (from repo root)
+`npm run mobile:install`, then `npm run mobile:start` / `npm run mobile:android` / `npm run mobile:ios`.
+Because mobile is outside the workspace, it has its own `node_modules` and `package-lock.json`.
+
+## Sound assets (Android)
+`react-native-sound` plays from `android/app/src/main/res/raw/`, and Android resource names must be
+**lowercase, no spaces, no subdirectories**. The source files live in `src/assets/sounds/` (original
+Epidemic Sound names, in subfolders); the build-consumable copies in `res/raw/` are flat and renamed:
+
+| Source (`src/assets/sounds/…`) | `res/raw/` name |
+|---|---|
+| `Task Complete/…Bubble Effect 04…` | `task_complete_bubble.mp3` |
+| `Task Complete/…Button Press Click…` | `task_complete_button.mp3` |
+| `Task Complete/…Mouth, Finger 02…` | `task_complete_mouth.mp3` |
+| `Task Complete/…Pull Out, Release, Plop…` | `task_complete_plop.mp3` |
+| `Task Complete/…UI Buttons, Bubbly…` | `task_complete_ui.mp3` |
+| `Start of New Board _ New Week/…Holy, Event, Chord…` | `new_board.mp3` |
+| `Just joined 'Let's Go'/…Bright Chord, Warm 04…` | `lets_go.mp3` |
+| `Complete Bingo Card…/…Jingle, Positive…` | `complete_card.mp3` |
+
+After changing `res/raw/`, rebuild: `cd android && ./gradlew clean && cd .. && npm run android`.
+
+## Depends on
+- `apps/backend` REST API (runtime).
+- Shared `packages/*` via **`file:` deps** (mobile is workspace-excluded): `@healthbingo/types`
+  (`file:../../packages/types`) and `@healthbingo/utils` (`file:../../packages/utils`).
+  `src/utils/date.utils.ts` re-exports the pure day/countdown helpers from `@healthbingo/utils`.
+  Because `file:` deps are copied at install time, **re-run `npm run mobile:install` after changing
+  a shared package** (the package's `prepare` step rebuilds its `dist`). See `docs/modules/packages.md`.

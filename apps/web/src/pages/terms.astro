@@ -1,0 +1,44 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config/site';
+
+const title = 'Terms of Use | Health Bingo';
+const description =
+  'The terms that govern your use of Health Bingo, operated by Blue Day Enterprises Pty Ltd.';
+
+// TODO(launch): replace this placeholder with the finalised, legally-reviewed terms
+// (see docs/features/marketing-website.md §13).
+const effectiveDate = 'TBD';
+---
+
+<BaseLayout title={title} description={description} canonicalPath="/terms">
+  <section class="section">
+    <div class="container-content max-w-3xl">
+      <h1 class="text-4xl sm:text-5xl">Terms of Use</h1>
+      <p class="mt-3 text-sm text-gray-500">Effective date: {effectiveDate}</p>
+
+      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green">
+        <p>
+          <strong>[DRAFT — pending legal review.]</strong> This page is a placeholder for
+          Health Bingo's terms of use. The final terms will be in place before launch.
+        </p>
+        <h2>Using Health Bingo</h2>
+        <p>[To be completed — eligibility, acceptable use, and account responsibilities.]</p>
+        <h2>Challenges and payments</h2>
+        <p>
+          Health Bingo is free to download and join. Creating a Premium challenge requires a
+          one-time payment by the challenge creator; people who join a challenge do not pay.
+          [Full payment, refund, and cancellation terms to be completed.]
+        </p>
+        <h2>Disclaimers</h2>
+        <p>[To be completed — Health Bingo supports healthy habits and is not medical advice.]</p>
+        <h2>Contact</h2>
+        <p>
+          Questions about these terms? Email
+          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>. Health Bingo is
+          operated by {SITE.legalName}.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

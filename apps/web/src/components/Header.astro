@@ -1,0 +1,59 @@
+---
+import { Image } from 'astro:assets';
+import { SITE, NAV_LINKS, STORE_LINKS } from '@/config/site';
+import icon from '@/assets/icon.png';
+---
+
+<header class="sticky top-0 z-50 border-b border-gray-100 bg-white/90 backdrop-blur">
+  <nav
+    class="container-content flex h-16 items-center justify-between"
+    aria-label="Primary"
+  >
+    <a href="/" class="flex items-center gap-2 font-display text-xl font-extrabold text-brand-navy">
+      <Image src={icon} alt="" class="h-8 w-8 rounded-lg" aria-hidden="true" />
+      {SITE.name}
+    </a>
+
+    <ul class="hidden items-center gap-8 md:flex">
+      {
+        NAV_LINKS.map((link) => (
+          <li>
+            <a class="text-sm font-semibold text-brand-navy transition-colors hover:text-brand-green" href={link.href}>
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <a class="btn-primary hidden md:inline-flex" href={STORE_LINKS.appStore} data-cta="appstore-header">
+      Download
+    </a>
+
+    <!-- Mobile menu toggle (CSS-only via :target-free details for zero JS) -->
+    <details class="relative md:hidden">
+      <summary
+        class="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-lg border border-gray-200"
+        aria-label="Open menu"
+      >
+        <span aria-hidden="true">☰</span>
+      </summary>
+      <ul class="absolute right-0 mt-2 w-56 rounded-xl border border-gray-100 bg-white p-2 shadow-card">
+        {
+          NAV_LINKS.map((link) => (
+            <li>
+              <a class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+        <li class="mt-1 border-t border-gray-100 pt-2">
+          <a class="block rounded-lg bg-brand-green px-3 py-2 text-center text-sm font-semibold text-white" href={STORE_LINKS.appStore} data-cta="appstore-mobilemenu">
+            Download the app
+          </a>
+        </li>
+      </ul>
+    </details>
+  </nav>
+</header>

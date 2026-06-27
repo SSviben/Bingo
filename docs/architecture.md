@@ -1,0 +1,94 @@
+# Architecture
+
+## Overview
+
+HealthBingo is a health-challenge **bingo** product delivered as four applications in a single
+npm-workspaces + Turborepo monorepo. A shared REST backend is the single source of truth; the
+admin dashboard and the mobile app are its primary clients. The marketing website is standalone.
+
+```
+                          ┌──────────────────────────┐
+                          │   apps/backend            │
+                          │   @healthbingo/backend    │
+                          │   Express + Sequelize     │
+                          │   PostgreSQL  ◀── models  │
+                          └─────────┬────────┬────────┘
+                                    │ REST   │ REST
+                  ┌─────────────────┘        └──────────────────┐
+                  │                                              │
+        ┌─────────▼──────────┐                       ┌───────────▼─────────┐
+        │ apps/admin         │                       │ apps/mobile         │
+        │ @healthbingo/admin │                       │ HealthBingo (RN)    │
+        │ React 18 + shadcn  │                       │ React Native 0.78   │
+        └────────────────────┘                       └─────────────────────┘
+
+        ┌────────────────────┐     (standalone — no backend dependency)
+        │ apps/web           │
+        │ @healthbingo/web   │     Astro marketing/landing site
+        └────────────────────┘
+```
+
+External services the backend integrates with: **PostgreSQL** (Sequelize), **Stripe** (payments),
+**Firebase / FCM** (push + realtime chat data), **AWS S3** (media uploads), **OpenAI** (admin chat
+assistant), **Google & Apple** sign-in, and **SMTP** (Nodemailer email).
+
+## The four apps
+
+### `apps/backend` — `@healthbingo/backend`
+Express 4 + TypeScript + Sequelize 6 REST API. Layered as
+`routes → controllers → services → models`. Boots in `src/index.ts`: Helmet/CORS/compression,
+JSON body parsing (10 mb), Morgan logging, a global rate limiter, then mounts all routes under
+`/api`, then `notFoundHandler` + `errorHandler`. On startup it calls `setupDatabase()` and
+`startJobScheduler()` (node-cron jobs). Node is pinned to **20.16.0**.
+
+### `apps/admin` — `@healthbingo/admin`
+Vite + React 18 + TypeScript single-page app using shadcn/ui (Radix + Tailwind), React Router,
+and TanStack Query. Authenticated dashboard for operators: user management, challenge management,
+bingo-card management, promo codes, revenue, and an AI-assisted admin chat. All routes except
+`/login` are wrapped in a `ProtectedRoute`.
+
+### `apps/web` — `@healthbingo/web`
+Astro 5 marketing/landing site (healthbingo.com.au) with Tailwind. Static pages: home, FAQ,
+support, privacy, terms, 404, and a blog backed by an Astro content collection. No backend calls.
+
+### `apps/mobile` — `HealthBingo`
+React Native 0.78 (React 19) app, TypeScript, Zustand for state, React Navigation. Native modules
+for Firebase (app/database/messaging), Google & Apple auth, Stripe, image picker, sound, and
+vector icons. Talks to the backend over REST via `src/services/*`. **Excluded from the npm
+workspace** (see ADR `docs/decisions/0001-monorepo-structure.md`).
+
+## Data flow
+
+1. Mobile/admin authenticate against `POST /api/auth/*` (email, Google, or Apple) → receive a JWT.
+2. Authenticated clients call REST endpoints under `/api/*`; the backend validates (Joi schemas in
+   `src/schemas`), runs business logic in `src/services`, and persists via Sequelize models.
+3. Payments flow client → backend → Stripe; Stripe state is reconciled back onto `Payment`/`Challenge`.
+4. Push notifications and challenge chat use Firebase/FCM; the backend sends via `firebase-admin`,
+   the mobile app receives via `@react-native-firebase/messaging` and reads chat from RTDB.
+5. Scheduled `node-cron` jobs (`src/jobs`) run once daily (`Australia/Sydney`): calculate points,
+   advance challenge weeks, expire elapsed challenges, move challenges to `finishing`, and send
+   weigh-in + auto-rollover reminders. A subset is exposed as manual `POST /api/test/*` triggers.
+
+## Dependency graph
+
+- `apps/admin` → `apps/backend` (REST, runtime only)
+- `apps/mobile` → `apps/backend` (REST, runtime only)
+- `apps/web` → none
+- `apps/*` → `packages/*` (shared code; see `docs/modules/packages.md`):
+  - `@healthbingo/types` ← backend, admin, web, mobile
+  - `@healthbingo/tsconfig` ← backend, admin
+  - `@healthbingo/eslint-config` ← backend, admin
+  - `@healthbingo/utils` ← admin, mobile
+
+`@healthbingo/types` is the single source of truth for domain types/enums; the backend keeps thin
+re-export shims at its old `interfaces/` paths. Mobile (workspace-excluded) consumes packages via
+`file:` deps. See ADR `docs/decisions/0001-monorepo-structure.md`.
+
+## Build & task orchestration
+
+Turborepo (`turbo.json`) defines `build` (with `^build` dependency ordering), `dev`, `lint`, and
+`check`. Backend `db:*` scripts are app-local and intentionally outside the Turbo graph. The mobile
+app is driven through root `mobile:*` scripts, not Turbo.
+
+[UNKNOWN — needs verification] Deployment topology (hosting for backend/admin/web, CI/CD) is not
+captured in code beyond the admin `Procfile`; confirm with the operator before documenting.

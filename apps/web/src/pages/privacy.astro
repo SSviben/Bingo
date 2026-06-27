@@ -1,0 +1,45 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config/site';
+
+const title = 'Privacy Policy | Health Bingo';
+const description =
+  'How Health Bingo, operated by Blue Day Enterprises Pty Ltd, collects, uses, and protects your personal information.';
+
+// TODO(launch): replace this placeholder with the finalised, legally-reviewed policy
+// (see docs/features/marketing-website.md §13). The app stores require a live policy.
+const effectiveDate = 'TBD';
+---
+
+<BaseLayout title={title} description={description} canonicalPath="/privacy">
+  <section class="section">
+    <div class="container-content max-w-3xl">
+      <h1 class="text-4xl sm:text-5xl">Privacy Policy</h1>
+      <p class="mt-3 text-sm text-gray-500">Effective date: {effectiveDate}</p>
+
+      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green">
+        <p>
+          <strong>[DRAFT — pending legal review.]</strong> This page is a placeholder for
+          Health Bingo's privacy policy. The final policy will describe what information we
+          collect, how we use it, and your rights, and will be in place before launch.
+        </p>
+        <h2>Who we are</h2>
+        <p>
+          Health Bingo is owned and operated by {SITE.legalName}. You can contact us about
+          privacy at <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>.
+        </p>
+        <h2>Information we collect</h2>
+        <p>[To be completed — e.g. account details, challenge activity, usage data, payment data handled by our payment processor.]</p>
+        <h2>How we use information</h2>
+        <p>[To be completed — e.g. to provide the service, run challenges, send notifications, and improve the app.]</p>
+        <h2>Your choices and rights</h2>
+        <p>[To be completed — e.g. access, correction, and deletion requests.]</p>
+        <h2>Contact</h2>
+        <p>
+          Questions about this policy? Email
+          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,18 @@
+{
+  "name": "@healthbingo/utils",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-agnostic shared helpers (formatting, dates) for HealthBingo apps.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "prepare": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

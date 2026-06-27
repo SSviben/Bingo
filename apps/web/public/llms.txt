@@ -1,0 +1,23 @@
+# Health Bingo
+
+> Health Bingo is a free wellness game app (iOS and Android) that turns healthy
+> habits into a game. Users join a challenge built around a weekly bingo card of
+> wellness tasks, tick off tasks each week, earn points and badges, and climb a
+> leaderboard with friends and family.
+
+## Key facts
+
+- Free to download and free to join.
+- Monetization: only the person who *creates* a Premium challenge pays a single
+  one-time fee. People who join a challenge never pay. There is no subscription.
+- Social: play with friends and family, chat in-app, stay accountable together.
+- Optional weight-loss challenges include weight-based awards.
+- Operated by Blue Day Enterprises Pty Ltd (Australia).
+- Support: support@healthbingo.com.au
+
+## Key pages
+
+- Home: https://www.healthbingo.com.au/
+- FAQ: https://www.healthbingo.com.au/faq
+- Blog: https://www.healthbingo.com.au/blog
+- Support: https://www.healthbingo.com.au/support

@@ -1,0 +1,55 @@
+import { RequestHandler, Router } from 'express';
+import {
+  checkDisplayName,
+  createAdmin,
+  deleteMyAccount,
+  deleteUserById,
+  getAllUsers,
+  getImageUrl,
+  getProfile,
+  registerFCMToken,
+  removeImage,
+  searchUser,
+  updateProfile,
+  uploadImage
+} from '../controllers/user.controller';
+import { Role } from '../interfaces';
+import { authMiddleware } from '../middleware/auth';
+import { requireUserole } from '../middleware/permissionHandler';
+import requestValidator from '../middleware/requestValidator';
+import { upload } from '../middleware/upload';
+import { checkDisplayNameSchema, createAdminSchema, updateProfileSchema } from '../schemas';
+
+const router = Router();
+
+router.post(
+  '/check-display-name',
+  requestValidator.body(checkDisplayNameSchema),
+  checkDisplayName
+);
+router.post(
+  '/upload-image',
+  authMiddleware,
+  upload.single('image') as unknown as RequestHandler,
+  uploadImage
+);
+router.post('/fcm-token', authMiddleware, registerFCMToken);
+router.post('/admin', authMiddleware, requireUserole([Role.ADMIN]), requestValidator.body(createAdminSchema), createAdmin);
+
+router.get('/profile', authMiddleware, getProfile);
+router.get('/search', authMiddleware, searchUser);
+router.get('/image-url', authMiddleware, getImageUrl);
+router.get('/', authMiddleware, requireUserole([Role.ADMIN]), getAllUsers);
+
+router.patch(
+  '/profile',
+  authMiddleware,
+  requestValidator.body(updateProfileSchema),
+  updateProfile
+);
+
+router.delete('/remove-image', authMiddleware, removeImage);
+router.delete('/me', authMiddleware, deleteMyAccount);
+router.delete('/:id', authMiddleware, requireUserole([Role.ADMIN]), deleteUserById);
+
+export default router;

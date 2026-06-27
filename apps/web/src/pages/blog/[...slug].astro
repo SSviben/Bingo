@@ -1,0 +1,80 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import StoreButtons from '@/components/StoreButtons.astro';
+import { SITE } from '@/config/site';
+
+export const getStaticPaths = (async () => {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const url = new URL(`/blog/${post.id}`, SITE.url).href;
+const dateFmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'long' });
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.data.title,
+    description: post.data.description,
+    datePublished: post.data.pubDate.toISOString(),
+    ...(post.data.updatedDate ? { dateModified: post.data.updatedDate.toISOString() } : {}),
+    author: { '@type': 'Organization', name: post.data.author },
+    publisher: { '@type': 'Organization', name: SITE.name },
+    mainEntityOfPage: url,
+    url,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: new URL('/blog', SITE.url).href },
+      { '@type': 'ListItem', position: 3, name: post.data.title, item: url },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${post.data.title} | Health Bingo`}
+  description={post.data.description}
+  canonicalPath={`/blog/${post.id}`}
+  type="article"
+  jsonLd={jsonLd}
+>
+  <article class="section">
+    <div class="container-content max-w-3xl">
+      <nav class="text-sm text-gray-500" aria-label="Breadcrumb">
+        <a class="hover:text-brand-green" href="/blog">Blog</a> <span aria-hidden="true">/</span>
+        <span class="text-brand-navy">{post.data.title}</span>
+      </nav>
+
+      <h1 class="mt-4 text-4xl leading-tight sm:text-5xl">{post.data.title}</h1>
+      <p class="mt-3 text-sm text-gray-500">
+        By {post.data.author} ·
+        <time datetime={post.data.pubDate.toISOString()}>{dateFmt.format(post.data.pubDate)}</time>
+      </p>
+
+      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green prose-strong:text-brand-navy">
+        <Content />
+      </div>
+
+      <div class="mt-12 rounded-2xl bg-brand-navy p-8 text-center">
+        <h2 class="text-2xl text-white">Play your way to health</h2>
+        <p class="mx-auto mt-2 max-w-md text-white/80">
+          Download Health Bingo free and start your first challenge with friends today.
+        </p>
+        <StoreButtons context="blog-post" class="mt-6 justify-center" />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

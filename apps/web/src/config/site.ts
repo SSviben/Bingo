@@ -1,0 +1,47 @@
+/**
+ * Single source of truth for site-wide constants.
+ * See docs/features/marketing-website.md.
+ */
+
+export const SITE = {
+  name: 'Health Bingo',
+  // Canonical host — keep in sync with astro.config.mjs `site`.
+  url: 'https://www.healthbingo.com.au',
+  locale: 'en-AU',
+  lang: 'en-AU',
+  // Brand line / default messaging.
+  tagline: 'Play Your Way To Health',
+  description:
+    'Health Bingo turns healthy habits into a game. Join a challenge, tick off your weekly bingo card, earn points and badges, and climb the leaderboard with friends — all in one free app.',
+  // Operating entity (used in Organization JSON-LD + footer).
+  legalName: 'Blue Day Enterprises Pty Ltd',
+  supportEmail: 'support@healthbingo.com.au',
+  // Default Open Graph share image (place file at /public/og-default.png — see TODO).
+  ogImage: '/og-default.png',
+  // TODO(launch): replace social profiles with real URLs for Organization.sameAs.
+  social: [] as string[],
+} as const;
+
+/**
+ * App store links.
+ * ⚠️ PLACEHOLDERS — replace with the real listing URLs before launch.
+ * These are the ONLY place store URLs live; swap here and they update everywhere.
+ */
+export const STORE_LINKS = {
+  appStore: 'https://apps.apple.com/app/health-bingo/id000000000',
+  googlePlay:
+    'https://play.google.com/store/apps/details?id=com.healthbingo',
+} as const;
+
+export const NAV_LINKS = [
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Features', href: '/#features' },
+  { label: 'FAQ', href: '/faq' },
+  { label: 'Blog', href: '/blog' },
+] as const;
+
+export const FOOTER_LINKS = [
+  { label: 'Support', href: '/support' },
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Terms', href: '/terms' },
+] as const;

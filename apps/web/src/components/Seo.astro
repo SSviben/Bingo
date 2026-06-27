@@ -1,0 +1,71 @@
+---
+import { SITE } from '@/config/site';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Path-only or absolute; resolved against SITE.url for canonical + OG. */
+  canonicalPath?: string;
+  image?: string;
+  /** og:type — 'website' for pages, 'article' for blog posts. */
+  type?: 'website' | 'article';
+  /** Extra JSON-LD blocks (objects) to embed in <head>. */
+  jsonLd?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  canonicalPath = Astro.url.pathname,
+  image = SITE.ogImage,
+  type = 'website',
+  jsonLd = [],
+  noindex = false,
+} = Astro.props;
+
+const canonical = new URL(canonicalPath, SITE.url).href;
+const ogImage = new URL(image, SITE.url).href;
+
+// Always-present Organization JSON-LD so the brand resolves to a clear entity.
+const organizationLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE.name,
+  legalName: SITE.legalName,
+  url: SITE.url,
+  logo: new URL('/logo.png', SITE.url).href,
+  email: SITE.supportEmail,
+  ...(SITE.social.length ? { sameAs: SITE.social } : {}),
+};
+
+const allJsonLd = [organizationLd, ...jsonLd];
+---
+
+<!-- Primary meta -->
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- Open Graph -->
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={type} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:locale" content="en_AU" />
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+
+<!-- Structured data -->
+{
+  allJsonLd.map((block) => (
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(block)} />
+  ))
+}

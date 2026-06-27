@@ -1,0 +1,65 @@
+# Conventions
+
+These reflect patterns observed in the ported code. Follow the conventions of the app you are
+editing — they differ deliberately by stack.
+
+## Monorepo-wide
+
+- **Package manager:** npm workspaces. Install from the repo root (`npm install`). Never commit a
+  per-app `package-lock.json` for workspace members (backend/admin/web) — the root lockfile owns them.
+- **`apps/mobile` is the exception:** it keeps its own `package-lock.json` and is installed with
+  `npm run mobile:install`. Do not add it to the root `workspaces` array.
+- **Workspace package names:** `@healthbingo/<app>` for backend/admin/web. The mobile package name
+  stays `HealthBingo` because it maps to the native app identity.
+- **Task running:** prefer root scripts (`npm run dev|build|lint|check`) which fan out via Turbo.
+- **Node:** `>=20.16.0` (see `.nvmrc`). The backend is the strictest consumer.
+
+## `apps/backend`
+
+- **Language:** TypeScript (strict), compiled with `tsc` to `dist/`.
+- **Layering:** `routes/ → controllers/ → services/ → database/models/`. Keep HTTP concerns in
+  controllers, business logic in services, persistence in models.
+- **Files are suffix-named by role:** `*.route.ts`, `*.controller.ts`, `*.service.ts`,
+  `*.interface.ts`, `*.schema.ts`. Models are PascalCase class files (`User.ts`).
+- **Validation:** Joi schemas in `src/schemas`, applied via `express-joi-validation`.
+- **DB columns are snake_case; model attributes/associations use the documented foreign keys**
+  (e.g. `organizer_id`, `user_id`, `challenge_id`) — see `docs/data-model.md`.
+- **Env:** read through `dotenv` in `src/index.ts` (and `src/database/index.ts`). A template lives
+  at `apps/backend/.env.example`. `src/config/` holds the Firebase admin service-account JSON, not
+  env-loading code.
+- **Lint:** ESLint 8 + `@typescript-eslint`. Scripts: `dev` (ts-node-dev), `build`, `check`
+  (`tsc --noEmit`), `lint`, `db:migrate|seed|reset` (sequelize-cli).
+
+## `apps/admin`
+
+- **Stack:** Vite + React 18 + TypeScript, `type: module`.
+- **UI:** shadcn/ui (Radix primitives in `src/components/ui`) + Tailwind; `components.json` drives
+  shadcn generation. Icons via `lucide-react`.
+- **Routing:** React Router (`src/App.tsx`). Every page except `/login` is wrapped in
+  `ProtectedRoute`. Page components live in `src/pages`.
+- **Data:** TanStack Query for server state; API calls in `src/services`; client state in `src/stores`.
+- **Forms/validation:** `react-hook-form` + `zod` + `@hookform/resolvers`.
+- **Lint:** ESLint 9 flat config (`eslint.config.js`) — note this differs from backend/mobile (ESLint 8).
+
+## `apps/web`
+
+- **Stack:** Astro 5 + Tailwind. Pages are `.astro` files in `src/pages`; layouts in `src/layouts`.
+- **Content:** blog uses an Astro content collection (`src/content/blog`, `src/content.config.ts`);
+  FAQ data in `src/data/faqs.ts`.
+- **No backend coupling** — keep it that way unless a feature explicitly requires it.
+
+## `apps/mobile`
+
+- **Stack:** React Native 0.78, React 19, TypeScript.
+- **State:** Zustand stores in `src/store`. **Navigation:** React Navigation; navigators in
+  `src/navigation` (`AppNavigator` + per-flow navigators). Screens grouped by flow in `src/screens`.
+- **API/native integration:** `src/services/*` (one service per backend domain, plus `fcm`,
+  `firebase-chat`, `sound`). Theme in `src/theme`, shared types in `src/types`.
+- **Lint/format:** ESLint 8 (`@react-native/eslint-config`) + Prettier 2.8.8.
+- **Native config lives in `android/` and `ios/`.** `google-services.json`,
+  `GoogleService-Info.plist`, and signing keystores are committed (as in the source repo) — treat
+  as sensitive.
+
+## Documentation discipline
+Every code-touching session updates the relevant `docs/` files and appends to `docs/changelog.md`
+(see `CLAUDE.md`). Mark unverified facts as `[UNKNOWN — needs verification]`.

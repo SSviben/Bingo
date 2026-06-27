@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+.astro/
+apps/web/.astro/
+
+# Turborepo
+.turbo/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor / AI tooling
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.cursor/
+
+# ---- React Native (apps/mobile) ----
+# Android
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/.kotlin/
+apps/mobile/android/.cxx/
+apps/mobile/android/app/.cxx/
+apps/mobile/android/local.properties
+*.keystore
+!apps/mobile/android/app/debug.keystore
+
+# iOS
+apps/mobile/ios/build/
+apps/mobile/ios/Pods/
+apps/mobile/ios/*.xcworkspace/xcuserdata/
+apps/mobile/ios/DerivedData/
+
+# Metro
+.metro-health-check*
+apps/mobile/.metro-cache/
+
+# Bundler (Gemfile)
+apps/mobile/vendor/bundle/
