@@ -2,6 +2,45 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-06-27 — Sync from `bingo`: Apple IAP + Sign in with Apple
+
+**Workflow:** 2 (Feature update — code sync from the upstream `bingo` repos). **Author:** Claude.
+
+Diff-driven sync (current `bingo` vs current `healthbingo`) so the monorepo adaptations
+(`@healthbingo/*` shims/wiring, removed cruft) were preserved. The shared domain types were
+**unchanged** by the upstream commits (verified: `awards` identical; `common`/`progress` differ only
+by the prior package adaptation), so no `@healthbingo/types` change was needed.
+
+### Backend (synced + verified `tsc --noEmit` passes)
+- New: `services/appleIap.service.ts` (App Store receipt verification, prod→sandbox `21007`
+  fallback) and `services/challengeActivation.service.ts` (`activateChallengeAfterPayment`, shared
+  by the Stripe webhook and Apple IAP).
+- Updated: `controllers/payment.controller.ts` (+`verifyApplePayment`), `routes/payment.route.ts`
+  (+`POST /api/payment/apple/verify`), `schemas/payment.schema.ts` (+`verifyApplePaymentSchema`),
+  `services/appleAuth.service.ts` (multi-audience iOS/Android), `constants/plan.ts`.
+- `apps/backend/.env.example`: added `APPLE_CLIENT_ID`, `APPLE_SERVICE_ID`, `APPLE_IAP_SHARED_SECRET`,
+  `APPLE_IAP_{PREMIUM,PRO,UPGRADE}_ID`.
+
+### Mobile (synced; `tsc --noEmit` matches bingo exactly — 0 new errors)
+- New: `services/iap.service.ts` (`react-native-iap`), `utils/appleAuth.ts`.
+- Updated: `components/auth/AppleSignInButton.tsx`, `components/play-challenge/UpgradeToProModal.tsx`,
+  `constants/config.ts` (API base → production), `screens/auth/{SignIn,SignUp}.tsx`,
+  `screens/create-challenge/PayChallenge.tsx`, `services/{index,payment}.ts`, `utils/index.ts`.
+- `package.json`: +`react-native-iap@^12.16.2`, `react-native-sound` `0.13.0`→`0.11.2` (kept the
+  `@healthbingo/*` `file:` deps). Ran `npm run mobile:install`.
+- Native: `App.tsx`, `android/{app/build.gradle,gradle.properties}`, `ios/{Podfile,project.pbxproj,
+  HealthBingo.entitlements}` — **New Architecture disabled**, Apple Sign In + IAP entitlements.
+
+### Not synced (intentional)
+- `apps/mobile/src/utils/date.utils.ts` (upstream pure helpers unchanged; kept the
+  `@healthbingo/utils` re-export). Cruft (`.cursor`, `.vscode`, `CLAUDE.md`, `package-lock.json`).
+- Per-app versions left at healthbingo's `1.2.0` (ahead of bingo) — not downgraded.
+
+### Docs synced
+- New `docs/features/challenge-payments.md`; updated `api.md` (full `/api/payment` route table),
+  `modules/backend.md` (+appleIap/challengeActivation), `modules/mobile.md` (iap service,
+  `react-native-iap`, New Architecture disabled, entitlements).
+
 ## 2026-06-27 — Doc-sync pass (drift fixes) + CLAUDE.md workflow/standards update
 
 **Workflow:** 3 (Refactoring — document sync). **Author:** Claude.

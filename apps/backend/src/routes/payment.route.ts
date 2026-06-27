@@ -9,12 +9,17 @@ import {
   getTotalRevenueController,
   getWeeklyRevenueController,
   paymentWebhook,
+  verifyApplePayment,
 } from '../controllers/payment.controller';
 import { Role } from '../interfaces/user.interface';
 import { authMiddleware } from '../middleware/auth';
 import { requireUserole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';
-import { confirmPaymentSchema, getClientSecretSchema } from '../schemas';
+import {
+  confirmPaymentSchema,
+  getClientSecretSchema,
+  verifyApplePaymentSchema,
+} from '../schemas';
 
 const router = Router();
 
@@ -31,6 +36,12 @@ router.get(
   getClientSecret
 );
 router.get('/plans', authMiddleware, getPaymentPlans);
+router.post(
+  '/apple/verify',
+  authMiddleware,
+  requestValidator.body(verifyApplePaymentSchema),
+  verifyApplePayment
+);
 router.post('/webhook', paymentWebhook);
 
 router.get(

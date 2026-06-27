@@ -15,3 +15,8 @@ export const confirmPaymentSchema = Joi.object({
 export const getClientSecretSchema = Joi.object({
   payment_intent_id: Joi.string().required(),
 });
+
+export const verifyApplePaymentSchema = Joi.object({
+  challenge_id: Joi.string().required(),
+  receipt: Joi.string().required(),
+});

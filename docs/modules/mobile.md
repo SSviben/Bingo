@@ -19,7 +19,9 @@ Grouped by flow: `Welcome/`, `auth/`, `dashboard/`, `create-challenge/`, `join-c
 ## Services (`src/services`)
 One per backend domain plus device integrations:
 `auth`, `user`, `challenge`, `participant`, `bingocard`, `progress`, `measure`, `payment`,
-`promo`, `chat`, `firebase-chat`, `fcm`, `notification`, `sound`.
+`promo`, `chat`, `firebase-chat`, `fcm`, `notification`, `sound`, and `iap` (Apple In-App Purchase
+via `react-native-iap`; the receipt is verified server-side at `POST /api/payment/apple/verify`).
+Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton.tsx`.
 
 ## Structure (`src/`)
 `assets/`, `components/`, `constants/`, `hooks/`, `navigation/`, `provider/`, `screens/`,
@@ -29,8 +31,11 @@ One per backend domain plus device integrations:
 - Android: `android/` (Gradle; `google-services.json`, signing keystores committed).
 - iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
 - `metro.config.js`, `babel.config.js`, `react-native.config.js`, `app.json`, `Gemfile`.
-- Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, image-picker,
-  sound, vector-icons.
+- Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, `react-native-iap`,
+  image-picker, `react-native-sound` (pinned `0.11.2`), vector-icons.
+- **New Architecture is disabled** (`android/gradle.properties` `newArchEnabled=false`; iOS Podfile)
+  due to legacy native module compatibility. The iOS app declares the Sign in with Apple +
+  In-App Purchase entitlements (`ios/HealthBingo/HealthBingo.entitlements`).
 
 ## Install & run (from repo root)
 `npm run mobile:install`, then `npm run mobile:start` / `npm run mobile:android` / `npm run mobile:ios`.

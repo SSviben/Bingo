@@ -2,11 +2,13 @@
 
 ## Post-port follow-ups (from the monorepo migration, 2026-06-19)
 
-### 1. Dependencies installed for workspace apps; mobile still pending
-The root install has been run — `node_modules` and `package-lock.json` exist, and the 2026-06-19
-changelog records `tsc`/`astro check` passing for backend, web, and admin. **Still pending:**
-- `npm run mobile:install` plus a React Native build/check (mobile is workspace-excluded and was
-  not verified).
+### 1. Installed + typechecked; native builds not run
+The root install has been run (workspace apps), and `npm run mobile:install` has been run for the
+mobile app. Typecheck status (as of the 2026-06-27 sync): backend `tsc --noEmit` passes; web
+`astro check` clean; admin `tsc -b` passes; mobile `tsc --noEmit` reports **7 pre-existing**
+app-level errors (identical to the upstream `bingo` baseline — `theme.main`, implicit `any`,
+`Sound` possibly null — not introduced by the monorepo). **Still pending:**
+- Native builds: iOS (`pod install` + Xcode) and Android (Gradle) have not been run here.
 - A full root `npm run build` across all apps has not been re-run since the install.
 
 ### 2. Shared code now lives in `packages/*` (largely resolved)

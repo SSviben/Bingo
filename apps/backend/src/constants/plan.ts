@@ -1,5 +1,18 @@
 import { CategoryPlan } from '../interfaces';
 
+// Apple In-App Purchase product IDs (iOS only). Must match the consumable
+// products configured in App Store Connect. Android continues to use Stripe.
+export const APPLE_PRODUCT_IDS: Partial<Record<CategoryPlan, string>> = {
+  [CategoryPlan.PREMIUM]:
+    process.env['APPLE_IAP_PREMIUM_ID'] || 'com.healthbingo.app.challenge.premium',
+  [CategoryPlan.PRO]:
+    process.env['APPLE_IAP_PRO_ID'] || 'com.healthbingo.app.challenge.pro',
+};
+
+// Product purchased to upgrade an existing Premium challenge to Pro.
+export const APPLE_UPGRADE_PRODUCT_ID =
+  process.env['APPLE_IAP_UPGRADE_ID'] || 'com.healthbingo.app.challenge.upgrade_pro';
+
 export const PaymentPlans = [
   {
     id: CategoryPlan.FREE,

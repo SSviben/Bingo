@@ -1,10 +1,18 @@
 import { NextFunction, Request, Response } from 'express';
 import { PAYMENT_EVENT_TYPES } from '../constants/payment';
-import { PaymentPlans } from '../constants/plan';
-import { AuthRequest, BingoTaskStatus, CategoryPlan, ChallengeStatus, MessageCreationAttributes } from '../interfaces';
-import { getBingoTask, updateBingoTask } from '../services/database.service';
-import { getChallengeByPaymentIntentId, updateChallenge } from '../services/database.service/challenge.service';
-import { createMessage } from '../services/database.service/message.service';
+import {
+  APPLE_PRODUCT_IDS,
+  APPLE_UPGRADE_PRODUCT_ID,
+  PaymentPlans,
+} from '../constants/plan';
+import { AuthRequest, CategoryPlan, IBase } from '../interfaces';
+import { getReceiptPurchases, verifyAppleReceipt } from '../services/appleIap.service';
+import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
+import {
+  getChallengeById,
+  getChallengeByPaymentIntentId,
+  updateChallenge,
+} from '../services/database.service/challenge.service';
 import {
   createPayment,
   getDailyRevenue,
@@ -14,10 +22,7 @@ import {
   getTotalRevenue,
   getWeeklyRevenue,
 } from '../services/database.service/payment.service';
-import { firebaseService } from '../services/firebase.service';
-import { sendMessageNotification } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
-import { getTodayDayOfWeek } from '../utils/date';
 import { AppError } from '../utils/error';
 
 export const getClientSecret = async (
@@ -108,6 +113,82 @@ export const confirmPayment = async (
   }
 };
 
+// iOS In-App Purchase verification. The app sends the StoreKit receipt after a
+// purchase; we verify it with Apple, record the payment, and either activate the
+// challenge (Premium/Pro create) or upgrade it to Pro (upgrade product).
+export const verifyApplePayment = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { challenge_id, receipt } = req.body;
+
+    const challenge = await getChallengeById(challenge_id);
+    if (!challenge) {
+      return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    const verified = await verifyAppleReceipt(receipt);
+    const purchases = getReceiptPurchases(verified);
+
+    const upgradeMatch = purchases.find(
+      p => p.product_id === APPLE_UPGRADE_PRODUCT_ID
+    );
+    const expectedCreateProductId = APPLE_PRODUCT_IDS[challenge.plan];
+    const createMatch = expectedCreateProductId
+      ? purchases.find(p => p.product_id === expectedCreateProductId)
+      : undefined;
+
+    const match = upgradeMatch || createMatch;
+    if (!match) {
+      return next(
+        new AppError(
+          new Error('No matching purchase found in the receipt'),
+          400
+        )
+      );
+    }
+
+    // Record the payment (amount in cents, mirroring the Stripe records).
+    const premiumPlan = PaymentPlans.find(p => p.id === CategoryPlan.PREMIUM);
+    const proPlan = PaymentPlans.find(p => p.id === CategoryPlan.PRO);
+    const planDef = PaymentPlans.find(p => p.id === challenge.plan);
+    const amount = upgradeMatch
+      ? (proPlan?.price || 0) - (premiumPlan?.price || 0)
+      : planDef?.price || 0;
+    const currency = (planDef?.currency || proPlan?.currency || 'USD').toLowerCase();
+
+    await createPayment({
+      user_id: challenge.organizer_id,
+      stripe_payment_id: match.transaction_id,
+      object: 'apple_iap',
+      amount,
+      currency,
+      status: 'succeeded',
+      metadata: match as unknown as IBase,
+      type: upgradeMatch ? 'apple_iap.upgrade' : 'apple_iap.purchase',
+    });
+
+    if (upgradeMatch) {
+      await updateChallenge(challenge_id, { plan: CategoryPlan.PRO });
+    } else {
+      await activateChallengeAfterPayment(challenge);
+    }
+
+    res.status(200).json({
+      message: 'Apple payment verified successfully',
+      success: true,
+      data: {
+        challenge_id,
+        type: upgradeMatch ? 'upgrade' : 'purchase',
+      },
+    });
+  } catch (error) {
+    next(new AppError(error as Error, 400));
+  }
+};
+
 export const paymentWebhook = async (req: Request, res: Response) => {
   try {
     const { body } = req;
@@ -142,55 +223,8 @@ export const paymentWebhook = async (req: Request, res: Response) => {
         ? await getChallengeByPaymentIntentId(body.data.object.payment_intent)
         : null;
 
-      const todayDayOfWeek = getTodayDayOfWeek();
-      const isStartingDayToday = challenge?.starting_day_of_week === todayDayOfWeek;
-
-      const updatedChallenge = await updateChallenge(challenge?.id || '', {
-        status: isStartingDayToday ? ChallengeStatus.ACTIVE : ChallengeStatus.PENDING,
-      });
-
-      try {
-        await firebaseService.writeChallengeUpdateNotification(challenge?.id || '');
-      } catch (error) {
-        // Continue even if Firebase notification fails
-      }
-
-      if (updatedChallenge?.status === ChallengeStatus.ACTIVE) {
-        const firstBingoTask = await getBingoTask(updatedChallenge.id, 1)
-        if (firstBingoTask && firstBingoTask.status === BingoTaskStatus.Ready) {
-          await updateBingoTask(firstBingoTask.id, { status: BingoTaskStatus.InProgress });
-        }
-
-        if (
-          updatedChallenge?.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' &&
-          updatedChallenge?.plan === CategoryPlan.PRO
-        ) {
-          const messageData: MessageCreationAttributes = {
-            content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
-            challenge_id: challenge?.id || '',
-            sent_time: new Date(),
-          };
-
-          const message = await createMessage(messageData);
-
-          firebaseService.writeMessageNotification(
-            challenge?.id || '',
-            message.id,
-            {
-              id: message.id,
-              challenge_id: challenge?.id || '',
-              sent_by: 'System',
-              sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-            }
-          );
-
-          sendMessageNotification(
-            challenge?.id || '',
-            message.id,
-            'System',
-            'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.'
-          );
-        }
+      if (challenge) {
+        await activateChallengeAfterPayment(challenge);
       }
     }
 

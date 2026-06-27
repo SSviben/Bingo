@@ -30,8 +30,13 @@ Express + TypeScript + Sequelize REST API. Path: `apps/backend`. Node 20.16.0.
 | `types/` | Ambient/3rd-party type decls (`adminChat.types.ts`, `toolbox-sdk-core.d.ts`). |
 
 ## Services (`src/services`)
-`adminChat` (OpenAI), `appleAuth`, `googleAuth`, `email` (Nodemailer), `firebase`,
-`notification` (FCM), `s3` (AWS), `stripe`, and `database/`.
+`adminChat` (OpenAI), `appleAuth` (Sign in with Apple — multi-audience iOS/Android), `googleAuth`,
+`email` (Nodemailer), `firebase`, `notification` (FCM), `s3` (AWS), `stripe`, and `database/`.
+- `appleIap` — verifies App Store IAP receipts (`verifyAppleReceipt`; production endpoint with
+  sandbox fallback on status `21007`); uses `APPLE_IAP_SHARED_SECRET`.
+- `challengeActivation` — `activateChallengeAfterPayment`, the shared post-payment activation used
+  by **both** the Stripe webhook and the Apple IAP verify endpoint (sets challenge ACTIVE/PENDING,
+  starts the first bingo task, posts the weigh-in prompt for weight-loss Pro challenges).
 
 ## Jobs (`src/jobs`)
 Five job modules, run once daily by `startJobScheduler()` (node-cron `0 0 * * *`, `Australia/Sydney`):

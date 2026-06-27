@@ -65,9 +65,11 @@ npm run mobile:install
 Per-app scripts (e.g. backend `db:migrate`, `db:seed`) run from inside each app directory.
 
 ## Status
-Ported from the previous multi-repo `bingo` project on 2026-06-19. Workspace apps (backend, admin,
-web) are installed and pass their typecheck; the mobile app installs/builds separately and has not
-yet been verified — see [docs/known-issues.md](docs/known-issues.md).
+Ported from the previous multi-repo `bingo` project on 2026-06-19; last synced with upstream
+`bingo` on 2026-06-27 (Apple IAP + Sign in with Apple). Workspace apps (backend, admin, web) are
+installed and pass their typecheck; the mobile app is installed and typechecks at parity with
+upstream (native iOS/Android builds not yet run here) — see
+[docs/known-issues.md](docs/known-issues.md).
 
 ## Documentation
 Project knowledge lives in [docs/](docs/); start with

@@ -1,9 +1,12 @@
 import appleSignin from 'apple-signin-auth';
 
-// For native "Sign in with Apple", the identity token's `aud` claim is the iOS
-// app's bundle identifier. Defaults to the known bundle id but can be overridden
-// (e.g. to also accept a Services ID) via APPLE_CLIENT_ID.
-const clientId = process.env['APPLE_CLIENT_ID'] || 'com.healthbingo.app';
+// The identity token's `aud` claim differs by platform:
+//  - iOS native flow  → the app bundle id (APPLE_CLIENT_ID, default below)
+//  - Android/web flow → the Apple "Services ID" (APPLE_SERVICE_ID)
+// Accept both so a single endpoint serves iOS and Android.
+const bundleId = process.env['APPLE_CLIENT_ID'] || 'com.healthbingo.app';
+const serviceId = process.env['APPLE_SERVICE_ID'] || 'com.healthbingo.signin';
+const audience = [bundleId, serviceId].filter(Boolean) as string[];
 
 export interface AppleTokenPayload {
   sub: string;
@@ -19,7 +22,7 @@ export const verifyAppleToken = async (
 ): Promise<AppleTokenPayload> => {
   try {
     const payload = (await appleSignin.verifyIdToken(identityToken, {
-      audience: clientId,
+      audience,
       ignoreExpiration: false,
     })) as AppleTokenPayload;
 
