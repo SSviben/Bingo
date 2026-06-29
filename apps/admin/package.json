@@ -12,7 +12,7 @@
     "start": "serve -s dist"
   },
   "dependencies": {
-    "@healthbingo/types": "*",
+    "@healthbingo/domain": "*",
     "@healthbingo/utils": "*",
     "@hookform/resolvers": "^3.9.0",
     "@radix-ui/react-accordion": "^1.2.0",

@@ -12,10 +12,12 @@ app-level errors (identical to the upstream `bingo` baseline — `theme.main`, i
 - A full root `npm run build` across all apps has not been re-run since the install.
 
 ### 2. Shared code now lives in `packages/*` (largely resolved)
-`@healthbingo/types` is now the single source of truth for domain types/enums/award constants,
-consumed by all four apps; the backend keeps re-export shims at its old `interfaces/` paths.
+`@healthbingo/domain` (renamed from `@healthbingo/types` on 2026-06-28) is now the single source of
+truth for domain types/enums **and shared domain constants** (awards, payment plans, Apple IAP
+product IDs), consumed by all four apps; the backend keeps re-export shims at its old `interfaces/`
+and `constants/` paths.
 **Remaining work:** `apps/admin/src/types` and `apps/mobile/src/types` still contain their own
-client-side type declarations that *could* be reconciled against `@healthbingo/types`. They were
+client-side type declarations that *could* be reconciled against `@healthbingo/domain`. They were
 intentionally left untouched in this pass (they may have drifted, and rewiring them is per-file
 work). Migrate them incrementally; see `docs/modules/packages.md`.
 

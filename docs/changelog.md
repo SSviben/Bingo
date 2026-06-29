@@ -2,6 +2,39 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-06-28 — Refactor: rename `@healthbingo/types` → `@healthbingo/domain` + consolidate domain constants
+
+**Workflow:** 3 (Refactoring — naming + duplication removal + doc sync), with a Workflow-2 touch on
+the payments constants. **Author:** Claude.
+
+- **Renamed** the shared package `@healthbingo/types` → `@healthbingo/domain` (folder
+  `packages/types` → `packages/domain` via `git mv`; package `name` + description updated). Rationale:
+  the package ships runtime enums and `const` maps, so it is a domain-model package, not a type-only
+  one — the old name misrepresented it. See ADR `docs/decisions/0002-rename-types-to-domain.md`.
+- Updated every consumer of the old name: `apps/{admin,web,backend}/package.json` (`"*"` deps),
+  `apps/mobile/package.json` (`file:../../packages/domain`), backend `src/interfaces/index.ts` and
+  `src/constants/awards.ts`. Ran root `npm install` + `npm run mobile:install` to relink (each:
+  "added 1 package, removed 1").
+- **Consolidated shared domain constants** into the package (they were the gap left when only the
+  award constants had been consolidated):
+  - New `packages/domain/src/plan.ts` — `PaymentPlans` + `PaymentPlan` interface, and the canonical
+    Apple IAP product-ID defaults (`APPLE_PRODUCT_IDS` keyed by `CategoryPlan`,
+    `APPLE_UPGRADE_PRODUCT_ID`). Added to the barrel `index.ts`. Package stays dependency-free.
+  - Backend `constants/plan.ts` is now a shim: re-exports `PaymentPlans` and rebuilds the product IDs
+    by layering `APPLE_IAP_*_ID` env overrides on the package defaults — **behaviour unchanged**.
+  - Mobile `constants/config.ts` now sources the Apple IDs from the package (was duplicating the
+    literal strings); export names/shapes for consumers are unchanged.
+  - Mobile `constants/awards.ts` now derives `AWARDS` from the package award maps (keeping only the
+    mobile-only `icon`/`color`), removing the re-declared names/points/descriptions.
+- **Verification:** `tsc --noEmit` passes for backend, admin, the package, and `astro check` for web;
+  mobile typecheck shows only the 7 pre-existing app-level errors (known-issues #1) in untouched
+  files. Turbo's native binary crashes (illegal instruction) in this environment, so checks were run
+  per-app via the local `tsc`/`astro` binaries instead.
+- **Docs synced:** `modules/packages.md` (rename + domain-constant criteria + `plan.ts`),
+  `architecture.md`, `modules/backend.md` (constants/ row), `modules/mobile.md`, `api.md`
+  (`/plans` source), `features/challenge-payments.md` (plan/product-ID source), `known-issues.md` #2,
+  `README.md`, `CLAUDE.md` orientation tree, and new ADR `0002`.
+
 ## 2026-06-28 — Refactor: normalize `@healthbingo/types` file naming + cleanup
 
 **Workflow:** 3 (Refactoring — naming consistency, dead-comment removal, doc sync). **Author:** Claude.

@@ -29,16 +29,29 @@ Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 
+## Plan catalogue & product IDs (shared domain constants)
+The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID defaults
+(`APPLE_PRODUCT_IDS` keyed by `CategoryPlan`, `APPLE_UPGRADE_PRODUCT_ID`) live in
+`@healthbingo/domain` (`plan.ts`) — one source of truth for backend and mobile.
+- **Backend** (`constants/plan.ts`) re-exports `PaymentPlans` unchanged and rebuilds the product IDs
+  by layering `APPLE_IAP_PREMIUM_ID` / `APPLE_IAP_PRO_ID` / `APPLE_IAP_UPGRADE_ID` env overrides on
+  the package defaults (so deployments can point at different App Store Connect products).
+- **Mobile** (`constants/config.ts`) imports the same canonical strings (no env layer) and re-exposes
+  them as `APPLE_IAP_PRODUCT_IDS` / `APPLE_IAP_UPGRADE_PRODUCT_ID` for its IAP service.
+
 ## Implementation files
+- Shared: `@healthbingo/domain` `plan.ts` (`PaymentPlans`, `PaymentPlan`, `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`).
 - Backend: `controllers/payment.controller.ts` (`verifyApplePayment`), `routes/payment.route.ts`,
   `schemas/payment.schema.ts` (`verifyApplePaymentSchema`), `services/appleIap.service.ts`,
-  `services/challengeActivation.service.ts`, `services/stripe.service.ts`, `constants/plan.ts`.
-- Mobile: `services/iap.service.ts`, `services/payment.service.ts`,
+  `services/challengeActivation.service.ts`, `services/stripe.service.ts`, `constants/plan.ts` (env-override shim).
+- Mobile: `services/iap.service.ts`, `services/payment.service.ts`, `constants/config.ts`,
   `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/UpgradeToProModal.tsx`.
 
 ## Config
 Requires `APPLE_IAP_SHARED_SECRET`, `APPLE_IAP_PREMIUM_ID`, `APPLE_IAP_PRO_ID`,
-`APPLE_IAP_UPGRADE_ID` (plus Stripe keys). See `apps/backend/.env.example`.
+`APPLE_IAP_UPGRADE_ID` (plus Stripe keys). See `apps/backend/.env.example`. When these env vars are
+unset, the backend falls back to the canonical defaults in `@healthbingo/domain` `plan.ts`.
 
-[UNKNOWN — needs verification] Exact request/response bodies of each endpoint and the precise
-plan→product-ID mapping; read the controller + `constants/plan.ts` before changing the contract.
+[UNKNOWN — needs verification] Exact request/response bodies of each endpoint; read the controller
+before changing the contract. The plan→product-ID mapping is `CategoryPlan` → `APPLE_PRODUCT_IDS` in
+`@healthbingo/domain` `plan.ts`.

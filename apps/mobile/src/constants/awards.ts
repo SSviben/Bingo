@@ -1,39 +1,24 @@
+import {
+  AwardType,
+  AwardTypes,
+  AwardTypesList,
+  AwardPoints,
+  AwardDescriptions,
+} from '@healthbingo/domain';
 import { COLORS } from '../theme';
 
-export const AWARDS = [
-  {
-    name: 'Bingo Winner',
-    icon: 'emoji-events',
-    color: COLORS.primary.gold,
-    points: 2,
-    description: 'First person to complete Bingo for the week',
-  },
-  {
-    name: 'Bingo Complete',
-    icon: 'check-circle',
-    color: COLORS.primary.green,
-    points: 1,
-    description: 'Completed the Bingo card that week',
-  },
-  {
-    name: 'Weightloss Any',
-    icon: 'scale',
-    color: COLORS.gray.mediumDark,
-    points: 1,
-    description: 'Logged a weight loss (percentage-based)',
-  },
-  {
-    name: 'Highest Weightloss',
-    icon: 'star',
-    color: COLORS.primary.gold,
-    points: 2,
-    description: 'Highest percentage weight loss for the week',
-  },
-  {
-    name: 'Streak Points',
-    icon: 'local-fire-department',
-    color: COLORS.primary.red,
-    points: 1,
-    description: 'Earn a point for earning badges in 2 or more consecutive weeks',
-  },
-];
+const AWARD_VISUALS: Record<AwardType, { icon: string; color: string }> = {
+  [AwardTypes.BINGO_WINNER]: { icon: 'emoji-events', color: COLORS.primary.gold },
+  [AwardTypes.BINGO_COMPLETE]: { icon: 'check-circle', color: COLORS.primary.green },
+  [AwardTypes.WEIGHTLOSS_ANY]: { icon: 'scale', color: COLORS.gray.mediumDark },
+  [AwardTypes.HIGHEST_WEIGHTLOSS]: { icon: 'star', color: COLORS.primary.gold },
+  [AwardTypes.STREAK_POINTS]: { icon: 'local-fire-department', color: COLORS.primary.red },
+};
+
+export const AWARDS = AwardTypesList.map(name => ({
+  name,
+  icon: AWARD_VISUALS[name].icon,
+  color: AWARD_VISUALS[name].color,
+  points: AwardPoints[name],
+  description: AwardDescriptions[name],
+}));

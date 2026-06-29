@@ -10,6 +10,7 @@ export * from './measure';
 export * from './message';
 export * from './participant';
 export * from './payment';
+export * from './plan';
 export * from './progress';
 export * from './promo';
 export * from './user';

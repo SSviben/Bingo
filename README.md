@@ -23,7 +23,7 @@ pins React 19). It installs and runs separately. See
 
 | Package | Purpose | Consumed by |
 |---|---|---|
-| `@healthbingo/types` | Domain types, enums, award constants (single source of truth) | backend, admin, web, mobile |
+| `@healthbingo/domain` | Domain model: types, enums, domain constants (awards, payment plans, Apple IAP IDs) — single source of truth | backend, admin, web, mobile |
 | `@healthbingo/tsconfig` | TS config presets (`base`/`node`/`react`) | backend, admin |
 | `@healthbingo/eslint-config` | ESLint configs (`./node` legacy, `./react` flat) | backend, admin |
 | `@healthbingo/utils` | Framework-agnostic helpers (currency, dates) | admin, mobile |

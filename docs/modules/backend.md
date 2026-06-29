@@ -23,7 +23,8 @@ Express + TypeScript + Sequelize REST API. Path: `apps/backend`. Node 20.16.0.
 | `services/` | Business logic + external integrations (see below). |
 | `database/` | Sequelize `models/`, `migrations/`, `seeders/`, `config.js`, setup `index.ts`. |
 | `schemas/` | Joi validation schemas. |
-| `interfaces/` | Single `index.ts` barrel: re-exports `@healthbingo/types` and defines the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
+| `interfaces/` | Single `index.ts` barrel: re-exports `@healthbingo/domain` and defines the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
+| `constants/` | Re-export shims over `@healthbingo/domain`: `awards.ts` passes the award maps through; `plan.ts` re-exports `PaymentPlans` and rebuilds the Apple IAP product IDs by layering `APPLE_IAP_*_ID` env overrides on the package's canonical defaults. `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES`. |
 | `middleware/` | Auth, rate limiting, error/notFound handlers. |
 | `jobs/` | node-cron jobs + scheduler. |
 | `utils/` | Helpers. |

@@ -75,14 +75,16 @@ workspace** (see ADR `docs/decisions/0001-monorepo-structure.md`).
 - `apps/mobile` → `apps/backend` (REST, runtime only)
 - `apps/web` → none
 - `apps/*` → `packages/*` (shared code; see `docs/modules/packages.md`):
-  - `@healthbingo/types` ← backend, admin, web, mobile
+  - `@healthbingo/domain` ← backend, admin, web, mobile
   - `@healthbingo/tsconfig` ← backend, admin
   - `@healthbingo/eslint-config` ← backend, admin
   - `@healthbingo/utils` ← admin, mobile
 
-`@healthbingo/types` is the single source of truth for domain types/enums; the backend keeps thin
-re-export shims at its old `interfaces/` paths. Mobile (workspace-excluded) consumes packages via
-`file:` deps. See ADR `docs/decisions/0001-monorepo-structure.md`.
+`@healthbingo/domain` is the single source of truth for domain types/enums and shared domain
+constants (awards, payment plans, Apple IAP product IDs); the backend keeps thin re-export shims at
+its old `interfaces/` and `constants/` paths (the latter layering env overrides on the package's
+canonical defaults). Mobile (workspace-excluded) consumes packages via `file:` deps. See ADRs
+`docs/decisions/0001-monorepo-structure.md` and `docs/decisions/0002-rename-types-to-domain.md`.
 
 ## Build & task orchestration
 

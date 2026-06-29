@@ -16,7 +16,7 @@ healthbingo/
 │  ├─ web/       @healthbingo/web     — Astro marketing/landing site
 │  └─ mobile/    HealthBingo          — React Native 0.78 (React 19) app
 ├─ packages/     shared workspace packages (see docs/modules/packages.md):
-│  ├─ types/         @healthbingo/types  — domain types/enums/award constants (built)
+│  ├─ domain/        @healthbingo/domain — domain types/enums + domain constants (awards, plans, IAP IDs) (built)
 │  ├─ tsconfig/      @healthbingo/tsconfig — base/node/react TS presets
 │  ├─ eslint-config/ @healthbingo/eslint-config — ./node (legacy) + ./react (flat)
 │  └─ utils/         @healthbingo/utils  — framework-agnostic helpers (built)

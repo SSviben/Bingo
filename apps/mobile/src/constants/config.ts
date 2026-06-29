@@ -1,3 +1,9 @@
+import {
+  CategoryPlan,
+  APPLE_PRODUCT_IDS,
+  APPLE_UPGRADE_PRODUCT_ID,
+} from '@healthbingo/domain';
+
 // export const API_BASE_URL = 'http://10.96.45.76:3000';
 export const API_BASE_URL = 'https://healthbingo-backend-dev-69f9daf23457.herokuapp.com';
 
@@ -23,15 +29,13 @@ export const APPLE_SERVICE_ID = 'com.healthbingo.signin';
 export const APPLE_REDIRECT_URI =
   'https://healthbingo.com.au/auth/apple/callback';
 
-// Apple In-App Purchase product IDs (iOS only). Must match the consumable
-// products configured in App Store Connect and the backend's APPLE_PRODUCT_IDS.
-// Android continues to use Stripe.
+// Apple IAP product IDs (iOS only). Canonical values come from @healthbingo/domain so the
+// mobile app and backend stay in sync. Android continues to use Stripe.
 export const APPLE_IAP_PRODUCT_IDS: Record<string, string> = {
-  premium: 'com.healthbingo.app.challenge.premium',
-  pro: 'com.healthbingo.app.challenge.pro',
+  [CategoryPlan.PREMIUM]: APPLE_PRODUCT_IDS[CategoryPlan.PREMIUM]!,
+  [CategoryPlan.PRO]: APPLE_PRODUCT_IDS[CategoryPlan.PRO]!,
 };
-export const APPLE_IAP_UPGRADE_PRODUCT_ID =
-  'com.healthbingo.app.challenge.upgrade_pro';
+export const APPLE_IAP_UPGRADE_PRODUCT_ID = APPLE_UPGRADE_PRODUCT_ID;
 
 // Default Timezone
 export const DEFAULT_TIMEZONE = 'Australia/Sydney';

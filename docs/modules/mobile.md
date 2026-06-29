@@ -61,8 +61,11 @@ After changing `res/raw/`, rebuild: `cd android && ./gradlew clean && cd .. && n
 
 ## Depends on
 - `apps/backend` REST API (runtime).
-- Shared `packages/*` via **`file:` deps** (mobile is workspace-excluded): `@healthbingo/types`
-  (`file:../../packages/types`) and `@healthbingo/utils` (`file:../../packages/utils`).
+- Shared `packages/*` via **`file:` deps** (mobile is workspace-excluded): `@healthbingo/domain`
+  (`file:../../packages/domain`) and `@healthbingo/utils` (`file:../../packages/utils`).
   `src/utils/date.utils.ts` re-exports the pure day/countdown helpers from `@healthbingo/utils`.
+  `src/constants/awards.ts` derives its `AWARDS` array from the package's award maps (adding only the
+  mobile-only `icon`/`color`), and `src/constants/config.ts` sources the Apple IAP product IDs from
+  the package — both so the mobile app never re-declares domain data that lives in `@healthbingo/domain`.
   Because `file:` deps are copied at install time, **re-run `npm run mobile:install` after changing
   a shared package** (the package's `prepare` step rebuilds its `dist`). See `docs/modules/packages.md`.

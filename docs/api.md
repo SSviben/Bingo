@@ -47,7 +47,7 @@ The backend (`apps/backend`) exposes a REST API. All routes are mounted under **
 |---|---|---|---|
 | POST | `/api/payment/confirm` | user | Confirm a Stripe payment (body: `confirmPaymentSchema`). |
 | GET | `/api/payment/client-secret` | user | Stripe PaymentIntent client secret (query: `getClientSecretSchema`). |
-| GET | `/api/payment/plans` | user | Available payment plans. |
+| GET | `/api/payment/plans` | user | Available payment plans (served from `PaymentPlans` in `@healthbingo/domain`). |
 | POST | `/api/payment/apple/verify` | user | **New** — verify an Apple IAP receipt and activate the challenge (body: `verifyApplePaymentSchema`). |
 | POST | `/api/payment/webhook` | none | Stripe webhook (unauthenticated; verified via signature). |
 | GET | `/api/payment/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting (`Role.ADMIN`). |
