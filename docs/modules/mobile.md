@@ -33,6 +33,11 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 - `metro.config.js`, `babel.config.js`, `react-native.config.js`, `app.json`, `Gemfile`.
 - Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, `react-native-iap`,
   image-picker, `react-native-sound` (pinned `0.11.2`), vector-icons.
+- **`react-native-iap` flavor selection:** the library declares a `store` flavor dimension
+  (`amazon` / `play`). The app module has no flavors, so `android/app/build.gradle` `defaultConfig`
+  sets `missingDimensionStrategy 'store', 'play'` to consume the Google Play variant. Without it the
+  Android build fails with a variant-ambiguity error at dependency resolution. Switch to `'amazon'`
+  only for an Amazon Appstore build.
 - **New Architecture is disabled** (`android/gradle.properties` `newArchEnabled=false`; iOS Podfile)
   due to legacy native module compatibility. The iOS app declares the Sign in with Apple +
   In-App Purchase entitlements (`ios/HealthBingo/HealthBingo.entitlements`).
@@ -40,6 +45,16 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 ## Install & run (from repo root)
 `npm run mobile:install`, then `npm run mobile:start` / `npm run mobile:android` / `npm run mobile:ios`.
 Because mobile is outside the workspace, it has its own `node_modules` and `package-lock.json`.
+
+## Metro config (monorepo shared packages)
+Mobile consumes the built shared packages `@healthbingo/domain` and `@healthbingo/utils`
+(`file:../../packages/*` deps, symlinked into `node_modules/@healthbingo/`). Their source lives
+outside the mobile project root, so `metro.config.js` adds `packages/domain` and `packages/utils` to
+`watchFolders` and pins `resolver.nodeModulesPaths` to mobile's own `node_modules`. Without the
+`watchFolders` entries Metro bundling fails with `Unable to resolve module @healthbingo/domain`.
+Both packages are dependency-free and have no nested `node_modules`, so there is no Haste collision
+risk. After changing the metro config, restart the dev server with `--reset-cache`. When adding a new
+shared package that mobile imports, add its directory to `watchFolders`.
 
 ## Sound assets (Android)
 `react-native-sound` plays from `android/app/src/main/res/raw/`, and Android resource names must be

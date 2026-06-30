@@ -2,6 +2,38 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-06-30 — Fix: Metro cannot resolve `@healthbingo/domain` / `@healthbingo/utils`
+
+**Workflow:** 2 (Bug fix — Metro/monorepo config). **Author:** Claude.
+
+- Metro bundling failed with `Unable to resolve module @healthbingo/domain` (from
+  `apps/mobile/src/constants/config.ts`). After the types→domain refactor, mobile began importing the
+  built shared packages at runtime (`@healthbingo/domain` in `constants/config.ts` + `constants/awards.ts`,
+  `@healthbingo/utils` in `utils/date.utils.ts`). They are symlinked into mobile's `node_modules` but
+  their source lives in `packages/*`, outside Metro's default watch root, so Metro refused to bundle them.
+- **Fix:** `apps/mobile/metro.config.js` now adds `packages/domain` and `packages/utils` to
+  `watchFolders` and pins `resolver.nodeModulesPaths` to mobile's `node_modules`. Both packages are
+  dependency-free with no nested `node_modules` (no Haste collision).
+- Verified with `npx react-native bundle --platform android --reset-cache` → "Done writing bundle output".
+  Note: a dev server already running on 8081 must be restarted with `--reset-cache` to pick up the change.
+- Updated `docs/modules/mobile.md` (new "Metro config" section).
+
+## 2026-06-30 — Fix: Android build fails on `react-native-iap` flavor ambiguity
+
+**Workflow:** 2 (Bug fix — native build config). **Author:** Claude.
+
+- `npm run mobile:android` failed at dependency resolution: Gradle could not choose between the
+  `amazonDebugApiElements` and `playDebugApiElements` variants of `:react-native-iap` (v12.16.4),
+  because the library declares a `store` flavor dimension (`amazon` / `play`) and the app module
+  declares no flavors of its own.
+- **Fix:** added `missingDimensionStrategy 'store', 'play'` to `defaultConfig` in
+  `apps/mobile/android/app/build.gradle` (one line) — selects the Google Play variant for all build
+  types. This is the library's documented requirement; `play` matches the existing
+  `com.google.gms.google-services` setup.
+- Verified with `./gradlew :app:assembleDebug` → `BUILD SUCCESSFUL` (an initial run hit a transient
+  parallel CMake / `mergeExtDexDebug` MD5 error on Windows that cleared on rerun; unrelated to the fix).
+- Updated `docs/modules/mobile.md` (Native config) to document the flavor-selection requirement.
+
 ## 2026-06-28 — Refactor: rename `@healthbingo/types` → `@healthbingo/domain` + consolidate domain constants
 
 **Workflow:** 3 (Refactoring — naming + duplication removal + doc sync), with a Workflow-2 touch on
