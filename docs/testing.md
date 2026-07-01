@@ -2,10 +2,10 @@
 
 ## Current state (as ported)
 - **`apps/mobile`** has a Jest setup (`jest.config.js`, `__tests__/`, `react-test-renderer`) and a
-  `test` script. Coverage scope `[UNKNOWN — needs verification]`.
-- **`apps/backend`** has no test script in `package.json` (only `check` = `tsc --noEmit`).
-  `[UNKNOWN — needs verification]` whether any tests exist.
-- **`apps/admin`** has lint but no test script.
+  `test` script, but only the **default RN scaffold test** (`__tests__/App.test.tsx`) exists —
+  effectively no real coverage (verified 2026-07-01).
+- **`apps/backend`** has no test script (only `check` = `tsc --noEmit`) and **no test files**.
+- **`apps/admin`** has lint but no test script or tests.
 - **`apps/web`** has `astro check` (type/diagnostics) but no unit tests.
 
 ## Strategy (target)

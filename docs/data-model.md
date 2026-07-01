@@ -1,86 +1,260 @@
 # Data Model
 
 Backend persistence is **PostgreSQL via Sequelize 6**. Models live in
-`apps/backend/src/database/models`; associations are wired in `models/index.ts`; schema evolution
-is in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `030-*`).
-TypeScript shapes mirror these in `apps/backend/src/interfaces/*.ts`.
+`apps/backend/src/database/models`; associations are wired in `models/index.ts`; schema evolution is
+in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `030-*`). Every
+model uses `underscored: true` (snake_case columns) and has `created_at` / `updated_at` timestamps
+unless noted. TypeScript shapes are the domain `*Attributes` interfaces in `@healthbingo/domain`
+(documented in `docs/modules/packages.md`).
 
-> Field-level constraints below are derived from model/association files and migration names. Exact
-> column types, nullability, and defaults should be confirmed against the model files and migrations
-> before relying on them — marked `[verify]` where not yet read in full.
+The per-column schemas below were **read directly from the model files** (2026-07-01) — types,
+nullability, defaults, foreign keys, and indexes are accurate to the code. All primary keys are
+`UUID` (`defaultValue: UUIDV4`).
 
 ## Entities
+| Model | Table | Purpose |
+|---|---|---|
+| `User` | `users` | Account: email/password (password nullable for social), social identity, `fcm_token`, `activated`. |
+| `ChallengeCategory` | `challenge_categories` | Challenge category catalogue (premium gating, image/color). |
+| `Challenge` | `challenges` | A challenge run by an organizer: plan, status, board size, invitation/payment fields. |
+| `BingoCard` | `bingo_cards` | Reusable bingo-card template (default/custom). |
+| `BingoTask` | `bingo_tasks` | One week's board for a challenge (`card_ids`, `status`). |
+| `Participant` | `participants` | A user (or invited email) in a challenge; scoreboard fields. |
+| `Progress` | `progress` | A participant's play of one `BingoTask`. |
+| `Measure` | `measures` | A logged measurement (e.g. weigh-in). |
+| `Message` | `messages` | Challenge chat message. |
+| `Payment` | `payments` | Stripe/IAP payment record. |
+| `Promo` | `promos` | Promo/discount code. |
+| `VerificationCode` | `verification_codes` | Email activation / password-reset codes. |
 
-| Model | Purpose |
-|---|---|
-| `User` | Account: email/password (password nullable for social sign-in), social identities, `fcm_token`, `activated` flag. |
-| `ChallengeCategory` | Categorizes challenges; has `color`/`icon` (migration 026). |
-| `Challenge` | A health challenge run by an organizer; has status, invitation code, payment fields, `starting_day_of_week`. |
-| `BingoCard` | A reusable bingo card template (UUID id per migration 019); has `font_color`/`font_name`. |
-| `BingoTask` | A task/cell within a challenge's bingo board; has `status`. |
-| `Participant` | Join of `User` ↔ `Challenge`. |
-| `Progress` | A user's progress on a `BingoTask`; has awards (migration 018). |
-| `Measure` | A user measurement (e.g. weigh-in) tied to user + challenge. |
-| `Message` | Chat message in a challenge (sender, optional `image_url`). |
-| `Payment` | Stripe payment record tied to a user; has `type`. |
-| `Promo` | Promo/discount code. |
-| `VerificationCode` | Email/account verification codes per user. |
+## Column schemas
 
-## Relationships (from `models/index.ts`)
+### `users`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `email` | STRING | no | | validated `isEmail` |
+| `first_name` | STRING | no | | |
+| `last_name` | STRING | no | | |
+| `display_name` | STRING | yes | | |
+| `country` | STRING | yes | | |
+| `timezone` | STRING | yes | | |
+| `push_reminders` | BOOLEAN | no | `true` | |
+| `auth_provider` | ENUM | no | | `email` / `google` / `apple` / `facebook` |
+| `image` | STRING | yes | | S3 key or URL |
+| `password` | STRING | yes | | bcrypt-hashed by `beforeCreate`/`beforeUpdate` hooks (cost 12); null for social |
+| `role` | ENUM | | `user` | `admin` / `user` |
+| `fcm_token` | STRING | yes | | push token |
+| `activated` | BOOLEAN | no | `false` | email-verified flag |
+
+**Index:** unique `(email, role)` — the same email may exist once per role.
+
+### `challenge_categories`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `name` | STRING | no | | unique |
+| `description` | TEXT | no | | |
+| `is_premium` | BOOLEAN | no | `false` | premium-only category |
+| `image` | STRING | yes | | |
+| `color` | STRING | yes | | |
+
+### `challenges`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `organizer_id` | UUID | no | | FK → `users.id` (CASCADE) |
+| `title` | STRING | no | | |
+| `plan` | ENUM | no | | `free` / `premium` / `pro` |
+| `is_organizer_participant` | BOOLEAN | no | `true` | |
+| `duration` | INTEGER | no | | weeks |
+| `card_size` | INTEGER | no | | 16/20/24 (domain `CardSize`, **stored as int**) |
+| `status` | ENUM | no | | `active`/`inactive`/`finish`/`finishing`/`pending`/`unpaid` |
+| `image` | STRING | yes | | |
+| `category_id` | UUID | no | | FK → `challenge_categories.id` (CASCADE) |
+| `invitation_code` | STRING | yes | | **unique** |
+| `payment_intent_id` | UUID | yes | | Stripe intent id |
+| `promo_code` | STRING | yes | | |
+| `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
+
+### `bingo_cards`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `name` | STRING | no | | |
+| `color` | STRING | no | | |
+| `type` | ENUM | no | | `default` / `custom` |
+| `category_ids` | ARRAY(STRING) | no | `[]` | denormalized category ids (see quirk below) |
+| `created_by` | UUID | no | | FK → `users.id` (CASCADE) |
+| `font_color` | STRING | no | | |
+| `font_name` | STRING | no | | |
+
+### `bingo_tasks`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `card_ids` | ARRAY(UUID) | no | `[]` | ordered/shuffled board cells (length = `card_size`) |
+| `week_number` | INTEGER | no | | |
+| `challenge_id` | UUID | no | | FK → `challenges.id` (CASCADE) |
+| `status` | ENUM | no | `not_ready` | `finished`/`in_progress`/`ready`/`not_ready` |
+
+### `participants`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `user_id` | UUID | yes | | FK → `users.id` (CASCADE); **null when invited by email pre-signup** |
+| `email` | STRING | no | | |
+| `challenge_id` | UUID | no | | FK → `challenges.id` (CASCADE) |
+| `joined_at` | DATE | yes | | |
+| `is_organizer` | BOOLEAN | no | `false` | |
+| `status` | ENUM | no | | `joined`/`left`/`rejected`/`pending`/`banned`/`finished` |
+| `locked` | BOOLEAN | no | `false` | |
+| `points` | INTEGER | no | `0` | cumulative score (maintained by `pointCalculator`) |
+| `wild_cards` | INTEGER | no | `0` | |
+
+**Index:** unique `(email, challenge_id)`.
+
+### `progress`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
+| `bingo_task_id` | UUID | no | | FK → `bingo_tasks.id` (CASCADE) |
+| `current_progress` | ARRAY(STRING) | no | `[]` | index-parallel to `bingo_tasks.card_ids`; `'unmark'`/`'mark'`/ISO-timestamp |
+| `completion_date` | DATE | yes | | set when all cells checked |
+| `points_earned` | INTEGER | no | `0` | that week's points |
+| `awards` | ARRAY(STRING) | yes | `[]` | `AwardType[]` |
+
+**Index:** unique `(user_id, bingo_task_id)`.
+
+### `measures`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
+| `challenge_id` | UUID | no | | FK → `challenges.id` (CASCADE) |
+| `week_number` | INTEGER | no | | |
+| `type` | STRING | no | | e.g. `weight` |
+| `value` | FLOAT | no | | |
+
+**Indexes:** unique `(user_id, challenge_id, week_number, type)` (`measures_user_challenge_week_type_unique`); plus `(user_id)`, `(challenge_id)`, `(week_number)`. **No `loss` column** — domain `MeasureAttributes.loss?` is a **computed/response** field, not stored.
+
+### `messages`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `content` | TEXT | no | | |
+| `image_url` | STRING | yes | | S3 key |
+| `sent_by` | UUID | yes | | FK → `users.id`; **null for System messages** |
+| `challenge_id` | UUID | yes | | FK → `challenges.id` |
+| `sent_time` | DATE | no | `NOW` | |
+
+**Indexes:** `(sent_by)`, `(sent_time)`, `(challenge_id)`. (Message FKs declare no explicit CASCADE.)
+
+### `payments`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `stripe_payment_id` | STRING | yes | | not unique |
+| `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
+| `amount` | INTEGER | no | | **cents** |
+| `currency` | STRING | no | | |
+| `status` | STRING | no | | |
+| `payment_intent` | STRING | yes | | |
+| `object` | STRING | no | | Stripe object type |
+| `metadata` | JSON | yes | | |
+| `type` | STRING | yes | | |
+| `created_at` / `updated_at` | DATE | no | `NOW` | explicitly defined (not just auto-timestamps) |
+
+**Indexes:** `(user_id)`, `(stripe_payment_id)`, `(status)`.
+
+### `promos`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `code` | STRING | no | | **unique** |
+| `expiration_date` | DATE | no | `null` | quirk: `allowNull:false` **with** `defaultValue:null` |
+| `usage_limit` | INTEGER | no | `0` | |
+| `deleted` | BOOLEAN | no | `false` | soft delete |
+
+### `verification_codes`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `user_id` | UUID | yes | | FK → `users.id` (CASCADE) |
+| `email` | STRING | no | | validated `isEmail` |
+| `code` | STRING | no | | 6-digit (`verificationCode.service`) |
+| `type` | ENUM | no | | `password_reset` / `account_activation` |
+| `expires_at` | DATE | no | | 15-minute TTL |
+| `used` | BOOLEAN | no | `false` | |
+
+**Indexes:** `(user_id)`, `(email)`, `(code)`, `(type)`.
+
+### `BingoCardChallengeCategory` (join table)
+Through-table for the `BingoCard` ↔ `ChallengeCategory` many-to-many: `bingo_card_id`,
+`challenge_category_id`.
+
+## Relationships (verified against `models/index.ts`)
 
 ```
 User 1───* Challenge        (organizer_id, as: organizedChallenges)
-User 1───* Participant      (user_id)
+User 1───* Participant      (user_id, as: participants)
 User 1───* BingoCard        (created_by, as: createdBingoCards)
-User 1───* Payment          (user_id)
-User 1───* Message          (sent_by)
-User 1───* Measure          (user_id)
-User 1───* Progress         (user_id)
-User 1───* VerificationCode (user_id)
+User 1───* Payment          (user_id, as: payments)
+User 1───* Message          (sent_by, as: messages)
+User 1───* Measure          (user_id, as: measures)
+User 1───* Progress         (user_id, as: progress)
+User 1───* VerificationCode (user_id, as: verificationCodes)
 
-ChallengeCategory 1───* Challenge   (category_id)
+ChallengeCategory 1───* Challenge   (category_id, as: challenges)
 
 Challenge *───1 User                (organizer_id, as: organizer)
 Challenge *───1 ChallengeCategory   (category_id, as: category)
-Challenge 1───* Participant         (challenge_id)
-Challenge 1───* BingoTask           (challenge_id)
-Challenge 1───* Message             (challenge_id)
+Challenge 1───* Participant         (challenge_id, as: participants)
+Challenge 1───* BingoTask           (challenge_id, as: bingoTasks)
+Challenge 1───* Message             (challenge_id, as: messages)
 
-BingoTask *───1 Challenge           (challenge_id)
-BingoTask 1───* Progress            (bingo_task_id)
+BingoTask *───1 Challenge           (challenge_id, as: challenge)
+BingoTask 1───* Progress            (bingo_task_id, as: progress)
 
-Participant *───1 User              (user_id)
-Participant *───1 Challenge         (challenge_id)
+Participant *───1 User              (user_id, as: user)
+Participant *───1 Challenge         (challenge_id, as: challenge)
 
 BingoCard *───1 User                (created_by, as: creator)
-BingoCard *───* ChallengeCategory   (through: BingoCardChallengeCategory)
+BingoCard *───* ChallengeCategory   (through BingoCardChallengeCategory)
 
-Progress *───1 User                 (user_id)
-Progress *───1 BingoTask            (bingo_task_id)
+Progress *───1 User                 (user_id, as: user)
+Progress *───1 BingoTask            (bingo_task_id, as: bingoTask)
 
-Payment  *───1 User                 (user_id)
+Payment  *───1 User                 (user_id, as: user)
 Message  *───1 User                 (sent_by, as: sender)
-Message  *───1 Challenge            (challenge_id)
-Measure  *───1 User                 (user_id)
-Measure  *───1 Challenge            (challenge_id)
-VerificationCode *───1 User         (user_id)
+Message  *───1 Challenge            (challenge_id, as: challenge)
+Measure  *───1 User                 (user_id, as: user)
+Measure  *───1 Challenge            (challenge_id, as: challenge)
+VerificationCode *───1 User         (user_id, as: user)
 ```
 
 ## Conventions
+- Foreign keys are snake_case (`organizer_id`, `category_id`, `bingo_task_id`, `sent_by`, …); most use
+  `onUpdate/onDelete: CASCADE` (Message FKs are the exception — no explicit cascade).
+- Passwords are bcrypt-hashed (cost 12) by `User` model hooks; `password` is nullable (social sign-in).
+- Money (`payments.amount`, plan prices in `PaymentPlans`) is in **integer cents**.
 
-- **Foreign keys are snake_case** (`organizer_id`, `category_id`, `bingo_task_id`, `sent_by`, …).
-- **`BingoCard` ↔ `ChallengeCategory` is many-to-many** through the join table
-  `BingoCardChallengeCategory`.
-- **`BingoCard.id` is a UUID** (converted in migration 019); most other ids are `[verify]` integer
-  auto-increment.
-- **Challenge status** is an enum extended over time — includes at least `unpaid` (020) and a
-  `finishing` state (030). `[verify]` full enum set in `Challenge.ts`.
+## Notable modeling quirks
+- **`challenges.card_size` is stored as `INTEGER`** though the domain types it as the `CardSize` enum.
+- **`BingoCard` carries both** a denormalized `category_ids` ARRAY column **and** the
+  `BingoCardChallengeCategory` M2M join table — the array is what the app reads/writes in practice.
+- **`measures` has no `loss` column** — weight loss is computed at read time (leaderboard / scoring).
+- **`messages.sent_by` is nullable** — System messages (bingo completion, weigh-in prompt) have no user.
+- **`promos.expiration_date`** declares `allowNull:false` with `defaultValue:null` (inconsistent —
+  inserts must supply a date).
+- **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
-## Migrations of note
-- `013` made `User.password` nullable (enables social-only accounts).
-- `019` switched bingo card ids to UUID.
-- `022` reworked challenge payment fields.
-- `023` added `fcm_token` to users; `024` added `activated`; `025` added verification codes.
-
-[UNKNOWN — needs verification] Per-column types, indexes, and seed data — read the individual model
-files and migration bodies before making schema changes.
+## Migrations
+Schema evolution is 30 sequential files in `apps/backend/src/database/migrations` (`001-*`…`030-*`).
+Historical highlights (from migration filenames — read the bodies before relying on specifics):
+`013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
+reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
+verification codes; `026` added category `color`/`icon`; `030` added the `finishing` status.
+For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
+`apps/backend`.

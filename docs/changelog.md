@@ -2,6 +2,148 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-01 — Docs: optimize `CLAUDE.md` entry point
+
+**Workflow:** 3 (doc maintenance). **Author:** Claude.
+
+- Reviewed `CLAUDE.md` as the AI entry point. Verdict: sufficient; optimized for signal + context cost
+  (it's read every session).
+- **De-duplicated** the "Update documents" step, which was triplicated across the three workflows and
+  overlapped the Document Maintenance Rules. Workflows 1 & 2 now reference the Maintenance Rules for the
+  common tail (changelog / Document Map / README) and keep only their workflow-specific docs (W3 was
+  already in the consolidated form). No rule was removed — the common expectations remain, stated once.
+- **Filled one real entry-point gap:** added a compact "Verify a change" line to Monorepo Orientation
+  (per-app typecheck commands, incl. the gotchas that **admin has no `check` script** and **mobile is
+  separate**).
+
+## 2026-07-01 — Docs: WIP lifecycle rule + delete completed WIP
+
+**Workflow:** 3 (doc maintenance). **Author:** Claude.
+
+- Deleted `docs/wip/module-docs-file-level-expansion.md` — its task (file-level module docs) is
+  complete and its outcomes are captured in the module docs + changelog. `docs/wip/` is now empty.
+- Codified the rule in `CLAUDE.md`: `docs/wip/*.md` are **transient** and must be **deleted once their
+  task is complete** — added to Document Maintenance Rules, the end-of-session checklist, the "run out
+  of context" note, and the Document Map row. (Explicit exception to "do not delete documents," which
+  now reads "do not delete **canonical** documents.")
+
+## 2026-07-01 — Docs: exhaustive data model + resolve remaining markers
+
+**Workflow:** 3 (doc↔code sync). **Author:** Claude.
+
+- **`data-model.md`:** read **all 13 model files** and rewrote it with full **per-column schemas**
+  (type, nullability, default, FK + cascade, indexes) for every table + the `BingoCardChallengeCategory`
+  join table, plus a "notable modeling quirks" section (int `card_size`, `BingoCard` array + M2M
+  duplication, no `measures.loss` column, nullable `messages.sent_by`, `promos.expiration_date`
+  quirk, nullable `participants.user_id`). Removed all `[verify]` markers.
+- **Resolved stale/verifiable markers** across docs by reading the code:
+  `testing.md` (only test is mobile's scaffold `App.test.tsx`; backend has none),
+  `chat.md` (mobile `writeMessageNotification` is dead code),
+  `challenge-payments.md` (activation has **no idempotency guard** — duplicate ACTIVE re-posts the
+  weigh-in message), `backend.md` (documented the `@toolbox-sdk/core` admin-chat toolbox role).
+- Logged the minor verified bugs as `known-issues.md` #11. Remaining `[UNKNOWN]` markers
+  (deployment topology, `Procfile` target) are genuinely operator-only and left as honest markers.
+
+## 2026-07-01 — Docs: sync audit — complete `api.md`, fix `data-model.md`
+
+**Workflow:** 3 (doc↔code sync). **Author:** Claude.
+
+- Audited docs against code. **`api.md`:** replaced the `[UNKNOWN]` route sections with the **full,
+  verified endpoint map** (every `/api/*` method + path + auth + controller, incl. all
+  `challenge.route/` sub-routers and the admin sub-router) — read every route file + `routes/index.ts`;
+  confirmed the Bearer scheme + response envelope.
+- **`data-model.md`:** corrected a wrong claim — **all model ids are `UUID` (`UUIDV4`)**, not "integer
+  auto-increment" (verified `User.id` = `DataTypes.UUID`; domain `*Attributes` type `id: string`).
+  Filled the full `ChallengeStatus` enum, noted the `User (email, role)` unique index and bcrypt
+  password hooks, and confirmed **all associations match `models/index.ts`**.
+- Verified `README.md` + `testing.md` are current (no change). Document Map unchanged (wildcards cover
+  `features/*` + `wip/*`).
+
+## 2026-07-01 — Docs: author `features/{user-auth,leaderboard,create-challenge}.md`
+
+**Workflow:** 1 (feature docs, docs-only). **Author:** Claude.
+
+- `docs/features/user-auth.md` — email/password + Google + Apple sign-in, JWT access/refresh, the
+  6-digit verification-code flow, token config, client state. **Surfaced a security bug:** the
+  `verifyCode` controller mutates the account (activate / password reset) **before** enforcing the
+  `isVerified` check, so an invalid/expired code still activates/resets → logged as `known-issues.md`
+  #10 (Workflow-2 fix, deferred).
+- `docs/features/leaderboard.md` — points vs weight axes, challenge-wide vs weekly (top-3) scopes,
+  tie-break rules, the weight %-loss computation, `buildTopRanking`, client hook; noted the hardcoded
+  weight-loss category UUID and a weekly-loss sign quirk.
+- `docs/features/create-challenge.md` — the organizer wizard (`create.store` state + 5 steps) and the
+  `POST /api/challenge` create flow (plan gate, status derivation, board build, invites), cross-linked
+  to challenge-payments + bingo-board.
+- Updated `known-issues.md` #9 → 7 feature docs now cover the main surfaces. Document Map unchanged.
+
+## 2026-07-01 — Docs: author `features/chat.md` + `features/bingo-board.md`
+
+**Workflow:** 1 (feature docs, docs-only). **Author:** Claude.
+
+- `docs/features/chat.md` — documents the **dual-channel** chat design (Postgres/REST for content,
+  Firebase RTDB stub as a change-signal, FCM for push), send/read flows with S3 image presigning,
+  realtime refresh + unread-count logic (`lastSeen.store`), edge cases, implementation files.
+- `docs/features/bingo-board.md` — the board/gameplay data model (`BingoTask.card_ids` ⟷
+  `Progress.current_progress`, cell-status encoding), organizer setup, participant mark/check/complete
+  flow, the weekly `pointCalculator` scoring summary, board status lifecycle, edge cases, files.
+- Updated `known-issues.md` #9 (4 of ~8 feature docs now exist; remaining: leaderboard, user-auth,
+  create-challenge). Document Map unchanged (`docs/features/*.md` is a wildcard).
+
+## 2026-07-01 — Docs: author `features/marketing-website.md`
+
+**Workflow:** 1 (feature doc, docs-only). **Author:** Claude.
+
+- Created `docs/features/marketing-website.md` — the feature spec for `apps/web`: pages/routes,
+  content & copy rules (numbered §2 so the `data/faqs.ts` "§2" reference resolves), SEO/JSON-LD per
+  page, layout/components, store-link/CTA analytics, edge cases, implementation files, and pre-launch
+  placeholders. Fills the reference in `apps/web/src/config/site.ts` + `data/faqs.ts`.
+- Resolved `known-issues.md` #9 (doc now exists; narrowed to the remaining feature-doc gap) and
+  updated the pointer note in `docs/modules/web.md`. Document Map unchanged (`docs/features/*.md` is a
+  wildcard entry).
+
+## 2026-07-01 — Docs: expand all module docs to file-level depth
+
+**Workflow:** 3 (doc sync / Documentation Depth). **Author:** Claude.
+
+- Expanded **all five** `docs/modules/*.md` to CLAUDE.md's file-level "Documentation Depth" standard
+  (per source file: imports, variables, functions, code logic):
+  - `packages.md` — per-file tables for `@healthbingo/domain` (17 modules) + `@healthbingo/utils`.
+  - `web.md` — full rewrite: config/data, layout, components, pages (JSON-LD, getStaticPaths).
+  - `admin.md` — apiClient (401-refresh logic), 7 services, 5 stores, hooks, types + domain-drift note.
+  - `backend.md` — full rewrite: per-file controller/service/job/middleware/util tables + data-access
+    layer; captured createChallenge + pointCalculator logic; flagged hardcoded category UUID /
+    hardcoded point values / stray console.log.
+  - `mobile.md` — navigation, screens (by flow), 16 services, 10 stores, hooks, utils, components;
+    native-config/Metro/sound prose preserved.
+- Surfaced a doc gap: `docs/features/marketing-website.md` is referenced by `apps/web` code but
+  doesn't exist → logged as `known-issues.md` #9.
+- Progress tracker: `docs/wip/module-docs-file-level-expansion.md` (now complete).
+
+## 2026-07-01 — Refactor: project-structure review + safe low-risk cleanups
+
+**Workflow:** 3 (Refactoring — doc sync + small verified code refactors). **Author:** Claude.
+
+- Full structure audit of all four apps + `packages/*` + `docs/` (three exploration agents). Headline:
+  the codebase is well-structured; the real issues are oversized files, a few doc-to-code gaps, and a
+  little near-duplication. Several agent claims were **verified false** and NOT acted on:
+  `mobile/src/utils/parse-json.ts` (`parseJsonSafe`) is used everywhere; neither `DurationSelector`
+  is dead; `admin` `AdminChat.tsx` is an intentional `ComingSoon`-gated feature; the `iap` service is
+  already documented in `modules/mobile.md`. Security items (committed Firebase key, hardcoded keys,
+  `/api/test/*`) remain tracked in `known-issues.md` #4/#6 — out of scope for a structure refactor.
+- **Code (behavior-preserving):**
+  - Renamed backend middleware `requireUserole` → `requireUserRole` (typo) in
+    `middleware/permissionHandler.ts` and its 7 route callers. `tsc --noEmit` clean; no stale refs.
+  - Extracted the three inline date formatters from `admin` `pages/Revenue.tsx` into new
+    `apps/admin/src/utils/revenueFormatters.ts` (`formatDate`/`formatWeeklyDate`/`formatMonthlyDate`);
+    `formatDate` now takes an explicit `includeYear=false` (runtime behavior identical — it was only
+    ever called in daily/range branches, never monthly). Admin `tsc --noEmit` clean.
+- **Docs:** `conventions.md` — noted vendored shadcn `ui/*` files are file-size-budget exempt.
+  `known-issues.md` — added #7 (file-size budget violations catalogue as tracked debt) and #8
+  (deferred `DurationSelector` de-dup, with rationale: diverged contracts + visual designs, mobile
+  not visually verifiable here).
+- **Deferred (optional follow-up):** behavior-preserving splits of the worst oversized files, one at a
+  time; the `DurationSelector` consolidation (needs a `variant` prop + native visual verification).
+
 ## 2026-06-30 — Fix: Metro cannot resolve `@healthbingo/domain` / `@healthbingo/utils`
 
 **Workflow:** 2 (Bug fix — Metro/monorepo config). **Author:** Claude.

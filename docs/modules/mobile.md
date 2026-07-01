@@ -5,27 +5,92 @@ React Native 0.78 (React 19) + TypeScript app. Path: `apps/mobile`.
 
 ## Responsibilities
 The end-user app: sign in, create/join challenges, play the bingo board, log measures, track
-progress, chat, receive push notifications, and pay.
+progress, chat, receive push notifications, and pay (Stripe + Apple IAP). State in Zustand; data
+over REST via `src/services/*` (auth'd through `utils/api-fetch`); realtime chat/unread via Firebase.
 
 ## Navigation (`src/navigation`)
-`AppNavigator` is the root; it composes per-flow navigators:
-`AuthNavigator`, `DashboardNavigator`, `CreateChallengeNavigator`, `JoinChallengeNavigator`,
-`PlayChallengeNavigator`.
+`AppNavigator` is the root native-stack; it picks the auth vs app tree off `useAuthStore` and
+composes per-flow navigators:
+| File | Holds |
+|---|---|
+| `AppNavigator.tsx` | Root: gates authenticated vs `AuthNavigator`; hosts the create/join/play stacks. |
+| `AuthNavigator.tsx` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode`. |
+| `DashboardNavigator.tsx` | Bottom tabs: `ChallengesList`, `Profile`. |
+| `CreateChallengeNavigator.tsx` | `DefineChallenge` → `ChoosePlan` → `CardSetup` → `InviteParticipants` → `PayChallenge`. |
+| `JoinChallengeNavigator.tsx` | `Join`, `InviteCode`, `ScanQRCode`. |
+| `PlayChallengeNavigator.tsx` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` (+ Header/Footer). |
 
-## Screens (`src/screens`)
-Grouped by flow: `Welcome/`, `auth/`, `dashboard/`, `create-challenge/`, `join-challenge/`,
-`play-challenge/`.
+## Screens (`src/screens`) — grouped by flow
+| Flow | Files | Purpose |
+|---|---|---|
+| `Welcome/` | `index.tsx` | First-run welcome. |
+| `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
+| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile edit. |
+| `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
+| `join-challenge/` | `Join`, `InviteCode`, `ScanQRCode` | Join via code or QR. |
+| `play-challenge/` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` | Gameplay: mark the board, chat, standings, weigh-ins, settings, roster. `Chat` (535) + `Leaderboard` (478) are the top split candidates. |
 
-## Services (`src/services`)
-One per backend domain plus device integrations:
-`auth`, `user`, `challenge`, `participant`, `bingocard`, `progress`, `measure`, `payment`,
-`promo`, `chat`, `firebase-chat`, `fcm`, `notification`, `sound`, and `iap` (Apple In-App Purchase
-via `react-native-iap`; the receipt is verified server-side at `POST /api/payment/apple/verify`).
+## Services (`src/services`) — REST + device integrations
+Backend services return the unwrapped `data` via `utils/api-fetch`.
+| File | Exports | Notes |
+|---|---|---|
+| `auth.service.ts` | `signInService`, `signInWithGoogleService`, `signInWithAppleService`, `signUpService`, `sendVerificationCodeService`, `verifyCodeService` | Pre-auth calls (raw `fetch` + `parseJsonSafe`, not `apiFetch`). |
+| `user.service.ts` | `checkDisplayName`, `getProfile`, `updateProfile`, `uploadImage`, `removeImage`, `getImageUrl`, `deleteAccount`, `searchUsers` (+ `UpdateProfileData`, `ChangePasswordData`) | Profile + avatar (multipart upload). |
+| `challenge.service.ts` | `getChallengeCategories`, `fetchAllChallenges`, `createChallenge`, `getChallengeByCode`, `joinChallenge`, `rejectChallenge`, `getAllBingoCards`, `updateChallenge`, `finishChallenge`, `upgradeChallengeToPro`, `confirmChallengeUpgrade`, `getLeaderboard` | The main domain surface. |
+| `bingocard.service.ts` | `getBingoTasks`, `updateBingoTasks` | Per-week board tasks. |
+| `progress.service.ts` | `getProgress`, `updateProgress`, `createProgress` | Player board progress. |
+| `measure.service.ts` | `createMeasure`, `getCurrentWeekMeasures`, `getMeasureHistory` | Weigh-ins. |
+| `participant.service.ts` | `fetchParticipants`, `inviteParticipants`, `removeParticipant` | Roster. |
+| `payment.service.ts` | `confirmPayment`, `getClientSecret`, `verifyApplePayment`, `getPaymentPlans` (+ request/response interfaces) | Stripe + Apple verify. |
+| `promo.service.ts` | `validatePromoCode`, `payWithPromoCode` (+ interfaces) | Promo-based free activation. |
+| `chat.service.ts` | `getMessages`, `addMessage` | Chat **REST** persistence. |
+| `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `writeMessageNotification`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
+| `fcm.service.ts` | `requestNotificationPermission`, `getFCMToken`, `registerFCMToken`, `deleteFCMToken` | FCM token lifecycle. |
+| `notification.service.ts` | `requestNotificationPermission`, `displaySystemNotification`, `getInitialNotificationData` | Local/system notification display + cold-start payload. |
+| `iap.service.ts` | `initIapConnection`, `endIapConnection`, `purchaseProduct(sku)`, `completePurchase` | Apple In-App Purchase (`react-native-iap`); receipt verified server-side at `POST /api/payment/apple/verify`. |
+| `sound.service.ts` | `playTaskCompleteSound`, `playCardCheckSound`, `playNewBoardSound`, `playLetsGoSound`, `playCompleteCardSound`, `preloadSounds`, `releaseSounds` | `react-native-sound` playback; 341 lines (config + playback split candidate). See Sound assets below. |
+
 Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton.tsx`.
 
-## Structure (`src/`)
-`assets/`, `components/`, `constants/`, `hooks/`, `navigation/`, `provider/`, `screens/`,
-`services/`, `store/` (Zustand), `theme/`, `types/`, `utils/`.
+## Stores (`src/store`) — Zustand (some `persist`-ed)
+| File | Store | Role |
+|---|---|---|
+| `auth.store.ts` | `useAuthStore` | `token`/`refreshToken`/`user`; `setToken`/`setRefreshToken`/`reset`. **Persisted** — read by `api-fetch` for auth + refresh. |
+| `create.store.ts` | `useCreateStore` | The create-challenge wizard form state (title, plan, category, duration, cards, participants). |
+| `challenges.store.ts` | `useChallengesStore` | Loaded challenges list. |
+| `cards.store.ts` | `useCardsStore` | Bingo-card catalogue cache. |
+| `categories.store.ts` | `useCategoriesStore` | Challenge categories cache. |
+| `plans.store.ts` | `usePlansStore` | Payment plans cache (with `getPlanById` selector, used by `usePlans`). |
+| `lastChallenge.store.ts` | `useLastChallengeStore` | Remembers the last opened challenge (persist). |
+| `lastSeen.store.ts` | `useLastSeenStore` | Per-challenge last-seen timestamps → unread counts (persist). |
+| `hostTutorial.store.ts` | `useHostTutorialStore` | Host onboarding tutorial progress (persist). |
+| `welcome.store.ts` | `useWelcomeScreenStore` | First-run welcome seen flag (persist). |
+
+## Hooks (`src/hooks`)
+Compose services + stores (barrel `index.ts`). Key ones:
+- `useAuth` — sign-in/up flows over `auth.service` + `auth.store`.
+- `useBingoData` (224) / `useBingoProgress` / `useBoardSetup` — load a challenge's board, mark/unmark cells, and drive setup mode.
+- `useMessages` / `useUnreadMessages` — chat (REST + realtime subscribe) and unread badge via `lastSeen.store`.
+- `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
+- `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
+- `useWhatsNextTutorial` — host tutorial stepper (over `hostTutorial.store`). `useToast` — toast API (see `provider/toast.provider`).
+
+## Utils (`src/utils`)
+| File | Exports | Logic |
+|---|---|---|
+| `api-fetch.ts` | `apiFetch(url, method, body, multipart?, retryCount?)` | **The authenticated REST client.** Reads the token from `auth.store`; JSON or multipart body; on **401** (once, if a refresh token exists) calls the internal `refreshToken()` (`POST /api/auth/refresh-token` with `Refresh-token` header), stores the new pair, and retries once; on failure `reset()`s auth. Distinguishes `NetworkError` from server errors; unwraps `{data}` via `parseJsonSafe`. |
+| `parse-json.ts` | `parseJsonSafe(res)` | Safe JSON parse returning `{data, error}` (tolerates empty/non-JSON bodies). Used by every service. |
+| `date.utils.ts` | `getNextOccurrenceOfDay`, `getTimeRemaining`, `getWeekStartDate` | Timezone-aware (`moment-timezone`) date math; also re-exports the pure day/countdown helpers from `@healthbingo/utils`. |
+| `firebase.ts` | `getDatabase`, `getRealtimeDatabaseRef(path)`, `getMessagingSafe()` | RTDB + messaging accessors (`getMessagingSafe` returns null when unavailable, e.g. no Play services). |
+| `appleAuth.ts` | `requestAppleCredential`, `isAppleCancel(err)` | Sign in with Apple credential request + user-cancel detection. |
+
+## Components (`src/components`) — grouped by domain
+- `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
+- `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`.
+- `challenge/` — create-wizard field controls: `TitleInput`, `CategorySelector`, `DurationSelector`, `StartingDaySelector`, `BoardLayout`.
+- `create-challenge/` — `Header`, `Footer`, `PriceCard`.
+- `dashboard/` — `DashboardHeader`, `ChallengeCard`, `EmptyChallenges`, `ProfileInput`, `CountrySelector`, `TimezoneSelector`.
+- `play-challenge/` — gameplay UI: `Header`, `Footer`, `Sidebar` (421), `EditChallengeForm`, `PlanSelector`, `ChallengeField`, `ChallengeDetailsView`, `WeekTabBar`, `BadgesPointsSection`, `LeaderboardCard`, `ParticipantCard`/`ParticipantDetailModal`, `InviteModal`, `PaymentModal`, `UpgradeToProModal`, `AddCustomCardModal`, weight views (`WeightInput`/`WeightInputCard`/`WeightChart`/`WeightHistory`), `BoardReadyBanner`, `SetupModeActions`, `PlanButton`, and a `DurationSelector` **duplicate** of the `challenge/` one (diverged contract + styling — known-issues #8).
 
 ## Native config
 - Android: `android/` (Gradle; `google-services.json`, signing keystores committed).

@@ -3,28 +3,49 @@
 Astro 5 + Tailwind marketing/landing website (healthbingo.com.au). Path: `apps/web`.
 
 ## Responsibilities
-Public marketing site. **Standalone — does not call the backend.**
+Public marketing site. **Standalone — does not call the backend.** Ships static HTML; the only
+client-side interactivity is CSS-only (`<details>` for the mobile menu and FAQ accordions — zero JS).
+
+## Config & data (`src/config`, `src/data`, `src/content.config.ts`)
+| File | Exports / values | Code logic |
+|---|---|---|
+| `config/site.ts` | `SITE`, `STORE_LINKS`, `NAV_LINKS`, `FOOTER_LINKS` (all `as const`) | **Single source of truth for site-wide constants.** `SITE` holds name, canonical `url` (must stay in sync with `astro.config.mjs` `site`), `locale`/`lang` (`en-AU`), `tagline`, `description`, `legalName` (Blue Day Enterprises Pty Ltd), `supportEmail`, `ogImage`, and `social` (empty — TODO before launch). `STORE_LINKS` are **placeholder** App Store / Google Play URLs — the only place store URLs live. `NAV_LINKS`/`FOOTER_LINKS` drive Header/Footer. |
+| `data/faqs.ts` | `Faq` interface (`{q,a}`), `FAQS: Faq[]` (9 entries) | Shared FAQ source. Consumed by the landing teaser (first 3 via `.slice(0,3)`), the full `/faq` page, and FAQ JSON-LD. Answer-first copy; must stay factually accurate (no invented features/stats). |
+| `content.config.ts` | `collections = { blog }` | Astro 5 content layer. `blog` collection uses `glob({ pattern: '**/*.md', base: './src/content/blog' })` (filename-without-ext = slug). Zod `schema`: `title`, `description`, required `pubDate` (`z.coerce.date()`), optional `updatedDate`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default `false`). |
+| `env.d.ts` | — | Astro ambient type reference. |
+
+## Layout (`src/layouts/BaseLayout.astro`)
+The HTML shell every page extends. **Imports:** `@fontsource/poppins` (400/500/600/700) +
+`@fontsource/nunito` (400/700), `@/styles/global.css`, `SITE`, and the `Seo`/`Header`/`Footer`
+components. **Props:** `title` (required), `description?`, `canonicalPath?`, `image?`,
+`type?`, `jsonLd?`, `noindex?` — all forwarded to `<Seo {...props}/>`. Renders `<html lang={SITE.lang}>`,
+charset/viewport/favicon/`theme-color` (#07901E), a "Skip to content" a11y link, `<Header/>`,
+`<main id="main"><slot/></main>`, `<Footer/>`.
+
+## Components (`src/components`)
+| File | Props / values | Code logic |
+|---|---|---|
+| `Seo.astro` | Props `title`, `description=SITE.description`, `canonicalPath=Astro.url.pathname`, `image=SITE.ogImage`, `type='website'`, `jsonLd=[]`, `noindex=false` | Resolves `canonical` + `ogImage` to absolute URLs against `SITE.url`. Always emits an **Organization** JSON-LD block (name, legalName, logo, email; adds `sameAs` only if `SITE.social` non-empty), then spreads any page-supplied `jsonLd` after it. Renders title/description/canonical, optional `noindex` robots meta, Open Graph + Twitter card meta, and one `<script type="application/ld+json">` per JSON-LD block. |
+| `Header.astro` | imports `SITE`, `NAV_LINKS`, `STORE_LINKS`, `icon` | Sticky translucent nav. Maps `NAV_LINKS` to desktop links + a "Download" CTA (`STORE_LINKS.appStore`, `data-cta="appstore-header"`). Mobile menu is a **CSS-only** `<details>/<summary>` (☰) — no JS — repeating the nav + a download CTA. |
+| `Footer.astro` | imports `SITE`, `NAV_LINKS`, `FOOTER_LINKS`, `icon`; `year = new Date().getFullYear()` | Brand blurb + support mailto, an "Explore" column (`NAV_LINKS`), a "Company" column (`FOOTER_LINKS`), and a copyright line with the current `year` + `SITE.legalName`. |
+| `StoreButtons.astro` | Props `context='cta'`, `class=''` | Renders App Store + Google Play badge links (inline SVG logos) to `STORE_LINKS`. `context` flows into `data-cta` attributes (`appstore-${context}`, `googleplay-${context}`) for analytics. TODO: swap for official badge images. |
 
 ## Pages (`src/pages`)
-| Path | File |
-|---|---|
-| `/` | `index.astro` (landing) |
-| `/faq` | `faq.astro` |
-| `/support` | `support.astro` |
-| `/privacy` | `privacy.astro` |
-| `/terms` | `terms.astro` |
-| `/blog` | `blog/index.astro` (listing) |
-| `/blog/<slug>` | `blog/[...slug].astro` (post) |
-| 404 | `404.astro` |
-
-## Structure (`src/`)
-`pages/`, `layouts/`, `components/`, `content/` (blog content collection),
-`content.config.ts`, `data/faqs.ts`, `styles/`, `assets/`, `config/`, `env.d.ts`.
+| Path | File | Code logic |
+|---|---|---|
+| `/` | `index.astro` | Landing page. Local `steps` (4) + `features` (6) arrays drive the "How it works" / "Features" grids; `faqs = FAQS.slice(0,3)` for the teaser. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
+| `/faq` | `faq.astro` | Renders the full `FAQS` list as `<details>` accordions. `jsonLd` = **FAQPage** (all FAQs) + **BreadcrumbList**. |
+| `/blog` | `blog/index.astro` | `getCollection('blog', ({data}) => !data.draft)` sorted by `pubDate` desc. `dateFmt` = `Intl.DateTimeFormat('en-AU', {dateStyle:'medium'})`. Renders post cards (tags, title link `/blog/${post.id}`, date). `jsonLd` = **Blog**. |
+| `/blog/<slug>` | `blog/[...slug].astro` | `getStaticPaths` maps non-draft posts to `{params:{slug:post.id}, props:{post}}`. `render(post)` yields `<Content/>`. `jsonLd` = **BlogPosting** (adds `dateModified` only if `updatedDate` present) + **BreadcrumbList**. `type="article"`. Ends with a `<StoreButtons context="blog-post">` CTA. |
+| `/support`, `/privacy`, `/terms`, 404 | `support.astro`, `privacy.astro`, `terms.astro`, `404.astro` | Static content pages: each renders its prose inside `BaseLayout` with a page-specific `title`/`description`. No dynamic data or backend calls. |
 
 ## Stack notes
-- Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`.
+- Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`. Path alias `@/*` → `src/*`.
 - Content: blog is an Astro content collection; FAQ data is `src/data/faqs.ts`.
 - Scripts: `dev` (`astro dev --host`), `build`, `preview`, `start`, `check` (`astro check`).
 
 ## Depends on
 Nothing in the monorepo. Keep it decoupled.
+
+> **Feature spec:** the site's behavior + copy rules are documented in
+> `docs/features/marketing-website.md` (referenced by `src/config/site.ts` and `src/data/faqs.ts`).

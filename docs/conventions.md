@@ -34,7 +34,9 @@ editing — they differ deliberately by stack.
 
 - **Stack:** Vite + React 18 + TypeScript, `type: module`.
 - **UI:** shadcn/ui (Radix primitives in `src/components/ui`) + Tailwind; `components.json` drives
-  shadcn generation. Icons via `lucide-react`.
+  shadcn generation. Icons via `lucide-react`. The generated `src/components/ui/*` primitives are
+  **vendored third-party code and exempt from the file-size budget** (e.g. `sidebar.tsx`,
+  `chart.tsx`) — do not split them; they track upstream shadcn.
 - **Routing:** React Router (`src/App.tsx`). Every page except `/login` is wrapped in
   `ProtectedRoute`. Page components live in `src/pages`.
 - **Data:** TanStack Query for server state; API calls in `src/services`; client state in `src/stores`.

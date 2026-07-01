@@ -3,71 +3,135 @@
 The backend (`apps/backend`) exposes a REST API. All routes are mounted under **`/api`**
 (`apps/backend/src/routes/index.ts`). Consumers: `apps/admin` and `apps/mobile`.
 
-> This is the **route map** derived from `routes/index.ts` and the route modules. Request/response
-> bodies, status codes, and auth requirements per endpoint are `[UNKNOWN — needs verification]`
-> until each controller/schema is read. Backend-local API notes that existed in the source
-> (`admin-challenge-api.md`, `bingo-card-api.md`, `payment-revenue-api.md`) were **not ported** —
-> recreate per-endpoint contracts here as they are verified.
+This is the full route map, verified against the route modules + controllers (2026-07-01). Exact
+request/response **bodies** live in the Joi schemas (`src/schemas/*`) and controllers; per-feature
+behavior is in `docs/features/*.md`.
 
 ## Conventions
-- Base path: `/api`
-- Auth: JWT (`jsonwebtoken`), issued by `/api/auth/*`. Protected routes expect a bearer token
-  (verified in `src/middleware`). `[verify]` exact header/scheme.
-- Validation: Joi schemas (`src/schemas`) via `express-joi-validation`; failures should return 4xx
-  with validation detail. `[verify]` exact error shape.
-- Cross-cutting: Helmet, CORS (open `cors()`), compression, Morgan logging, global rate limiter.
+- Base path: `/api`.
+- **Auth:** JWT Bearer. Protected routes use `authMiddleware` (`Authorization: Bearer <accessToken>`),
+  which verifies the token and loads `req.user`. Tokens are issued by `/api/auth/*`
+  (access `24h`, refresh `7d` by default — see `docs/features/user-auth.md`).
+- **Roles:** `requireUserRole([Role.ADMIN|USER])` gates admin/user endpoints; `requireParticipantRole([
+  ParticipantRole.ORGANIZER|PARTICIPANT])` gates per-challenge actions (loads the caller's participant
+  row for `:challenge_id`).
+- **Validation:** Joi schemas (`src/schemas`) via `express-joi-validation` (`requestValidator.body|query|
+  params`); failures return 4xx.
+- **Response envelope:** most handlers return `{ message, data }`; list endpoints add a sibling
+  `pagination` (`{ total, page, limit, totalPages }`). Errors return `{ message, error? }` via the
+  central `errorHandler`.
+- **Cross-cutting:** Helmet, CORS (open `cors()`), compression, Morgan, global rate limiter; the Stripe
+  webhook uses a raw-body carve-out.
 
-## Route map
+## System / test
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/health` | none | Liveness → `{ status:'OK', timestamp }`. |
+| POST | `/api/test/advance-to-next-week` | **none (unguarded)** | Runs the `advanceToNextWeek` job. |
+| POST | `/api/test/send-notification-for-weigh-in` | **none (unguarded)** | Runs the weigh-in reminder job. |
+| POST | `/api/test/calculate-points` | **none (unguarded)** | Runs the points-calculation job. |
 
-### System / test
-| Method | Path | Notes |
+> The `/api/test/*` endpoints invoke scheduled jobs directly and are **unauthenticated** — flagged in
+> `docs/known-issues.md` #4. Guard or disable in production.
+
+## `/api/auth` (`auth.routes.ts`) — all public
+| Method | Path | Controller |
 |---|---|---|
-| GET | `/api/health` | Liveness check → `{ status: 'OK', timestamp }`. |
-| POST | `/api/test/advance-to-next-week` | Manually triggers the `advanceToNextWeek` job. |
-| POST | `/api/test/send-notification-for-weigh-in` | Triggers weigh-in reminder job. |
-| POST | `/api/test/calculate-points` | Triggers points calculation job. |
+| POST | `/signup` | `signup` (creates unactivated user, emails code) |
+| POST | `/signin` | `signin` (email/password; admin uses `role:'admin'`) |
+| POST | `/google` | `signinWithGoogle` |
+| POST | `/apple` | `signinWithApple` |
+| POST | `/send-verification-code` | `resendVerificationCode` |
+| POST | `/verify-code` | `verifyCode` (activation or password reset) |
+| POST | `/refresh-token` | `refreshToken` (`validateRefreshToken` middleware) |
 
-> The `/api/test/*` endpoints invoke scheduled jobs directly and are **unguarded** in the router.
-> Flagged in `docs/known-issues.md`.
+## `/api/user` (`user.route.ts`)
+| Method | Path | Auth | Controller |
+|---|---|---|---|
+| POST | `/check-display-name` | **public** | `checkDisplayName` |
+| POST | `/upload-image` | user | `uploadImage` (multipart) |
+| POST | `/fcm-token` | user | `registerFCMToken` |
+| POST | `/admin` | admin | `createAdmin` |
+| GET | `/profile` | user | `getProfile` |
+| GET | `/search` | user | `searchUser` |
+| GET | `/image-url` | user | `getImageUrl` |
+| GET | `/` | admin | `getAllUsers` |
+| PATCH | `/profile` | user | `updateProfile` |
+| DELETE | `/remove-image` | user | `removeImage` |
+| DELETE | `/me` | user | `deleteMyAccount` |
+| DELETE | `/:id` | admin | `deleteUserById` |
 
-### Mounted routers
-| Prefix | Router module | Domain |
-|---|---|---|
-| `/api/auth` | `auth.routes.ts` | Email/password, Google, Apple sign-in; JWT issuance; verification. |
-| `/api/admin-chat` | `adminChat.route.ts` | OpenAI-backed admin chat assistant. |
-| `/api/user` | `user.route.ts` | User profile/management. |
-| `/api/promo` | `promo.route.ts` | Promo codes. |
-| `/api/challenge-category` | `challengeCategory.route.ts` | Challenge categories. |
-| `/api/bingo-card` | `bingoCard.route.ts` | Bingo card templates. |
-| `/api/challenge` | `challenge.route/` | Challenge + sub-resources (see below). |
-| `/api/payment` | `payment.route.ts` | Stripe + Apple IAP payments, revenue (see below). |
+## `/api/promo` (`promo.route.ts`)
+| Method | Path | Auth | Controller |
+|---|---|---|---|
+| POST | `/` | admin | `generatePromoCode` |
+| POST | `/validate` | user | `validatePromoCodeController` |
+| POST | `/pay` | user | `payWithPromoCode` |
+| GET | `/` | admin | `getPromos` |
+| PATCH | `/:id/toggle` | admin | `togglePromoStatus` |
+| PATCH | `/:id` | admin | `updatePromo` |
+| DELETE | `/:id` | admin | `deletePromo` |
 
-### `/api/payment` routes
+## `/api/challenge-category`, `/api/bingo-card`, `/api/admin-chat`
+| Method | Path | Auth | Controller |
+|---|---|---|---|
+| GET | `/api/challenge-category` | user | `getChallengeCategories` |
+| POST | `/api/challenge-category` | admin | `createChallengeCategory` |
+| GET | `/api/bingo-card` | user | `getBingoCards` |
+| POST | `/api/bingo-card` | admin | `createBingoCard` |
+| DELETE | `/api/bingo-card/:id` | admin | `deleteBingoCardById` |
+| POST | `/api/admin-chat` | admin | `sendAdminChatMessage` |
+
+## `/api/payment` (`payment.route.ts`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/payment/confirm` | user | Confirm a Stripe payment (body: `confirmPaymentSchema`). |
-| GET | `/api/payment/client-secret` | user | Stripe PaymentIntent client secret (query: `getClientSecretSchema`). |
-| GET | `/api/payment/plans` | user | Available payment plans (served from `PaymentPlans` in `@healthbingo/domain`). |
-| POST | `/api/payment/apple/verify` | user | **New** — verify an Apple IAP receipt and activate the challenge (body: `verifyApplePaymentSchema`). |
-| POST | `/api/payment/webhook` | none | Stripe webhook (unauthenticated; verified via signature). |
-| GET | `/api/payment/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting (`Role.ADMIN`). |
+| POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). |
+| GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). |
+| GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`). |
+| POST | `/apple/verify` | user | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). |
+| POST | `/webhook` | **none** | Stripe webhook (signature-verified, raw body). |
+| GET | `/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting. |
 
-Both `/apple/verify` and the Stripe `charge.succeeded` webhook funnel into the shared
-`challengeActivation.service` to activate a paid challenge once. See
-`docs/features/challenge-payments.md`.
+Both `/apple/verify` and the Stripe `charge.succeeded` webhook funnel into
+`challengeActivation.service` (activate once). See `docs/features/challenge-payments.md`.
 
-### `/api/challenge` sub-routes
-The challenge router is a directory (`routes/challenge.route/`) composing sub-routers:
-| Sub-module | Domain |
-|---|---|
-| `admin.route.ts` | Admin challenge operations. |
-| `bingoTask.route.ts` | Tasks/cells within a challenge. |
-| `measure.route.ts` | Measures (weigh-ins) for a challenge. |
-| `message.route.ts` | Challenge chat messages. |
-| `participant.route.ts` | Joining / participants. |
-| `progress.route.ts` | Task progress. |
-| `index.ts` | Composition + base challenge CRUD. |
+## `/api/challenge` (`challenge.route/`)
+Top-level (`index.ts`), all require `authMiddleware`:
+| Method | Path | Auth | Controller |
+|---|---|---|---|
+| GET | `/me` | user | `getMyChallenges` |
+| GET | `/invitation/:invitation_code` | user | `getChallengeByInvitationCode` |
+| POST | `/invitation/join` | user | `joinChallenge` |
+| POST | `/invitation/reject` | user | `rejectChallenge` |
+| POST | `/` | user | `createChallenge` |
+| GET | `/:challenge_id/my-profile` | user | `getMyProfile` |
+| PATCH | `/:challenge_id` | organizer | `updateChallenge` |
+| POST | `/:challenge_id/finish` | organizer | `finishChallenge` |
+| POST | `/:challenge_id/upgrade` | organizer | `upgradeChallengeToPro` |
+| POST | `/:challenge_id/upgrade/confirm` | organizer | `confirmChallengePlanUpgrade` |
+| GET | `/:challenge_id/leaderboard/:week_number/:measure_type` | user | `getLeaderboard` |
 
-[UNKNOWN — needs verification] Exact mount paths of each challenge sub-router, full method list,
-and payloads. Read `routes/challenge.route/index.ts` and the controllers to complete this section
-before adding or changing any challenge endpoint.
+Sub-routers (mounted under `/:challenge_id/…`, `mergeParams`):
+| Mount | Method + path | Auth | Controller |
+|---|---|---|---|
+| `/bingo-task` | POST `/:week_number` | organizer | `addBingoTask` |
+| | GET `/:week_number` | user | `showBingoTask` |
+| `/progress` | POST `/` | user | `startProgress` |
+| | PATCH `/:card_number/:action` | user | `actionProgress` |
+| | GET `/` | user | `getProgress` (`?week=`) |
+| `/message` | GET `/` | user | `getMessages` (paginated) |
+| | POST `/` | user | `sendMessage` (multipart image) |
+| `/measure` | POST `/` | user | `measurement` |
+| | GET `/history` | user | `getHistory` |
+| | GET `/` | user | `getCurrentWeekMeasures` |
+| `/participant` | GET `/` | organizer | `getParticipants` |
+| | POST `/` | organizer | `createParticipants` |
+| | DELETE `/:id` | organizer | `removeParticipant` |
+
+Admin sub-router — mounted at `/api/challenge/admin` with `authMiddleware` + `requireUserRole([ADMIN])`:
+| Method | Path | Controller |
+|---|---|---|
+| GET | `/api/challenge/admin/` | `getAllChallengesAdmin` |
+| POST | `/api/challenge/admin/:challenge_id/start-next-week` | `startNextWeek` |
+| DELETE | `/api/challenge/admin/:challenge_id` | `deleteChallengeAdmin` |
+| PATCH | `/api/challenge/admin/:challenge_id/status` | `updateChallengeStatus` |

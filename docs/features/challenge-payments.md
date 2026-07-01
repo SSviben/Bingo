@@ -24,8 +24,13 @@ Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either
 - `APPLE_IAP_SHARED_SECRET` is sent as `password` (required for auto-renewable subs; harmless here).
 
 ## Edge cases
-- Idempotency: activation must run once even though Stripe may retry the webhook — keep
-  `activateChallengeAfterPayment` safe to call on an already-active challenge. `[verify]` the guard.
+- **Idempotency (verified 2026-07-01): there is no explicit guard.** `activateChallengeAfterPayment`
+  unconditionally sets the status to `ACTIVE`/`PENDING` (naturally idempotent) and, when it lands on
+  `ACTIVE`, starts the first bingo task and — for a weight-loss **Pro** challenge — posts the weigh-in
+  message. So a **duplicate `ACTIVE` activation (e.g. a Stripe webhook retry) would re-post the weigh-in
+  message + notification.** Consider gating the message on a first-activation check. (The weight-loss
+  category id is a named constant `WEIGHT_LOSS_CATEGORY_ID` here, but the same UUID is inlined in
+  `createChallenge`/`leaderboard` — worth centralizing.)
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 
@@ -52,6 +57,6 @@ Requires `APPLE_IAP_SHARED_SECRET`, `APPLE_IAP_PREMIUM_ID`, `APPLE_IAP_PRO_ID`,
 `APPLE_IAP_UPGRADE_ID` (plus Stripe keys). See `apps/backend/.env.example`. When these env vars are
 unset, the backend falls back to the canonical defaults in `@healthbingo/domain` `plan.ts`.
 
-[UNKNOWN — needs verification] Exact request/response bodies of each endpoint; read the controller
-before changing the contract. The plan→product-ID mapping is `CategoryPlan` → `APPLE_PRODUCT_IDS` in
-`@healthbingo/domain` `plan.ts`.
+Per-endpoint request/response **bodies** live in the Joi schemas (`schemas/payment.schema.ts`) and
+controllers; the endpoint list + auth is in `docs/api.md`. The plan→product-ID mapping is
+`CategoryPlan` → `APPLE_PRODUCT_IDS` in `@healthbingo/domain` `plan.ts`.

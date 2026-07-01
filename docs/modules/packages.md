@@ -48,6 +48,33 @@ Domain constant modules:
 - The backend-only `AuthRequest` (extends `express.Request`) is defined in that barrel
   (`apps/backend/src/interfaces/index.ts`) — the shared package must not depend on Express.
 
+### `@healthbingo/domain` — file-level reference (`packages/domain/src/`)
+Every module is a flat, suffix-less file re-exported by `index.ts`; consumers import from the root
+only. `*CreationAttributes` = `Omit<*Attributes, 'id' | 'created_at' | 'updated_at'>` (shape sent to
+create a row). `*UpdateAttributes` = `Partial<…>` of the same. `*Response` = the client-safe shape
+returned by the API (secrets/internal fields stripped). Only the non-obvious specifics are called out.
+
+| File | Exports | Notes / code logic |
+|---|---|---|
+| `index.ts` | `export *` from all 17 modules | The single barrel. No logic. |
+| `common.ts` | `IBase`, `ApiResponse<T extends IBase>`, `PaginationParams`, `PaginatedResponse<T>`, `BaseFilters`, `TransactionOptions`, `JwtPayload` | Imports `Role` from `./user`. `IBase` = `{ id?: string; [key: string]: unknown }` — the generic base every entity extends. `JwtPayload` = `{ id, email, role }` (token contents). **`AuthRequest` is deliberately NOT here** — it needs Express, which this package must not depend on. |
+| `user.ts` | enums `AuthProvider` (email/google/apple/facebook), `Role` (admin/user); `UserAttributes`, `UserCreationAttributes`, `UserResponse` | `UserAttributes` holds `password?` + `fcm_token?` + `activated`; `UserResponse` **omits `password`/`fcm_token`** (client-safe). |
+| `challenge.ts` | enums `CategoryPlan` (free/premium/pro), `CardSize` (SMALL=16/MEDIUM=20/LARGE=24, **numeric** = cell count), `ChallengeStatus` (active/inactive/finish/finishing/pending/unpaid), `DayOfWeek`; `ChallengeAttributes`, `Creation`, `Update`, `Response` | Imports `UserAttributes`. `Response` nests trimmed `organizer` `{id,first_name,last_name}` + `category` `{id,name,description}`; strips `payment_intent_id`/`promo_code`. |
+| `challengeCategory.ts` | `ChallengeCategoryAttributes`, `Creation` | `is_premium` gates premium-only categories; optional `image`/`color`. |
+| `bingoCard.ts` | enum `BingoCardType` (default/custom); `BingoCardAttributes`, `Creation` | Card **template** (not a played board): `category_ids: string[]`, `created_by`, `font_color`/`font_name`. |
+| `bingoTask.ts` | enum `BingoTaskStatus` (Finished/InProgress/Ready/NotReady — snake_case values); `BingoTaskAttributes`, `Creation`, `Update` | One task = a week's board: `card_ids: string[]`, `week_number`, `challenge_id`, `status`. |
+| `participant.ts` | enums `ParticipantStatus` (joined/left/rejected/pending/banned/finished), `ParticipantRole` (organizer/participant); `ParticipantAttributes`, `Creation`, `Update`, `Response` | Imports `ChallengeAttributes`. Carries scoreboard fields `points`, `wild_cards`, `locked`, `is_organizer`. `Response = Attributes`. |
+| `progress.ts` | `ProgressAttributes`, `Creation`, `Update` | Imports `AwardType`. Per-user per-task progress: `current_progress: string[]` (completed cell ids), `points_earned`, `awards?: AwardType[]`. `Update` additionally omits `user_id`/`bingo_task_id` (immutable keys). |
+| `measure.ts` | `MeasureAttributes`, `Creation` | A logged measurement (e.g. weigh-in): `week_number`, `type`, `value`, optional derived `loss`. |
+| `message.ts` | `MessageAttributes`, `Creation`, `Response` | Challenge chat message: `content`, optional `image_url`, `sent_by`, `sent_time`. |
+| `payment.ts` | `PaymentAttributes`, `Creation`, `Response`, `CreatePaymentIntentRequest`, `CreatePaymentIntentResponse` | Imports `IBase` (used as `metadata` type). `Response` strips internal `metadata`. Intent request/response model the Stripe client-secret handshake. |
+| `promo.ts` | `PromoAttributes`, `Creation`, `Update` | Promo code: `code`, `usage_limit`, soft-delete `deleted`, optional `expiration_date`. |
+| `verificationCode.ts` | enum `VerificationCodeType` (password_reset/account_activation); `VerificationCodeAttributes`, `Creation`, `Response` | OTP row: `code`, `type`, `expires_at`, `used`. |
+| `email.ts` | `EmailOptions`, `InvitationEmailData`, `VerificationEmailData` | Nodemailer payloads. `EmailOptions.attachments` = `{filename?,path?,cid?}[]`. `VerificationEmailData.type` mirrors `VerificationCodeType`. |
+| `firebase.ts` | `FirebaseConfig`, `NotificationPayload`, `TopicMessage`, `TokenMessage`, `MulticastMessage`, `FirestoreQueryCondition`, `FirebaseUserData`, `FirebaseAuthResponse` | FCM/Firestore shapes. `FirestoreQueryCondition.operator` is the full Firestore operator union (`==`,`in`,`array-contains`,…). |
+| `awards.ts` | `AwardTypes` (const map, 5 keys), derived `AwardType`, `AwardTypesList`, `AwardDescriptions`, `AwardPoints` | `AwardType` is `(typeof AwardTypes)[keyof typeof AwardTypes]` — **type derived from the const**, so the two are inseparable. `AwardPoints`: Bingo Winner 2, Bingo Complete 1, Weightloss Any 1, Highest Weightloss 2, Streak 1. |
+| `plan.ts` | `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`, `PaymentPlan`, `PaymentPlans` | Imports `CategoryPlan`. `PaymentPlans` catalogue (price in **cents**): Free $0 / 2wk / 3 players; Premium $24.99 / 12wk / 10; Pro $34.99 / 16wk / 20 (Pro adds weight tracking + badges). `APPLE_PRODUCT_IDS` are the **canonical** IAP defaults; backend layers `APPLE_IAP_*_ID` env overrides on top. |
+
 ## `@healthbingo/tsconfig`
 `base.json` (safe common options) → `node.json` (backend, CommonJS/strict) and `react.json`
 (admin, Vite/bundler). Presets mirror each app's prior options exactly, so adopting them is
@@ -65,6 +92,13 @@ Pure, dependency-free helpers: `formatCurrency`/`formatNumber`/`formatPercent` (
 and `DAYS_OF_WEEK`/`getDayOfWeekIndex`/`formatCountdown`. Mobile's `src/utils/date.utils.ts`
 re-exports the pure day/countdown helpers from here (its `moment-timezone` functions stay local).
 Admin may adopt `formatCurrency` for its inline revenue formatting.
+
+### `@healthbingo/utils` — file-level reference (`packages/utils/src/`)
+| File | Exports | Notes / code logic |
+|---|---|---|
+| `currency.ts` | `formatCurrency(amount, currency='AUD', locale='en-AU')`, `formatNumber(value, locale='en-AU')`, `formatPercent(value, fractionDigits=1, locale='en-AU')` | Thin `Intl.NumberFormat` wrappers. `formatPercent` takes a **ratio** (`0.15 → "15.0%"`). No division — callers pass already-scaled amounts (contrast admin `Revenue.tsx`, which divides cents by 100 itself). |
+| `datetime.ts` | `DAYS_OF_WEEK` (const, **sunday-first**), `getDayOfWeekIndex(day)`, `formatCountdown(days, hours, minutes, seconds)` | `getDayOfWeekIndex` is case-insensitive and returns **-1** for an invalid name. `formatCountdown` drops leading zero units (shows `d h m` when days>0, down to `s`). Zero deps — no `moment`; mobile keeps its timezone-aware helpers local and re-exports these. |
+| `index.ts` | `export *` from `currency`, `datetime` | Barrel. |
 
 ## Adding a new shared package
 1. `packages/<name>/package.json` with name `@healthbingo/<name>`, `private: true`.

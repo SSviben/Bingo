@@ -34,6 +34,11 @@ healthbingo/
 Run everything else from the root: `npm install` (installs backend/admin/web),
 then `npm run dev` / `npm run build` / `npm run lint` / `npm run check` (Turbo-orchestrated).
 
+**Verify a change** with the affected app's typecheck: `npm run check` fans out to backend
+(`tsc --noEmit`) and web (`astro check`); **admin has no `check` script** — run `npx tsc --noEmit` in
+`apps/admin`; **mobile is separate** — `cd apps/mobile && npx tsc --noEmit` (a few known baseline
+errors — see `docs/known-issues.md`).
+
 ## Document Map
 
 All project knowledge lives in the `docs/` folder. Below is the full registry.
@@ -55,7 +60,7 @@ Before any work, identify which documents apply to your task and read them first
 | `docs/known-issues.md` | Active bugs, technical debt, flagged risks | Always — check before starting, update when you find new issues |
 | `docs/changelog.md` | What changed, when, and why — one entry per code-touching session | Append at end of every session |
 | `docs/decisions/` | Architecture Decision Records (ADRs) | When you need context on a past decision or are making a significant new one |
-| `docs/wip/*.md` | In-progress work handed off mid-session | When picking up an incomplete task |
+| `docs/wip/*.md` | In-progress work handed off mid-session (transient — **delete when the task is complete**) | When picking up an incomplete task |
 
 If a document you need does not exist yet, that is your problem to solve before writing code.
 Create it with what you know. Mark unknowns explicitly as `[UNKNOWN — needs verification]`.
@@ -106,13 +111,12 @@ Loop against your success criteria. Each criterion must be verifiably met before
 Run tests. If tests fail, fix code — do not weaken the test.
 
 #### Step 7 — Update documents (mandatory)
-- Create `docs/features/<feature-name>.md` — describe the feature, its behavior, edge cases, which files implement it.
-- Update `docs/api.md` if any API was added or changed.
-- Update `docs/data-model.md` if schema changed.
-- Update the relevant `docs/modules/*.md` file if module behavior changed.
-- Append an entry to `docs/changelog.md`.
-- Update `CLAUDE.md` Document Map if a new doc was created.
-- Update `README.md` if the new feature is user-visible or changes how the project is used.
+Apply the **Document Maintenance Rules** (changelog, Document Map, README, …), plus the
+feature-specific docs:
+- Create `docs/features/<feature-name>.md` — behavior, edge cases, implementation files, at the
+  file-level depth required by **Documentation Depth**.
+- Update `docs/api.md`, `docs/data-model.md`, and the relevant `docs/modules/*.md` for any API,
+  schema, or module-behavior change.
 
 ---
 
@@ -159,12 +163,10 @@ Loop against your defined delta. Confirm changed behavior works. Confirm unchang
 Run existing tests. Add or update tests to cover the changed behavior.
 
 #### Step 6 — Update documents (mandatory)
-- Update `docs/features/<feature-name>.md` to reflect the new behavior.
-- Update `docs/api.md`, `docs/data-model.md`, or `docs/modules/*.md` if changed.
-- Append to `docs/changelog.md`.
+Apply the **Document Maintenance Rules** (changelog, Document Map, README, …), plus:
+- Update `docs/features/<feature-name>.md` and any `docs/api.md` / `docs/data-model.md` /
+  `docs/modules/*.md` you touched.
 - If a known issue was resolved, remove or update it in `docs/known-issues.md`.
-- Update `README.md` if behavior visible to users or operators changed.
-- Update `CLAUDE.md` Document Map if any document structure changed.
 
 ---
 
@@ -269,7 +271,8 @@ These rules apply to every session, every workflow.
 - **`CLAUDE.md` Document Map is the table of contents.** If you create a new doc, add it. If you delete one, remove it.
 - **`README.md` reflects the current user-facing state of the project.** Update it when anything user-visible changes.
 - **Mark unknowns explicitly.** Use `[UNKNOWN — needs verification]` rather than guessing.
-- **Do not delete documents.** Deprecate them with a note at the top and a pointer to the replacement.
+- **Do not delete canonical documents.** Deprecate them with a note at the top and a pointer to the replacement.
+- **`docs/wip/*.md` are transient — delete them when done.** A WIP file is a mid-task handoff note, not canonical knowledge. As soon as its task is complete, **delete the WIP file** (its outcomes must already be folded into the canonical docs + `changelog.md`). Never leave a completed or stale WIP file behind; if the `docs/wip/` folder is empty, that is the correct state.
 
 ---
 
@@ -285,9 +288,12 @@ These rules apply to every session, every workflow.
 - Tests/builds pass.
 - `docs/changelog.md` has a new entry.
 - `CLAUDE.md` and `README.md` are current.
+- Any `docs/wip/*.md` whose task is now finished is **deleted** (its results folded into the canonical docs).
 
 **If you run out of context before finishing:**
 - Write down exactly where you stopped in `docs/known-issues.md` or in a new `docs/wip/<task-name>.md`.
+  A WIP file is a **temporary handoff**: whoever completes the task **deletes it** once the work lands
+  in the canonical docs.
 
 ---
 

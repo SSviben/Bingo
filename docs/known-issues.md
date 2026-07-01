@@ -38,8 +38,9 @@ The source repo's `docs/` (root knowledge base), `apps/backend/docs/` (API/schem
 `admin-challenge-api.md`, `bingo-card-api.md`, `payment-revenue-api.md`, `database-schema.md`,
 `development-guide.md`, `requirements.md`, `services-architecture.md`, `env.example`), and the
 loose admin API markdown files were **not** ported per instruction. The current `docs/` set was
-authored fresh from the code and is therefore **thinner** than the originals on per-endpoint and
-per-column detail (see `[UNKNOWN — needs verification]` markers in `api.md` and `data-model.md`).
+authored fresh from the code. **Resolved 2026-07-01:** `api.md` now carries the full verified endpoint
+map and `data-model.md` the full per-column schemas (read from the route + model files), so the
+earlier per-endpoint / per-column thinness is closed.
 ~~Recreate `env.example` for the backend before running it.~~ **Resolved 2026-06-19** —
 `apps/backend/.env.example` was authored from the real (gitignored) `.env` key set.
 
@@ -52,6 +53,63 @@ per-column detail (see `[UNKNOWN — needs verification]` markers in `api.md` an
   service-account private key** sitting in the source tree and is **not** gitignored — it would be
   committed on `git add`. Move it out of the tree (load via env / secret management) or add it to
   `.gitignore` before any commit.
+
+## Structural / tech-debt (from the 2026-07-01 structure review)
+
+### 7. File-size budget violations (tracked debt)
+A structure audit found a set of source files exceeding the CLAUDE.md budgets (UI ≤300 lines,
+logic ≤200). None are bugs — they are behavior-preserving split candidates. Vendored shadcn
+`apps/admin/src/components/ui/*` files (`sidebar.tsx` 738, `chart.tsx` 363) are **exempt**
+(third-party generated). Split incrementally, one file per change, with a typecheck/build after each.
+Worst offenders by app (line counts approximate at audit time):
+- **Backend** (`src/`, ≤200): `controllers/challenge.controller.ts` (649),
+  `services/adminChat.service.ts` (468), `controllers/user.controller.ts` (429),
+  `controllers/adminChallenge.controller.ts` (419), `services/firebase.service.ts` (386),
+  `controllers/auth.controller.ts` (370), `controllers/payment.controller.ts` (367),
+  `services/email.service.ts` (349).
+- **Admin** (`src/pages`, ≤300): `ChallengeManagement.tsx` (445), `Revenue.tsx` (~390 after the
+  2026-07-01 formatter extraction), `PromoCodeManagement.tsx` (354).
+- **Mobile** (`src/`, UI ≤300 / logic ≤200): `screens/play-challenge/Chat.tsx` (535),
+  `screens/play-challenge/Leaderboard.tsx` (478), `screens/create-challenge/PayChallenge.tsx` (477),
+  `screens/play-challenge/Bingo.tsx` (447), `screens/create-challenge/CardSetup.tsx` (446),
+  `services/sound.service.ts` (341), `hooks/useAuth.ts` (266).
+
+### 8. Duplicate `DurationSelector` (mobile — deferred)
+`apps/mobile/src/components/challenge/DurationSelector.tsx` (create flow, used by
+`screens/create-challenge/DefineChallenge.tsx`) and
+`apps/mobile/src/components/play-challenge/DurationSelector.tsx` (edit flow, used by
+`components/play-challenge/EditChallengeForm.tsx`) are near-duplicate steppers. Consolidation was
+**deferred**: they have diverged prop contracts (`maxDuration` + `(n:number)=>void` vs `maxWeeks` +
+`(increment:boolean)=>void`) **and different visual designs** (create shows a bold title +
+description; edit shows a compact secondary label). Merging is not purely behavior-preserving and
+mobile cannot be visually verified without a native build. If unified later, use a `variant` prop to
+preserve both appearances and update the single edit-flow caller.
+
+### 9. Feature-doc coverage (largely resolved)
+**Resolved 2026-07-01:** authored `marketing-website.md`, `chat.md`, `bingo-board.md`, `user-auth.md`,
+`leaderboard.md`, `create-challenge.md`. With `challenge-payments.md`, **7 feature docs** now cover the
+main product surfaces. Any further per-feature docs can be added as new features ship.
+
+### 10. `verifyCode` mutates the account before validating the code (security)
+`apps/backend/src/controllers/auth.controller.ts` → `verifyCode`: the code check result
+(`isVerified`) is computed first, but the **account mutation runs before it is enforced** — the
+controller activates the account (or, for `PASSWORD_RESET`, sets a new bcrypt-hashed password) and
+only **afterwards** does `if (!isVerified) return 'Invalid code'`. Net effect: **an invalid/expired
+code still activates the account or resets the password** (given a known email). Fix: gate the
+`updateUser(...)` calls on `isVerified` (return early on failure) before any mutation or token issue.
+Discovered during the 2026-07-01 feature-doc pass (`docs/features/user-auth.md`). Workflow-2 fix,
+deferred to a code-focused session.
+
+### 11. Minor cleanups found during the doc pass (2026-07-01)
+Low-priority, verified while documenting — batch into a future cleanup:
+- **Payment activation re-posts the weigh-in message.** `challengeActivation.service` has no
+  first-activation guard, so a duplicate `ACTIVE` activation (e.g. a Stripe webhook retry) re-posts the
+  weight-log system message + push. Gate the message on first activation.
+- **Dead mobile function.** `apps/mobile/src/services/firebase-chat.service.ts` `writeMessageNotification`
+  is defined but never called (the backend writes all RTDB stubs). Remove it.
+- **Inlined magic UUID.** The weight-loss category id `a35c47e9-…` is a named constant in
+  `challengeActivation.service` but **inlined** in `challenge.controller.createChallenge` and
+  `leaderboard.controller`. Centralize into one shared constant.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
