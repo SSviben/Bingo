@@ -44,15 +44,11 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 - `verifyCode(code, type, email)` — returns `false` if no matching **unused** row or if expired;
   otherwise marks it `used` and returns `true`.
 - Types: `ACCOUNT_ACTIVATION` (post-signup / unactivated signin) and `PASSWORD_RESET`.
-- **`verify-code` controller** (`verifyCode`): validates the code, then either sets a new bcrypt-hashed
-  password (`PASSWORD_RESET` + `password`) or activates the account, and returns `{ token, refreshToken,
+- **`verify-code` controller** (`verifyCode`): looks up the user (404 if missing), then **enforces the
+  `if (!isVerified)` guard before any mutation** — an invalid/expired code returns `400 "Invalid code"`
+  and makes **no** change to the account. Only on a valid code does it either set a new bcrypt-hashed
+  password (`PASSWORD_RESET` + `password`) or activate the account, then returns `{ token, refreshToken,
   user }`.
-
-> ⚠ **Known security risk (do not "fix" as part of docs — flagged in `known-issues.md`).** In the
-> `verifyCode` controller the account mutation (activate / password reset) currently runs **before** the
-> `if (!isVerified)` guard, so an **invalid or expired code still activates the account / resets the
-> password** (the endpoint then returns "Invalid code"). The mutation should be gated on `isVerified`
-> first. Treat as a Workflow-2 fix in a later, code-focused session.
 
 ## Social sign-in
 - **Google (`signinWithGoogle`)** — `services/googleAuth.service.verifyGoogleToken` verifies the

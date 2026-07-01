@@ -320,6 +320,11 @@ export const verifyCode = async (
     if (!user) {
       return next(new AppError(new Error('User not found'), 404));
     }
+
+    if (!isVerified) {
+      return next(new AppError(new Error('Invalid code'), 400));
+    }
+
     if (type === VerificationCodeType.PASSWORD_RESET && password) {
       const hashedPassword = await bcrypt.hash(password, 12);
       await updateUser(user.id, { password: hashedPassword });
@@ -328,10 +333,6 @@ export const verifyCode = async (
     }
     const { password: _, ...userWithoutPassword } = user;
     const userWithPresignedImage = await getUserWithPresignedImage(userWithoutPassword);
-
-    if (!isVerified) {
-      return next(new AppError(new Error('Invalid code'), 400));
-    }
 
     const token = generateToken(user.id);
     const refreshToken = generateRefreshToken(user.id);

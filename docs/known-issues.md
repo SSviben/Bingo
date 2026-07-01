@@ -90,15 +90,12 @@ preserve both appearances and update the single edit-flow caller.
 `leaderboard.md`, `create-challenge.md`. With `challenge-payments.md`, **7 feature docs** now cover the
 main product surfaces. Any further per-feature docs can be added as new features ship.
 
-### 10. `verifyCode` mutates the account before validating the code (security)
-`apps/backend/src/controllers/auth.controller.ts` → `verifyCode`: the code check result
-(`isVerified`) is computed first, but the **account mutation runs before it is enforced** — the
-controller activates the account (or, for `PASSWORD_RESET`, sets a new bcrypt-hashed password) and
-only **afterwards** does `if (!isVerified) return 'Invalid code'`. Net effect: **an invalid/expired
-code still activates the account or resets the password** (given a known email). Fix: gate the
-`updateUser(...)` calls on `isVerified` (return early on failure) before any mutation or token issue.
-Discovered during the 2026-07-01 feature-doc pass (`docs/features/user-auth.md`). Workflow-2 fix,
-deferred to a code-focused session.
+### 10. `verifyCode` mutates the account before validating the code (security) — RESOLVED 2026-07-01
+**Resolved 2026-07-01.** `apps/backend/src/controllers/auth.controller.ts` → `verifyCode` now
+enforces the `if (!isVerified)` guard **immediately after the user lookup and before any mutation
+or token issue**. An invalid/expired code returns `400 "Invalid code"` and makes no change to the
+account; the account is only activated (or the password bcrypt-reset for `PASSWORD_RESET`) on a
+valid code. See `docs/changelog.md` and `docs/features/user-auth.md`.
 
 ### 11. Minor cleanups found during the doc pass (2026-07-01)
 Low-priority, verified while documenting — batch into a future cleanup:

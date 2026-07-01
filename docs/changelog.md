@@ -2,6 +2,22 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-01 — Fix: `verifyCode` validates the code before mutating the account (security)
+
+**Workflow:** 2 (bug fix). **Author:** Claude. **Resolves:** `known-issues.md` #10.
+
+- **`apps/backend/src/controllers/auth.controller.ts` → `verifyCode`:** moved the `if (!isVerified)`
+  guard to run **immediately after the user lookup and before any account mutation or token issue**.
+  Previously the controller activated the account (or bcrypt-reset the password for `PASSWORD_RESET`)
+  and built the response **before** enforcing the code check, so an **invalid/expired code still
+  activated the account or reset the password** for a known email — it only returned "Invalid code"
+  afterwards. Now an invalid/expired code returns `400 "Invalid code"` and makes **no** change. The
+  valid-code path is unchanged (activate / password-reset, then `{ token, refreshToken, user }`).
+  Pure reordering — no new imports, signature, route, or schema change.
+- **Docs:** rewrote the `verifyCode` bullet in `docs/features/user-auth.md` and removed its ⚠ known-risk
+  callout; marked `known-issues.md` #10 **RESOLVED**.
+- **Verify:** `apps/backend` `npx tsc --noEmit` stays clean; no backend test suite exists.
+
 ## 2026-07-01 — Docs: optimize `CLAUDE.md` entry point
 
 **Workflow:** 3 (doc maintenance). **Author:** Claude.
