@@ -10,6 +10,11 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import {
+  formatDate,
+  formatWeeklyDate,
+  formatMonthlyDate,
+} from '@/utils/revenueFormatters';
 
 const Revenue: React.FC = () => {
   const {
@@ -35,30 +40,6 @@ const Revenue: React.FC = () => {
       currency: 'USD',
       minimumFractionDigits: 2,
     }).format(amount / 100);
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: period === 'monthly' ? 'numeric' : undefined,
-    });
-  };
-
-  const formatWeeklyDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const month = date.toLocaleDateString('en-US', { month: 'short' });
-    const day = date.getDate();
-    const weekNumber = Math.ceil(day / 7);
-    return `${month}/${weekNumber}`;
-  };
-
-  const formatMonthlyDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const month = date.toLocaleDateString('en-US', { month: 'short' });
-    const year = date.getFullYear();
-    return `${month}/${year}`;
   };
 
   const getChartData = () => {
