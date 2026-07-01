@@ -6,7 +6,7 @@ import {
 } from '../controllers/bingoCard.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
-import { requireUserole } from '../middleware/permissionHandler';
+import { requireUserRole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';
 import { createBingoCardSchema } from '../schemas/bingoCard.schema';
 
@@ -16,10 +16,10 @@ router.get('/', authMiddleware, getBingoCards);
 router.post(
   '/',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   requestValidator.body(createBingoCardSchema),
   createBingoCard
 );
-router.delete('/:id', authMiddleware, requireUserole([Role.ADMIN]), deleteBingoCardById);
+router.delete('/:id', authMiddleware, requireUserRole([Role.ADMIN]), deleteBingoCardById);
 
 export default router;

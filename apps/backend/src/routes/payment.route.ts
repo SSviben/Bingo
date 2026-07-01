@@ -13,7 +13,7 @@ import {
 } from '../controllers/payment.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
-import { requireUserole } from '../middleware/permissionHandler';
+import { requireUserRole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';
 import {
   confirmPaymentSchema,
@@ -47,31 +47,31 @@ router.post('/webhook', paymentWebhook);
 router.get(
   '/revenue/total',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   getTotalRevenueController
 );
 router.get(
   '/revenue/daily',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   getDailyRevenueController
 );
 router.get(
   '/revenue/weekly',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   getWeeklyRevenueController
 );
 router.get(
   '/revenue/monthly',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   getMonthlyRevenueController
 );
 router.get(
   '/revenue/range',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   getRevenueByDateRangeController
 );
 

@@ -3,7 +3,7 @@ import { AuthRequest, ParticipantRole, Role } from '../interfaces';
 import { getParticipantByUserIdAndChallengeId } from '../services/database.service';
 import { AppError } from '../utils/error';
 
-export function requireUserole(roles: Role[]) {
+export function requireUserRole(roles: Role[]) {
   return (req: AuthRequest, _res: Response, next: NextFunction): void => {
     if (!req.user) {
       next(

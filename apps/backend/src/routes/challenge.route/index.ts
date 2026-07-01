@@ -14,7 +14,7 @@ import {
 import { getLeaderboard } from '../../controllers/leaderboard.controller';
 import { ParticipantRole, Role } from '../../interfaces';
 import { authMiddleware } from '../../middleware/auth';
-import { requireParticipantRole, requireUserole } from '../../middleware/permissionHandler';
+import { requireParticipantRole, requireUserRole } from '../../middleware/permissionHandler';
 import requestValidator from '../../middleware/requestValidator';
 import {
   createChallengeSchema,
@@ -93,6 +93,6 @@ router.use('/:challenge_id/progress', progressRoutes);
 router.use('/:challenge_id/message', messageRoutes);
 router.use('/:challenge_id/measure', measureRoutes);
 router.use('/:challenge_id/participant', participantRoutes);
-router.use('/admin', authMiddleware, requireUserole([Role.ADMIN]), adminChallengeRoutes);
+router.use('/admin', authMiddleware, requireUserRole([Role.ADMIN]), adminChallengeRoutes);
 
 export default router;

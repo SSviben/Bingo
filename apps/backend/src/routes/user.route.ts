@@ -15,7 +15,7 @@ import {
 } from '../controllers/user.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
-import { requireUserole } from '../middleware/permissionHandler';
+import { requireUserRole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';
 import { upload } from '../middleware/upload';
 import { checkDisplayNameSchema, createAdminSchema, updateProfileSchema } from '../schemas';
@@ -34,12 +34,12 @@ router.post(
   uploadImage
 );
 router.post('/fcm-token', authMiddleware, registerFCMToken);
-router.post('/admin', authMiddleware, requireUserole([Role.ADMIN]), requestValidator.body(createAdminSchema), createAdmin);
+router.post('/admin', authMiddleware, requireUserRole([Role.ADMIN]), requestValidator.body(createAdminSchema), createAdmin);
 
 router.get('/profile', authMiddleware, getProfile);
 router.get('/search', authMiddleware, searchUser);
 router.get('/image-url', authMiddleware, getImageUrl);
-router.get('/', authMiddleware, requireUserole([Role.ADMIN]), getAllUsers);
+router.get('/', authMiddleware, requireUserRole([Role.ADMIN]), getAllUsers);
 
 router.patch(
   '/profile',
@@ -50,6 +50,6 @@ router.patch(
 
 router.delete('/remove-image', authMiddleware, removeImage);
 router.delete('/me', authMiddleware, deleteMyAccount);
-router.delete('/:id', authMiddleware, requireUserole([Role.ADMIN]), deleteUserById);
+router.delete('/:id', authMiddleware, requireUserRole([Role.ADMIN]), deleteUserById);
 
 export default router;

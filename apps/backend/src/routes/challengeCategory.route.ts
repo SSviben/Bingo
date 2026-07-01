@@ -5,7 +5,7 @@ import {
 } from '../controllers/challengeCategory.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
-import { requireUserole } from '../middleware/permissionHandler';
+import { requireUserRole } from '../middleware/permissionHandler';
 import requestValidator from '../middleware/requestValidator';
 import { createChallengeCategorySchema } from '../schemas/challengeCategory.schema';
 
@@ -15,7 +15,7 @@ router.get('/', authMiddleware, getChallengeCategories);
 router.post(
   '/',
   authMiddleware,
-  requireUserole([Role.ADMIN]),
+  requireUserRole([Role.ADMIN]),
   requestValidator.body(createChallengeCategorySchema),
   createChallengeCategory
 );
