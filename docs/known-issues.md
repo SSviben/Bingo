@@ -59,20 +59,30 @@ earlier per-endpoint / per-column thinness is closed.
 ### 7. File-size budget violations (tracked debt)
 A structure audit found a set of source files exceeding the CLAUDE.md budgets (UI ≤300 lines,
 logic ≤200). None are bugs — they are behavior-preserving split candidates. Vendored shadcn
-`apps/admin/src/components/ui/*` files (`sidebar.tsx` 738, `chart.tsx` 363) are **exempt**
-(third-party generated). Split incrementally, one file per change, with a typecheck/build after each.
-Worst offenders by app (line counts approximate at audit time):
+`apps/admin/src/components/ui/*` files (`sidebar.tsx` 738, `chart.tsx` 363, `carousel.tsx`,
+`menubar.tsx`, …) are **exempt** (third-party generated — see `conventions.md`). Split
+incrementally, one file per change, with a typecheck/build after each.
+
+**Resolved so far (2026-07-09 refactor pass — behaviour-preserving, typecheck-verified):**
+- `services/adminChat.service.ts` 468 → **233** — prompt/schema constants extracted to
+  `adminChat.constants.ts` (77), response normalisers to `adminChat.normalize.ts` (167). The
+  remaining 233 is the irreducible OpenAI tool-calling loop (`executeAdminChat`); left near-budget.
+- `admin/src/types/index.ts` 245 → **7** — split by domain into `auth.ts`/`promo.ts`/`bingoCard.ts`/
+  `common.ts`/`revenue.ts`/`challenge.ts`/`adminChat.ts`; `index.ts` is now a re-export barrel.
+
+**Remaining backlog** (line counts approximate at audit time):
 - **Backend** (`src/`, ≤200): `controllers/challenge.controller.ts` (649),
-  `services/adminChat.service.ts` (468), `controllers/user.controller.ts` (429),
-  `controllers/adminChallenge.controller.ts` (419), `services/firebase.service.ts` (386),
-  `controllers/auth.controller.ts` (370), `controllers/payment.controller.ts` (367),
-  `services/email.service.ts` (349).
+  `controllers/user.controller.ts` (429), `controllers/adminChallenge.controller.ts` (419),
+  `services/firebase.service.ts` (386), `controllers/auth.controller.ts` (370),
+  `controllers/payment.controller.ts` (367), `services/email.service.ts` (349).
 - **Admin** (`src/pages`, ≤300): `ChallengeManagement.tsx` (445), `Revenue.tsx` (~390 after the
-  2026-07-01 formatter extraction), `PromoCodeManagement.tsx` (354).
+  2026-07-01 formatter extraction), `PromoCodeManagement.tsx` (354). (These carry tangled page state,
+  so they were **not** in-scope for the "safe files only" 2026-07-09 pass.)
 - **Mobile** (`src/`, UI ≤300 / logic ≤200): `screens/play-challenge/Chat.tsx` (535),
   `screens/play-challenge/Leaderboard.tsx` (478), `screens/create-challenge/PayChallenge.tsx` (477),
   `screens/play-challenge/Bingo.tsx` (447), `screens/create-challenge/CardSetup.tsx` (446),
-  `services/sound.service.ts` (341), `hooks/useAuth.ts` (266).
+  `services/sound.service.ts` (341), `hooks/useAuth.ts` (266). (Mobile cannot be visually verified
+  without a native build, so its component splits stay deferred.)
 
 ### 8. Duplicate `DurationSelector` (mobile — deferred)
 `apps/mobile/src/components/challenge/DurationSelector.tsx` (create flow, used by

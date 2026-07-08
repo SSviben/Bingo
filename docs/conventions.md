@@ -13,6 +13,14 @@ editing — they differ deliberately by stack.
   stays `HealthBingo` because it maps to the native app identity.
 - **Task running:** prefer root scripts (`npm run dev|build|lint|check`) which fan out via Turbo.
 - **Node:** `>=20.16.0` (see `.nvmrc`). The backend is the strictest consumer.
+- **Comments:** no block comments (`/* … */`, `/** … */`) in source. Code-level explanation lives in
+  `docs/`, not inline. Where a note is genuinely necessary (e.g. the ESM dynamic-import workaround in
+  `adminChat.service.ts`), use a **single-line** `//` comment only. JSX section labels
+  (`{/* … */}`) are treated as block comments and removed.
+- **File-size budgets:** UI files ≤300 lines, logic files ≤200 (see CLAUDE.md). **Exemption:**
+  vendored shadcn/ui primitives under `apps/admin/src/components/ui/*` are generated third-party code
+  and are **not** held to the budget or refactored. Remaining first-party violations are tracked in
+  `docs/known-issues.md` §7 and split incrementally (behaviour-preserving, one file per change).
 
 ## `apps/backend`
 

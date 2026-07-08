@@ -2,6 +2,35 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-09 — Refactor: doc↔code sync, comments rule, safe file-size splits
+
+**Workflow:** 3 (refactoring). **Author:** Claude. **Apps:** `apps/backend`, `apps/admin`, `apps/web`,
+`apps/mobile` (comment cleanup only). Scope was deliberately bounded to "safe files only" for the
+line-budget rule (see `known-issues.md` §7); vendored shadcn/ui is exempt.
+
+- **Doc↔code sync (web):** documented the previously-undocumented Cloudflare Pages Function
+  `apps/web/functions/auth/apple/callback.js` (Sign in with Apple redirect relay for the mobile
+  Android web-OAuth flow) — new sections in `modules/web.md` (Pages Functions, Assets) and
+  `features/marketing-website.md` (§6). Corrected `modules/web.md`: Header/Footer now import
+  `astro:assets` `<Image>` + `logo.png`/`icon.png` (was `icon`), FAQ count 14 → **17**, and the
+  landing page's feature-check image imports.
+- **Comments rule:** removed all block comments (`/* */`, `/** */`) from first-party source. Converted
+  JSDoc blocks in `admin/src/lib/apiClient.ts`, `admin/src/pages/ComingSoon.tsx`,
+  `web/src/config/site.ts`, `web/src/data/faqs.ts` and the `Seo.astro`/`StoreButtons.astro` prop docs to
+  single-line `//` (or removed, with the explanation living in docs). Deleted 17 JSX section-label
+  comments (`{/* … */}`) across 6 mobile files.
+- **Safe file-size splits (behaviour-preserving, typecheck-verified):**
+  - `backend/src/services/adminChat.service.ts` 468 → **233**: extracted `adminChat.constants.ts`
+    (model/limits, `SYSTEM_PROMPT`, `STRUCTURED_RESPONSE_FORMAT`) and `adminChat.normalize.ts`
+    (`normalizeFollowUp`, `normalizeStructuredResponse` + private helpers). Documented in `modules/backend.md`.
+  - `admin/src/types/index.ts` 245 → **7**: split by domain into `auth/promo/bingoCard/common/revenue/
+    challenge/adminChat.ts`; `index.ts` is now a re-export barrel (all 28 consumers import `@/types`,
+    untouched). Documented in `modules/admin.md`.
+- **Governance docs:** `conventions.md` now states the no-block-comment rule, the file-size budgets, and
+  the shadcn/ui exemption; `known-issues.md` §7 records the two splits done and the remaining backlog.
+- **Verification:** `apps/web` `astro check` (0 errors), `apps/backend` and `apps/admin` `tsc --noEmit`
+  (0 errors), `apps/mobile` `tsc --noEmit` at baseline parity.
+
 ## 2026-07-09 — Web: header logo, 5-step flow, visual polish, Features + FAQ rewrite
 
 **Workflow:** 2 (feature update, marketing site). **Author:** Claude. **App:** `apps/web`.

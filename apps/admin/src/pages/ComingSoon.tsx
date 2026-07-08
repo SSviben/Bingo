@@ -7,11 +7,6 @@ interface ComingSoonProps {
   icon?: React.ComponentType<{ className?: string }>;
 }
 
-/**
- * Generic placeholder for features that are built but not yet enabled. Used for
- * the Admin Chat route while that feature is held back. The underlying
- * implementation still lives in `pages/AdminChat.tsx`.
- */
 const ComingSoon: React.FC<ComingSoonProps> = ({
   title = 'Coming Soon',
   description = 'This feature is on the way. Check back soon.',

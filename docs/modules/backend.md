@@ -68,7 +68,9 @@ category (**hardcoded UUID** — a magic value worth extracting) on an ACTIVE Pr
 ## Services — integrations (`src/services`)
 | File | Exports | Purpose / logic |
 |---|---|---|
-| `adminChat.service.ts` | `executeAdminChat(messages)` | OpenAI chat loop for the admin assistant: builds tool definitions, runs the model, executes DB "tools" (counts/lists), and returns an answer or a structured follow-up. Largest service (468 lines). |
+| `adminChat.service.ts` | `executeAdminChat(messages)` | OpenAI chat loop for the admin assistant: builds tool definitions, runs the model, executes DB "tools" (counts/lists), and returns an answer or a structured follow-up. Orchestration only — its prompt/schema constants live in `adminChat.constants.ts` and its response normalisers in `adminChat.normalize.ts`. |
+| `adminChat.constants.ts` | `DEFAULT_MODEL`, `MAX_TOOL_ITERATIONS`, `MAX_TOOL_OUTPUT_LENGTH`, `SYSTEM_PROMPT`, `STRUCTURED_RESPONSE_FORMAT` | Pure config/data for the admin assistant: model + loop/output limits, the joined system-prompt string, and the JSON-schema `response_format` that constrains the final structured answer. |
+| `adminChat.normalize.ts` | `normalizeFollowUp`, `normalizeStructuredResponse` | Pure parsers that validate/shape the model's raw JSON into `AdminChatFollowUp` / `AdminChatResponse` (also humanises stray JSON answers into markdown); throw `AppError(502)` on malformed structured output. |
 | `stripe.service.ts` | `stripeService` (class) | `createPaymentIntent`, `confirmPayment`, `getClientSecret`. |
 | `email.service.ts` | `emailService` (class) | Nodemailer transporter + HTML templates: `sendEmail`, `sendInvitationEmail`, `sendVerificationEmail`, `verifyConnection` (private template/logo helpers). |
 | `firebase.service.ts` | `firebaseService` (class) | Firebase Admin wrapper: auth (`verifyIdToken`, user CRUD, custom tokens), FCM (`sendToTopic`/`sendToToken`/`sendMulticast`, topic sub/unsub), Firestore doc CRUD + `queryDocuments`, RTDB writers `writeMessageNotification` / `writeChallengeUpdateNotification`, plus getters + `verifyConnection`. |

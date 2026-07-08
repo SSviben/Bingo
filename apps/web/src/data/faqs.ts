@@ -1,9 +1,5 @@
-/**
- * Shared FAQ source — used by the landing teaser (first few) and /faq (all).
- * Answer-first wording; copy must stay accurate (see ../config/site.ts and
- * docs/features/marketing-website.md §2). No invented features or stats.
- * Each answer is an array of paragraphs, rendered as separate <p> blocks.
- */
+// Shared FAQ source — landing teaser (first few) and /faq (all). See docs/features/marketing-website.md §2.
+// Each answer is an array of paragraphs, rendered as separate <p> blocks.
 export interface Faq {
   q: string;
   a: string[];

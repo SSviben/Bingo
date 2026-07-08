@@ -234,7 +234,6 @@ export const PayChallenge: React.FC = () => {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       >
-        {/* Plan Details */}
         <View style={styles.planContainer}>
           <View style={styles.planHeader}>
             <Text style={styles.planTitle}>{planDetails?.name || 'Plan'}</Text>
@@ -263,7 +262,6 @@ export const PayChallenge: React.FC = () => {
           </View>
         </View>
 
-        {/* Promo Code Section */}
         {challenge?.status === 'unpaid' && (
           <View style={styles.promoContainer}>
             <Text style={styles.promoTitle}>Have a promo code?</Text>
@@ -294,7 +292,6 @@ export const PayChallenge: React.FC = () => {
           </View>
         )}
 
-        {/* Payment Buttons */}
         <View style={styles.buttonContainer}>
           <View style={styles.buttonRow}>
             {challenge?.status === 'unpaid' ? (

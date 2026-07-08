@@ -2,8 +2,10 @@
 
 The public marketing/landing site at **healthbingo.com.au** — an Astro 5 static site whose job is to
 explain the product, answer common questions, host a blog, and drive App Store / Google Play
-installs. It is **standalone**: it never calls the backend and ships zero client JavaScript (the only
-interactivity — the mobile menu and FAQ/blog accordions — is CSS-only via `<details>`).
+installs. The rendered pages never call the backend and ship zero client JavaScript (the only
+interactivity — the mobile menu and FAQ/blog accordions — is CSS-only via `<details>`). The one
+server-side piece is a **Cloudflare Pages Function** at `functions/auth/apple/callback.js` that
+relays the mobile app's Sign in with Apple redirect (see §6).
 
 This doc is the canonical reference for the site's behavior and, importantly, its **copy rules**.
 `apps/web/src/config/site.ts` and `apps/web/src/data/faqs.ts` point here; keep them in sync with it.
@@ -93,6 +95,18 @@ round out discoverability.
   (`hero`, `footer-cta`, `blog-post`, `faq`, `appstore-header`, `appstore-mobilemenu`) so downloads
   can be attributed by placement.
 
+## 6. Sign in with Apple callback (Pages Function)
+`functions/auth/apple/callback.js` is a Cloudflare Pages Function (not part of the static build) that
+supports the mobile app's Android web-OAuth Apple sign-in flow:
+- **`onRequestPost`** — Apple `form_post`s the auth result (`id_token`, `code`, `state`, `user`) to
+  this URL. A WebView cannot read a POST body, so the handler copies every form field onto the request
+  URL's query string and returns a **303** redirect to the same URL, forcing a follow-up GET whose
+  params the `@invertase/react-native-apple-authentication` Android SDK can read.
+- **`onRequestGet`** — plain-text "Sign in complete" fallback (rarely shown; the SDK closes the
+  in-app browser as soon as it sees the redirectUri).
+- The route path must exactly match the Apple Services ID `redirectUri` and the mobile app's
+  `APPLE_REDIRECT_URI` (`https://healthbingo.com.au/auth/apple/callback`).
+
 ## Edge cases
 - **Draft posts** never render (filtered in both `/blog` and `getStaticPaths`).
 - **`updatedDate`** only appears in `BlogPosting` JSON-LD when present.
@@ -107,6 +121,7 @@ round out discoverability.
 - Pages: `src/pages/index.astro`, `faq.astro`, `blog/index.astro`, `blog/[...slug].astro`,
   `why-it-works.astro`, `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`,
   `404.astro`.
+- Pages Function: `functions/auth/apple/callback.js` (Sign in with Apple redirect relay — §6).
 - Content: `src/content/blog/*.md`. Static assets: `src/assets/*`, `public/*`. Feature-card icons live
   in `src/assets/features/check-{coral,navy,green}.png`, imported in `index.astro` and rendered via
   Astro `<Image>`; cards without a supplied icon fall back to a colored CSS `✓` badge (`f.icon: null`).

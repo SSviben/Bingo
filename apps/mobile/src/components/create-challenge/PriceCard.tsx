@@ -44,7 +44,6 @@ export const PriceCard: React.FC<PriceCardProps> = ({
         { backgroundColor: bgColor, borderColor: borderColor },
       ]}
     >
-      {/* Price in right-top corner */}
       <View style={styles.priceContainer}>
         <Text style={styles.price}>${price} USD</Text>
       </View>

@@ -4,12 +4,12 @@ import { SITE } from '@/config/site';
 interface Props {
   title: string;
   description?: string;
-  /** Path-only or absolute; resolved against SITE.url for canonical + OG. */
+  // Path-only or absolute; resolved against SITE.url for canonical + OG.
   canonicalPath?: string;
   image?: string;
-  /** og:type — 'website' for pages, 'article' for blog posts. */
+  // og:type — 'website' for pages, 'article' for blog posts.
   type?: 'website' | 'article';
-  /** Extra JSON-LD blocks (objects) to embed in <head>. */
+  // Extra JSON-LD blocks (objects) to embed in <head>.
   jsonLd?: Record<string, unknown>[];
   noindex?: boolean;
 }

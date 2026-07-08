@@ -47,7 +47,6 @@ export const StartingDaySelector: React.FC<Props> = ({
         Choose when your challenge starts.
       </Text>
 
-      {/* Start Immediately / Scheduled Start card */}
       <TouchableOpacity
         style={[styles.immediateButton, startImmediately && styles.immediateButtonSelected]}
         onPress={() => onChange(getSydneyTodayDayOfWeek())}
@@ -66,14 +65,12 @@ export const StartingDaySelector: React.FC<Props> = ({
         </View>
       </TouchableOpacity>
 
-      {/* OR divider */}
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
         <Text style={styles.dividerText}>or</Text>
         <View style={styles.dividerLine} />
       </View>
 
-      {/* Day-of-week cards */}
       <Text style={styles.sectionLabel}>Schedule for a day</Text>
       <View style={styles.daysContainer}>
         {DAYS_OF_WEEK.map(day => {

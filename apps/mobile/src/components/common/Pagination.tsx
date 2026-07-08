@@ -53,7 +53,6 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <View style={styles.pagination}>
-      {/* Previous Button */}
       <TouchableOpacity
         style={[
           styles.paginationButton,
@@ -72,7 +71,6 @@ export const Pagination: React.FC<PaginationProps> = ({
         </Text>
       </TouchableOpacity>
 
-      {/* Page Numbers */}
       {visiblePages.map(page => (
         <TouchableOpacity
           key={page}
@@ -93,7 +91,6 @@ export const Pagination: React.FC<PaginationProps> = ({
         </TouchableOpacity>
       ))}
 
-      {/* Next Button */}
       <TouchableOpacity
         style={[
           styles.paginationButton,

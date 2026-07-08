@@ -157,7 +157,6 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
 
   return (
     <Modal visible={visible} onClose={onClose} widthPercentage={90}>
-      {/* Hero */}
       <View style={styles.hero}>
         <View style={styles.iconCircle}>
           <Icon name="workspace-premium" size={32} color={COLORS.primary.blue} />
@@ -166,7 +165,6 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         <Text style={styles.subtitle}>Unlock the full weight loss experience</Text>
       </View>
 
-      {/* Price card */}
       <View style={styles.priceCard}>
         <View>
           <Text style={styles.planName}>Pro Plan</Text>
@@ -178,7 +176,6 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         </View>
       </View>
 
-      {/* Features */}
       <View style={styles.featureList}>
         {features.map(({ icon, text }) => (
           <View key={text} style={styles.featureRow}>
@@ -194,7 +191,6 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         Pay only the $10.00 difference from your current Premium plan.
       </Text>
 
-      {/* Buttons */}
       <CustomButton
         text="Upgrade Now"
         onPress={handleUpgrade}

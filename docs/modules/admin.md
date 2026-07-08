@@ -66,12 +66,14 @@ Zustand store, but `useChallenges` and `useRevenue` keep everything in **local `
 - `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range.
 - `useTheme.ts` — wraps `themeStore`. `use-toast.ts` / `use-mobile.tsx` — stock shadcn hooks (kebab-case by shadcn convention).
 
-## Types (`src/types/index.ts`)
-Client-side API contract types: `User`, `AuthResponse`, `LoginRequest`, `PromoCode` (+Create/Update),
-`BingoCard`/`BingoCardType` (+Create/Update), `ChallengeCategory`, `Theme`, `RevenuePeriod` +
-`Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`, `Challenge`/`ChallengeStatus`/
-`ChallengePlan` (+organizer/pagination/response), and the `AdminChat*` follow-up types consumed by the
-chat utils/panel.
+## Types (`src/types/`)
+Client-side API contract types, split by domain into sibling files and re-exported from
+`index.ts` (a barrel — all consumers import from `@/types`): `auth.ts` (`User`, `AuthResponse`,
+`LoginRequest`), `promo.ts` (`PromoCode` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
++Create/Update), `common.ts` (`Theme`), `revenue.ts` (`RevenuePeriod` +
+`Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`), `challenge.ts`
+(`ChallengeCategory`, `Challenge`/`ChallengeStatus`/`ChallengePlan` +organizer/pagination/response),
+and `adminChat.ts` (`AdminChat*` follow-up types consumed by the chat utils/panel).
 > **Drift vs `@healthbingo/domain` (known-issue #2):** these are **re-declared locally**, not imported
 > from the domain package, and have diverged — timestamps are camelCase (`createdAt`/`updatedAt`) vs the
 > domain's snake_case; `ChallengePlan` adds `'basic'` (absent from domain `CategoryPlan`); admin

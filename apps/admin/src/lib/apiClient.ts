@@ -1,16 +1,6 @@
 import { API_BASE_URL } from '@/config';
 import { useAuthStore } from '@/stores/authStore';
 
-/**
- * Shared REST client for the admin dashboard.
- *
- * Every admin service talks to the bingo-backend REST API with the same rules:
- * attach the JWT Bearer token, transparently refresh an expired access token on
- * a 401 (once) and retry, redirect to /login when refresh is impossible, surface
- * the backend's error message on failure, and unwrap the conventional `{ data }`
- * envelope. This module is the single home for that boilerplate.
- */
-
 function getAuthHeader(): Record<string, string> {
   const token = useAuthStore.getState().token;
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -24,12 +14,6 @@ function redirectToLogin(): void {
 // Shared in-flight refresh so concurrent 401s trigger only one refresh call.
 let refreshPromise: Promise<string> | null = null;
 
-/**
- * Exchange the stored refresh token for a new access/refresh token pair.
- * Matches the backend contract: POST /api/auth/refresh-token with the (possibly
- * expired) access token as the Bearer and the refresh token in the Refresh-Token
- * header. Returns the new access token and updates the store.
- */
 async function refreshAccessToken(): Promise<string> {
   const { token, refreshToken } = useAuthStore.getState();
   if (!refreshToken) {
@@ -104,10 +88,6 @@ async function execute(
   return response.json();
 }
 
-/**
- * Make a request and return the unwrapped `data` field from the response
- * envelope. Falls back to the full body when the response is not wrapped.
- */
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -116,10 +96,6 @@ export async function apiRequest<T>(
   return (json?.data ?? json) as T;
 }
 
-/**
- * Make a request and return the full parsed JSON body untouched. Use this for
- * endpoints whose top-level response carries siblings to `data` (e.g. `pagination`).
- */
 export async function apiRequestRaw<T>(
   endpoint: string,
   options: RequestInit = {}

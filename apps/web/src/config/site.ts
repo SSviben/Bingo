@@ -1,8 +1,4 @@
-/**
- * Single source of truth for site-wide constants.
- * See docs/features/marketing-website.md.
- */
-
+// Single source of truth for site-wide constants. See docs/features/marketing-website.md.
 export const SITE = {
   name: 'Health Bingo',
   // Canonical host — keep in sync with astro.config.mjs `site`.
@@ -22,11 +18,8 @@ export const SITE = {
   social: [] as string[],
 } as const;
 
-/**
- * App store links.
- * ⚠️ PLACEHOLDERS — replace with the real listing URLs before launch.
- * These are the ONLY place store URLs live; swap here and they update everywhere.
- */
+// App store links. PLACEHOLDERS — replace with real listing URLs before launch.
+// Only place store URLs live; swap here and they update everywhere.
 export const STORE_LINKS = {
   appStore: 'https://apps.apple.com/app/health-bingo/id000000000',
   googlePlay:

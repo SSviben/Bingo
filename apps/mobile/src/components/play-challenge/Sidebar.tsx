@@ -85,7 +85,6 @@ export const Sidebar: React.FC<Props> = ({
             { width: sidebarWidth, transform: [{ translateX }] },
           ]}
         >
-          {/* Header with close button */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Menu</Text>
             <CustomButton
@@ -103,7 +102,6 @@ export const Sidebar: React.FC<Props> = ({
               style={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
-              {/* My Challenges Section */}
               <View style={[styles.section, styles.firstSection]}>
                 <View style={styles.sectionButtonWrapper}>
                   <CustomButton
@@ -185,7 +183,6 @@ export const Sidebar: React.FC<Props> = ({
               </View>
             </ScrollView>
           </View>
-          {/* Profile and Logout at Bottom */}
           <View style={styles.bottomSection}>
             <View style={styles.bottomButtonsRow}>
               <View style={[styles.sectionButtonWrapper, styles.bottomButton]}>
