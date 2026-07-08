@@ -10,7 +10,7 @@ client-side interactivity is CSS-only (`<details>` for the mobile menu and FAQ a
 | File | Exports / values | Code logic |
 |---|---|---|
 | `config/site.ts` | `SITE`, `STORE_LINKS`, `NAV_LINKS`, `FOOTER_LINKS` (all `as const`) | **Single source of truth for site-wide constants.** `SITE` holds name, canonical `url` (must stay in sync with `astro.config.mjs` `site`), `locale`/`lang` (`en-AU`), `tagline`, `description`, `legalName` (Blue Day Enterprises Pty Ltd), `supportEmail`, `ogImage`, and `social` (empty — TODO before launch). `STORE_LINKS` are **placeholder** App Store / Google Play URLs — the only place store URLs live. `NAV_LINKS`/`FOOTER_LINKS` drive Header/Footer. |
-| `data/faqs.ts` | `Faq` interface (`{q,a}`), `FAQS: Faq[]` (9 entries) | Shared FAQ source. Consumed by the landing teaser (first 3 via `.slice(0,3)`), the full `/faq` page, and FAQ JSON-LD. Answer-first copy; must stay factually accurate (no invented features/stats). |
+| `data/faqs.ts` | `Faq` interface (`{q, a: string[]}`), `FAQS: Faq[]` (14 entries) | Shared FAQ source. `a` is an array of paragraphs. Consumed by the landing teaser (first 3 via `.slice(0,3)`), the full `/faq` page, and FAQ JSON-LD (paragraphs joined with `\n\n`). Answer-first copy; must stay factually accurate (no invented features/stats). |
 | `content.config.ts` | `collections = { blog }` | Astro 5 content layer. `blog` collection uses `glob({ pattern: '**/*.md', base: './src/content/blog' })` (filename-without-ext = slug). Zod `schema`: `title`, `description`, required `pubDate` (`z.coerce.date()`), optional `updatedDate`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default `false`). |
 | `env.d.ts` | — | Astro ambient type reference. |
 
@@ -33,11 +33,12 @@ charset/viewport/favicon/`theme-color` (#07901E), a "Skip to content" a11y link,
 ## Pages (`src/pages`)
 | Path | File | Code logic |
 |---|---|---|
-| `/` | `index.astro` | Landing page. Local `steps` (4) + `features` (6) arrays drive the "How it works" / "Features" grids; `faqs = FAQS.slice(0,3)` for the teaser. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
+| `/` | `index.astro` | Landing page. Local `steps` (5) + `features` (6) arrays drive the "How it works" / "Features" grids; `faqs = FAQS.slice(0,3)` for the teaser. Includes a "Why it works" teaser section (after How it works, before Features) linking to `/why-it-works`. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
+| `/why-it-works` | `why-it-works.astro` | Explains the behavioural-science rationale. Local `bingoMethod` array (5 rows: B/I/N/G/O — each with letter, name, "brain loves to…" line, body, paired `bg`/`text` colours, emoji) renders **The BINGO Method™** section. Intro + closing callout + `<StoreButtons context="why-it-works">` CTA. |
 | `/faq` | `faq.astro` | Renders the full `FAQS` list as `<details>` accordions. `jsonLd` = **FAQPage** (all FAQs) + **BreadcrumbList**. |
 | `/blog` | `blog/index.astro` | `getCollection('blog', ({data}) => !data.draft)` sorted by `pubDate` desc. `dateFmt` = `Intl.DateTimeFormat('en-AU', {dateStyle:'medium'})`. Renders post cards (tags, title link `/blog/${post.id}`, date). `jsonLd` = **Blog**. |
 | `/blog/<slug>` | `blog/[...slug].astro` | `getStaticPaths` maps non-draft posts to `{params:{slug:post.id}, props:{post}}`. `render(post)` yields `<Content/>`. `jsonLd` = **BlogPosting** (adds `dateModified` only if `updatedDate` present) + **BreadcrumbList**. `type="article"`. Ends with a `<StoreButtons context="blog-post">` CTA. |
-| `/support`, `/privacy`, `/terms`, 404 | `support.astro`, `privacy.astro`, `terms.astro`, `404.astro` | Static content pages: each renders its prose inside `BaseLayout` with a page-specific `title`/`description`. No dynamic data or backend calls. |
+| `/support`, `/privacy`, `/terms`, `/community-guidelines`, 404 | `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`, `404.astro` | Static content pages: each renders its prose inside `BaseLayout` with a page-specific `title`/`description`. Privacy + Community Guidelines are full published policies; Terms is a draft. No dynamic data or backend calls. |
 
 ## Stack notes
 - Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`. Path alias `@/*` → `src/*`.

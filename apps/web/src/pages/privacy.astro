@@ -4,11 +4,9 @@ import { SITE } from '@/config/site';
 
 const title = 'Privacy Policy | Health Bingo';
 const description =
-  'How Health Bingo, operated by Blue Day Enterprises Pty Ltd, collects, uses, and protects your personal information.';
+  'How Health Bingo, operated by Blue Day Enterprises, collects, uses, stores and protects your personal information.';
 
-// TODO(launch): replace this placeholder with the finalised, legally-reviewed policy
-// (see docs/features/marketing-website.md §13). The app stores require a live policy.
-const effectiveDate = 'TBD';
+const effectiveDate = '9 July 2026';
 ---
 
 <BaseLayout title={title} description={description} canonicalPath="/privacy">
@@ -19,26 +17,227 @@ const effectiveDate = 'TBD';
 
       <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green">
         <p>
-          <strong>[DRAFT — pending legal review.]</strong> This page is a placeholder for
-          Health Bingo's privacy policy. The final policy will describe what information we
-          collect, how we use it, and your rights, and will be in place before launch.
+          This Privacy Policy explains how Health Bingo collects, uses, stores and protects
+          information when you use our website, mobile app and related services.
         </p>
-        <h2>Who we are</h2>
+
+        <h2>1. Who we are</h2>
         <p>
-          Health Bingo is owned and operated by {SITE.legalName}. You can contact us about
-          privacy at <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>.
+          Health Bingo is a health-habit challenge app designed to help people build healthier
+          habits through bingo cards, points, badges, group encouragement and friendly competition.
         </p>
-        <h2>Information we collect</h2>
-        <p>[To be completed — e.g. account details, challenge activity, usage data, payment data handled by our payment processor.]</p>
-        <h2>How we use information</h2>
-        <p>[To be completed — e.g. to provide the service, run challenges, send notifications, and improve the app.]</p>
-        <h2>Your choices and rights</h2>
-        <p>[To be completed — e.g. access, correction, and deletion requests.]</p>
-        <h2>Contact</h2>
+        <p>Health Bingo is operated by:</p>
+        <ul>
+          <li><strong>Business name:</strong> Blue Day Enterprises</li>
+          <li><strong>ABN/ACN:</strong> 80 144 675 909</li>
+          <li><strong>Email:</strong> <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a></li>
+          <li><strong>Location:</strong> Australia</li>
+        </ul>
+
+        <h2>2. What information we collect</h2>
+        <p>When you use Health Bingo, we may collect information such as:</p>
+        <ul>
+          <li>your name, email address and account details</li>
+          <li>your display name or profile information</li>
+          <li>whether you are using the app as a Host or Player</li>
+          <li>challenge names, challenge themes and challenge settings</li>
+          <li>bingo cards selected or created by Hosts</li>
+          <li>tasks completed, Bingo submissions, points, badges and leaderboard activity</li>
+          <li>group chat messages and challenge participation activity</li>
+          <li>customer support messages or enquiries</li>
+          <li>technical information such as device type, app version, usage data and error logs</li>
+          <li>payment-related information for Hosts who purchase Premium or Pro challenges</li>
+        </ul>
         <p>
-          Questions about this policy? Email
+          For Pro Challenges with weight-loss features, Players may also choose to enter weekly
+          weigh-in data.
+        </p>
+
+        <h2>3. Weight-loss challenge privacy</h2>
+        <p>Weight-loss features are available in Pro Challenges only.</p>
+        <p>
+          If a Player enters weekly weigh-in data, their actual weight is kept private. The app may
+          use that information to calculate percentage-based progress, such as:
+        </p>
+        <ul>
+          <li>whether the Player has recorded any weight loss</li>
+          <li>who has achieved the highest percentage weight loss for the week</li>
+          <li>eligibility for weight-loss-related badges</li>
+        </ul>
+        <p>
+          Health Bingo does <strong>not</strong> disclose a Player's actual weight to the Host or
+          other Players. Players may be able to see their own private visual graph showing their
+          weight changes over time.
+        </p>
+        <p>
+          By choosing to enter weigh-in data, you consent to Health Bingo using that information to
+          provide the relevant Pro Challenge features.
+        </p>
+
+        <h2>4. How we use your information</h2>
+        <p>We use information to:</p>
+        <ul>
+          <li>create and manage Health Bingo accounts</li>
+          <li>allow Hosts to create and manage challenges</li>
+          <li>allow Players to join invited challenges</li>
+          <li>display bingo progress, points, badges and leaderboard results</li>
+          <li>support group chat and challenge celebrations</li>
+          <li>calculate challenge results and achievement badges</li>
+          <li>provide optional weight-loss challenge features in Pro Challenges</li>
+          <li>process Host payments for Premium or Pro challenges</li>
+          <li>respond to support requests</li>
+          <li>improve the app, website and user experience</li>
+          <li>detect, prevent and respond to technical issues, misuse or safety concerns</li>
+          <li>comply with legal obligations</li>
+        </ul>
+
+        <h2>5. What other Players may see</h2>
+        <p>Depending on the challenge, other Players may be able to see information such as:</p>
+        <ul>
+          <li>your display name</li>
+          <li>points and badges earned</li>
+          <li>leaderboard position</li>
+          <li>chat messages you choose to send</li>
+          <li>when the app celebrates a submitted Bingo in the group chat</li>
+        </ul>
+        <p>
+          Private information, such as your actual weight in a Pro weight-loss challenge, is not
+          shown to the group.
+        </p>
+
+        <h2>6. Hosts and Players</h2>
+        <p>A Host can create and manage a challenge, invite Players and view challenge activity.</p>
+        <p>
+          Players can join invited challenges, complete bingo cards, submit Bingo, participate in
+          chat and appear on the leaderboard.
+        </p>
+        <p>Hosts do not receive access to a Player's actual private weight data.</p>
+
+        <h2>7. Payments</h2>
+        <p>Players do not pay to join invited challenges.</p>
+        <p>
+          Hosts may choose to purchase a Premium or Pro challenge. Payments may be processed through
+          the relevant app store, in-app purchase system or payment provider.
+        </p>
+        <p>
+          Health Bingo does not store full payment card details unless clearly stated by the payment
+          provider.
+        </p>
+
+        <h2>8. Group chat and user-generated content</h2>
+        <p>
+          Health Bingo may include group chat and other user-generated content, such as challenge
+          names, bingo cards and messages.
+        </p>
+        <p>
+          We may review, moderate, remove or restrict content if we believe it breaches our Terms
+          &amp; Conditions, <a href="/community-guidelines">Community Guidelines</a>, safety standards
+          or legal obligations.
+        </p>
+        <p>
+          Users can report inappropriate content or behaviour through the app or by contacting us at
           <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>.
         </p>
+
+        <h2>9. Sharing information</h2>
+        <p>We do not sell personal information.</p>
+        <p>
+          We may share limited information with trusted service providers who help us operate Health
+          Bingo, such as:
+        </p>
+        <ul>
+          <li>hosting and cloud storage providers</li>
+          <li>analytics and app performance tools</li>
+          <li>payment processors or app stores</li>
+          <li>customer support tools</li>
+          <li>email or communication tools</li>
+          <li>security and fraud-prevention providers</li>
+          <li>professional advisers where required</li>
+        </ul>
+        <p>
+          We may also disclose information if required by law, to protect the safety of users, or to
+          protect the security and integrity of Health Bingo.
+        </p>
+
+        <h2>10. Overseas disclosure</h2>
+        <p>Some of our service providers may store or process information outside Australia.</p>
+        <p>
+          Where this occurs, we take reasonable steps to ensure personal information is handled
+          securely and in accordance with applicable privacy obligations.
+        </p>
+
+        <h2>11. Data security</h2>
+        <p>
+          We take reasonable steps to protect personal information from misuse, interference, loss,
+          unauthorised access, modification or disclosure.
+        </p>
+        <p>
+          No app, website or online service can guarantee absolute security, but we work to keep
+          Health Bingo safe and secure.
+        </p>
+
+        <h2>12. Accessing or correcting your information</h2>
+        <p>
+          You may contact us to request access to, or correction of, personal information we hold
+          about you.
+        </p>
+        <p>
+          Please contact us at <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>. We
+          may need to verify your identity before responding to a request.
+        </p>
+
+        <h2>13. Deleting your account</h2>
+        <p>You may request to delete your Health Bingo account through the app or by contacting us.</p>
+        <p>
+          When an account is deleted, we will take reasonable steps to delete or de-identify personal
+          information, unless we need to keep certain information for legal, security, payment,
+          dispute resolution or record-keeping purposes.
+        </p>
+
+        <h2>14. Marketing communications</h2>
+        <p>We may send you service-related messages about your account, challenges or app updates.</p>
+        <p>
+          We may also send marketing communications where permitted. You can unsubscribe from
+          marketing emails at any time by using the unsubscribe link or contacting us.
+        </p>
+
+        <h2>15. Cookies and analytics</h2>
+        <p>
+          Our website and app may use cookies, analytics tools or similar technologies to understand
+          usage, improve performance and support security.
+        </p>
+        <p>You may be able to manage cookies through your browser or device settings.</p>
+
+        <h2>16. Children and younger users</h2>
+        <p>
+          Health Bingo is intended for users who are old enough to understand and participate in
+          health-habit challenges responsibly.
+        </p>
+        <p>
+          Users under 16 should only use Health Bingo with the consent and supervision of a parent,
+          guardian or responsible adult.
+        </p>
+
+        <h2>17. Health information and sensitive information</h2>
+        <p>
+          Some information you choose to provide, such as weight-related information in a Pro
+          Challenge, may be sensitive.
+        </p>
+        <p>
+          We only collect this information where it is reasonably needed to provide the relevant
+          Health Bingo feature and where you choose to provide it.
+        </p>
+
+        <h2>18. Complaints</h2>
+        <p>
+          If you have a privacy concern or complaint, please contact us at
+          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>. We will review your
+          complaint and aim to respond within a reasonable time.
+        </p>
+
+        <h2>19. Changes to this Privacy Policy</h2>
+        <p>We may update this Privacy Policy from time to time.</p>
+        <p>The updated version will be posted on our website or made available in the app.</p>
       </div>
     </div>
   </section>

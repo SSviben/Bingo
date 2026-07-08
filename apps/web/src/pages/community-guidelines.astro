@@ -1,0 +1,159 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config/site';
+
+const title = 'Community Guidelines | Health Bingo';
+const description =
+  'How users are expected to behave on Health Bingo — keeping group chat, challenges and shared features kind, safe and positive.';
+
+const effectiveDate = '9 July 2026';
+---
+
+<BaseLayout title={title} description={description} canonicalPath="/community-guidelines">
+  <section class="section">
+    <div class="container-content max-w-3xl">
+      <h1 class="text-4xl sm:text-5xl">Community Guidelines</h1>
+      <p class="mt-3 text-sm text-gray-500">Effective date: {effectiveDate}</p>
+
+      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green">
+        <p>
+          Health Bingo is designed to be a positive, encouraging space where people can build healthy
+          habits together.
+        </p>
+        <p>
+          These Community Guidelines explain how users are expected to behave when using Health Bingo,
+          including group chat, challenge names, bingo cards and other shared features.
+        </p>
+
+        <h2>1. Keep it kind</h2>
+        <p>Health Bingo should feel supportive, light and encouraging.</p>
+        <p>You agree to treat other users with respect, even when challenges become competitive.</p>
+        <p>Do not bully, shame, harass, threaten or intimidate another user.</p>
+
+        <h2>2. Keep chat challenge-related</h2>
+        <p>
+          Group chat is designed for challenge-related encouragement, accountability, celebrations and
+          friendly conversation.
+        </p>
+        <p>Please do not use Health Bingo chat for:</p>
+        <ul>
+          <li>unrelated promotions</li>
+          <li>spam</li>
+          <li>arguments</li>
+          <li>harassment</li>
+          <li>advertising</li>
+          <li>scams</li>
+          <li>inappropriate links</li>
+          <li>content that makes other users feel unsafe or uncomfortable</li>
+        </ul>
+
+        <h2>3. No body-shaming or weight-shaming</h2>
+        <p>Health goals are personal.</p>
+        <p>
+          Do not shame, criticise or pressure another user about their body, weight, appearance, food
+          choices, fitness level, health status or personal circumstances.
+        </p>
+        <p>
+          Encouragement is welcome. Pressure, judgement or comparison that makes others feel
+          uncomfortable is not.
+        </p>
+
+        <h2>4. No unsafe health advice</h2>
+        <p>Do not use Health Bingo to promote unsafe, extreme or harmful health behaviours.</p>
+        <p>This includes content that encourages:</p>
+        <ul>
+          <li>extreme dieting</li>
+          <li>starvation or fasting in an unsafe way</li>
+          <li>over-exercising</li>
+          <li>dangerous weight-loss methods</li>
+          <li>eating disorder behaviours</li>
+          <li>misuse of medication or supplements</li>
+          <li>harmful body-image content</li>
+        </ul>
+        <p>
+          Health Bingo is not a place to give medical, nutrition, mental health or weight-loss advice
+          unless you are qualified to do so and it is appropriate in the context.
+        </p>
+
+        <h2>5. Respect privacy</h2>
+        <p>Do not share another person's private information without permission.</p>
+        <p>This includes:</p>
+        <ul>
+          <li>actual weight</li>
+          <li>health information</li>
+          <li>contact details</li>
+          <li>screenshots</li>
+          <li>private messages</li>
+          <li>personal circumstances</li>
+          <li>photos or identifying information</li>
+        </ul>
+        <p>
+          In Pro weight-loss challenges, the app may calculate percentage-based progress for badges,
+          but actual weight is private and should not be shared by others.
+        </p>
+
+        <h2>6. Keep it appropriate</h2>
+        <p>Do not post, share or create content that is:</p>
+        <ul>
+          <li>abusive</li>
+          <li>hateful</li>
+          <li>discriminatory</li>
+          <li>sexually explicit</li>
+          <li>violent</li>
+          <li>threatening</li>
+          <li>misleading</li>
+          <li>unlawful</li>
+          <li>offensive</li>
+          <li>designed to embarrass or humiliate another person</li>
+        </ul>
+
+        <h2>7. No spam or promotions</h2>
+        <p>
+          Do not use Health Bingo to promote unrelated products, services, businesses, links,
+          fundraising, schemes or advertising unless Health Bingo has given written permission.
+        </p>
+
+        <h2>8. Play fairly</h2>
+        <p>Health Bingo is meant to be fun, motivating and based on honest participation.</p>
+        <p>
+          Please only tick off bingo cards and submit Bingo when you have genuinely completed the task
+          or challenge activity.
+        </p>
+        <p>
+          Do not mark off tasks you have not completed, claim points or badges you have not earned, or
+          use another person's account.
+        </p>
+        <p>
+          Friendly competition is part of the fun, but Health Bingo works best when everyone plays
+          honestly and keeps the challenge positive.
+        </p>
+
+        <h2>9. Reporting concerns</h2>
+        <p>
+          Users can report inappropriate content, chat messages or behaviour through the app or by
+          contacting <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>.
+        </p>
+
+        <h2>10. What happens if the guidelines are breached?</h2>
+        <p>
+          If we believe a user has breached these Community Guidelines, our Terms &amp; Conditions or
+          safety standards, we may take action.
+        </p>
+        <p>This may include:</p>
+        <ul>
+          <li>removing content</li>
+          <li>warning a user</li>
+          <li>restricting chat access</li>
+          <li>removing a user from a challenge</li>
+          <li>suspending or closing an account</li>
+          <li>taking other action we consider appropriate</li>
+        </ul>
+        <p>We may act without prior notice where needed to protect users or the Health Bingo community.</p>
+
+        <h2>11. The spirit of Health Bingo</h2>
+        <p>Health Bingo is here to make healthy habits feel more doable, social and fun.</p>
+        <p>Cheer people on. Celebrate small wins. Keep it kind. Keep it safe. Keep it fun.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

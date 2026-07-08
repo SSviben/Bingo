@@ -19,15 +19,17 @@ that a change in one place updates the whole site.
 
 | Route | File | What it shows |
 |---|---|---|
-| `/` | `pages/index.astro` | Hero + "How it works" (5 steps) + "Features" (6 cards) + FAQ teaser (first 3) + final CTA. |
+| `/` | `pages/index.astro` | Hero + "How it works" (5 steps) + "Why it works" teaser + "Features" (6 cards) + FAQ teaser (first 3) + final CTA. |
+| `/why-it-works` | `pages/why-it-works.astro` | The BINGO Method™ explainer (5 rows: Belonging, Incentives, Novelty, Goals, Ownership) + CTA. |
 | `/faq` | `pages/faq.astro` | The full `FAQS` list as accordions + a support CTA. |
 | `/blog` | `pages/blog/index.astro` | Card grid of non-draft posts, newest first. |
 | `/blog/<slug>` | `pages/blog/[...slug].astro` | A rendered Markdown post + install CTA. `slug` = the post filename. |
-| `/support`, `/privacy`, `/terms` | `pages/*.astro` | Static content pages (support contact, legal). |
+| `/support`, `/privacy`, `/terms`, `/community-guidelines` | `pages/*.astro` | Static content pages (support contact, legal, community rules). |
 | 404 | `pages/404.astro` | Not-found page. |
 
 Nav is data-driven: `NAV_LINKS` (header + footer "Explore") and `FOOTER_LINKS` (footer "Company")
-live in `config/site.ts`. Adding a nav item is a one-line edit there.
+live in `config/site.ts`. Adding a nav item is a one-line edit there. `NAV_LINKS` order: How it works,
+Why it works, Features, FAQ, Blog. `FOOTER_LINKS`: Support, Community Guidelines, Privacy, Terms.
 
 ## 2. Content & copy (source of truth + accuracy rules)
 
@@ -103,7 +105,8 @@ round out discoverability.
   `src/data/faqs.ts` (`FAQS`), `src/content.config.ts` (`blog` collection schema).
 - Layout/components: `src/layouts/BaseLayout.astro`, `src/components/{Seo,Header,Footer,StoreButtons}.astro`.
 - Pages: `src/pages/index.astro`, `faq.astro`, `blog/index.astro`, `blog/[...slug].astro`,
-  `support.astro`, `privacy.astro`, `terms.astro`, `404.astro`.
+  `why-it-works.astro`, `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`,
+  `404.astro`.
 - Content: `src/content/blog/*.md`. Static assets: `src/assets/*`, `public/*`. Feature-card icons live
   in `src/assets/features/check-{coral,navy,green}.png`, imported in `index.astro` and rendered via
   Astro `<Image>`; cards without a supplied icon fall back to a colored CSS `✓` badge (`f.icon: null`).
@@ -117,3 +120,9 @@ See also the module-level file reference in `docs/modules/web.md`.
 - **Pre-launch placeholders (TODO):** `STORE_LINKS` (real App Store / Google Play listing URLs),
   `SITE.social` (real profile URLs for `Organization.sameAs`), `SITE.ogImage` (`/public/og-default.png`
   not yet added), and the official App Store / Google Play badge images in `StoreButtons.astro`.
+- **Legal pages:** `privacy.astro` holds the **full published Privacy Policy** (19 numbered sections,
+  effective 9 July 2026, operator "Blue Day Enterprises", ABN 80 144 675 909) and links its §8
+  content-moderation clause to `/community-guidelines`. `community-guidelines.astro` holds the **full
+  published Community Guidelines** (11 numbered sections, effective 9 July 2026). Both are linked from
+  the footer "Company" column via `FOOTER_LINKS`. `terms.astro` is still a `[DRAFT — pending legal
+  review]` placeholder.

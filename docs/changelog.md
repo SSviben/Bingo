@@ -33,8 +33,25 @@ One entry per session that touches code or documents. Newest first.
   supplied `icon 8/9/10@4x.png`), imported into `index.astro` and rendered via Astro `<Image>` for the
   Choose a focus / Easy to build your board / Small wins every week cards. The remaining three cards
   (sky, violet, gold) keep the CSS `✓` badge until icons are supplied (`f.icon: null`).
+- **Privacy Policy:** replaced the `privacy.astro` `[DRAFT — pending legal review]` placeholder with
+  the full published policy — 19 numbered sections (who we are + ABN 80 144 675 909, data collected,
+  weight-loss privacy, usage, what other Players see, payments, sharing, security, account deletion,
+  children, complaints, etc.), effective 9 July 2026. Contact links use `SITE.supportEmail`; follows
+  the existing `prose` legal-page pattern. `terms.astro` remains a draft.
+- **Community Guidelines:** new page `pages/community-guidelines.astro` (11 numbered sections,
+  effective 9 July 2026) following the same `prose` legal-page pattern. Added to `FOOTER_LINKS`
+  ("Company" column) and linked from the Privacy Policy §8 content-moderation clause. New route
+  `/community-guidelines` is auto-included in the sitemap.
+- **Why It Works page:** new page `pages/why-it-works.astro` presenting **The BINGO Method™** — a
+  local `bingoMethod` array of 5 rows (Belonging, Incentives, Novelty, Goals, Ownership), each with a
+  letter, "the brain loves to…" line, body, paired `bg`/`text` colours (white on the dark rows, navy
+  on the light mint "O" row) and an emoji — plus intro, closing callout, and a `<StoreButtons>` CTA.
+  Added **"Why it works"** to `NAV_LINKS` (after "How it works") and a matching homepage teaser
+  section on `index.astro` (between How it works and Features) with a "Discover why it works" CTA.
+  New route `/why-it-works` is auto-included in the sitemap.
 - **Docs:** updated `docs/features/marketing-website.md` (routes table → 5 steps; FAQ data-model note
-  → `string[]`; feature-icon assets + pending sky/violet/gold icons).
+  → `string[]`; feature-icon assets + pending sky/violet/gold icons; legal-pages status — Privacy
+  published, Terms still draft).
 - **Verify:** `apps/web` `npm run build` + `npm run check` both clean (0 errors); new content
   confirmed served on `/` and `/faq` via the dev server.
 

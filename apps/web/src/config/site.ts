@@ -35,6 +35,7 @@ export const STORE_LINKS = {
 
 export const NAV_LINKS = [
   { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Why it works', href: '/why-it-works' },
   { label: 'Features', href: '/#features' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Blog', href: '/blog' },
@@ -42,6 +43,7 @@ export const NAV_LINKS = [
 
 export const FOOTER_LINKS = [
   { label: 'Support', href: '/support' },
+  { label: 'Community Guidelines', href: '/community-guidelines' },
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms', href: '/terms' },
 ] as const;

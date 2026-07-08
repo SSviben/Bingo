@@ -1,0 +1,83 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import StoreButtons from '@/components/StoreButtons.astro';
+
+// The BINGO Method™ — one row per letter. `text`/`bg` are paired so each row
+// stays readable (white on the dark rows, navy on the light mint "O" row).
+const bingoMethod = [
+  { letter: 'B', name: 'Belonging', brain: 'The brain loves to connect.', body: 'We achieve more together. Encouragement, accountability and shared experiences help healthy habits stick.', bg: 'bg-brand-green', text: 'text-white', icon: '🤝' },
+  { letter: 'I', name: 'Incentives', brain: 'The brain loves to be rewarded.', body: 'Points, badges and achievements celebrate progress and motivate us to keep going.', bg: 'bg-brand-navy', text: 'text-white', icon: '🏆' },
+  { letter: 'N', name: 'Novelty', brain: 'The brain loves to play.', body: 'Turning health into a game sparks curiosity, makes healthy choices more enjoyable and keeps people coming back.', bg: 'bg-bingo-coral', text: 'text-white', icon: '🎮' },
+  { letter: 'G', name: 'Goals', brain: 'The brain loves to progress.', body: 'Small, achievable goals build confidence, create momentum and make success feel attainable.', bg: 'bg-bingo-violet', text: 'text-white', icon: '🎯' },
+  { letter: 'O', name: 'Ownership', brain: 'The brain loves to choose.', body: "When you choose your own path, you're more engaged, more committed and more likely to create lasting change.", bg: 'bg-bingo-mint', text: 'text-brand-navy', icon: '🧭' },
+];
+
+const title = 'Why Health Bingo Works — The BINGO Method™';
+const description =
+  'Health Bingo is built around The BINGO Method™ — Belonging, Incentives, Novelty, Goals and Ownership — a behavioural-science approach that helps healthy habits stick.';
+---
+
+<BaseLayout title={title} description={description} canonicalPath="/why-it-works">
+  <!-- Intro -->
+  <section class="bg-gradient-to-b from-bingo-mint/30 to-white">
+    <div class="container-content max-w-3xl py-16 text-center sm:py-20 lg:py-24">
+      <p class="eyebrow">Why it works</p>
+      <h1 class="mt-3 text-4xl sm:text-5xl">Why Health Bingo works</h1>
+      <p class="mt-5 text-lg leading-relaxed text-gray-600">
+        Building healthy habits is not about willpower. Science tells us we need motivation to change
+        and stick to new habits. When the experience feels encouraging, rewarding, achievable and
+        enjoyable we feel more motivated to stick with it — and we're more likely to build momentum.
+      </p>
+      <p class="mt-4 text-lg leading-relaxed text-gray-600">
+        Health Bingo is built around <strong class="text-brand-navy">The BINGO Method™</strong> — a
+        simple, brain-friendly approach that brings together connection, rewards, play, progress and
+        choice to help healthy habits stick, and it's memorable and easy to remember!
+      </p>
+    </div>
+  </section>
+
+  <!-- The BINGO Method -->
+  <section class="section">
+    <div class="container-content max-w-4xl">
+      <h2 class="text-center text-3xl sm:text-4xl">The BINGO Method™</h2>
+      <p class="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-gray-600">
+        Healthy habits are easier to stick with when they feel social, rewarding, achievable and fun.
+        That is why Health Bingo is built around the BINGO Method™ — Belonging, Incentives, Novelty,
+        Goals and Ownership — an approach built on behavioural-science principles to help you build
+        healthy habits and stay on track to achieving your health goals.
+      </p>
+
+      <ul class="mt-10 space-y-4">
+        {
+          bingoMethod.map((m) => (
+            <li class={`flex items-center gap-5 rounded-2xl p-6 shadow-card ${m.bg} ${m.text}`}>
+              <span class="font-display text-5xl font-extrabold leading-none">{m.letter}</span>
+              <div class="flex-1">
+                <h3 class={`text-lg ${m.text}`}>{m.name}</h3>
+                <p class="text-sm font-semibold opacity-90">{m.brain}</p>
+                <p class="mt-1 text-sm leading-relaxed opacity-80">{m.body}</p>
+              </div>
+              <span class="hidden text-4xl sm:block" aria-hidden="true">{m.icon}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <p class="mx-auto mt-8 max-w-2xl rounded-2xl bg-gray-50 p-6 text-center leading-relaxed text-brand-navy">
+        Together, these five elements help turn small actions into healthy habits, build momentum and
+        support you in reaching your health goals.
+      </p>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="section bg-brand-navy">
+    <div class="container-content text-center">
+      <h2 class="text-3xl text-white sm:text-4xl">Ready to play your way to health?</h2>
+      <p class="mx-auto mt-3 max-w-xl text-white/80">
+        Download Health Bingo free and put The BINGO Method™ to work on your own healthy habits.
+      </p>
+      <StoreButtons context="why-it-works" class="mt-8 justify-center" />
+    </div>
+  </section>
+</BaseLayout>
