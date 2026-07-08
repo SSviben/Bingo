@@ -19,7 +19,7 @@ that a change in one place updates the whole site.
 
 | Route | File | What it shows |
 |---|---|---|
-| `/` | `pages/index.astro` | Hero + "How it works" (4 steps) + "Features" (6 cards) + FAQ teaser (first 3) + final CTA. |
+| `/` | `pages/index.astro` | Hero + "How it works" (5 steps) + "Features" (6 cards) + FAQ teaser (first 3) + final CTA. |
 | `/faq` | `pages/faq.astro` | The full `FAQS` list as accordions + a support CTA. |
 | `/blog` | `pages/blog/index.astro` | Card grid of non-draft posts, newest first. |
 | `/blog/<slug>` | `pages/blog/[...slug].astro` | A rendered Markdown post + install CTA. `slug` = the post filename. |
@@ -35,8 +35,11 @@ live in `config/site.ts`. Adding a nav item is a one-line edit there.
   tagline, description, `legalName` (Blue Day Enterprises Pty Ltd), `supportEmail`, `ogImage`,
   `social`. **`SITE.url` must stay in sync with `astro.config.mjs` `site`** (used for sitemap +
   absolute URLs).
-- **FAQ** — `data/faqs.ts` (`FAQS: Faq[]`). Shared by the landing teaser (`FAQS.slice(0, 3)`), the
-  `/faq` page (all), and the FAQ JSON-LD on both. Wording is **answer-first**.
+- **FAQ** — `data/faqs.ts` (`FAQS: Faq[]`, where `Faq.a` is `string[]` — one entry per paragraph).
+  Shared by the landing teaser (`FAQS.slice(0, 3)`), the `/faq` page (all), and the FAQ JSON-LD on
+  both. Renderers map `a` to a stack of `<p>` blocks; the JSON-LD joins paragraphs with `\n\n`.
+  Wording is **answer-first**. Multi-paragraph answers cover Host/Player roles, plan tiers
+  (Free/Premium/Pro), badges, weight-loss privacy, themes, and challenge lifecycle.
 - **Blog** — Markdown in `src/content/blog/*.md`, loaded via the `blog` content collection
   (`content.config.ts`). Frontmatter schema: `title`, `description`, `pubDate` (required),
   `updatedDate?`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default
@@ -101,7 +104,10 @@ round out discoverability.
 - Layout/components: `src/layouts/BaseLayout.astro`, `src/components/{Seo,Header,Footer,StoreButtons}.astro`.
 - Pages: `src/pages/index.astro`, `faq.astro`, `blog/index.astro`, `blog/[...slug].astro`,
   `support.astro`, `privacy.astro`, `terms.astro`, `404.astro`.
-- Content: `src/content/blog/*.md`. Static assets: `src/assets/*`, `public/*`.
+- Content: `src/content/blog/*.md`. Static assets: `src/assets/*`, `public/*`. Feature-card icons live
+  in `src/assets/features/check-{coral,navy,green}.png`, imported in `index.astro` and rendered via
+  Astro `<Image>`; cards without a supplied icon fall back to a colored CSS `✓` badge (`f.icon: null`).
+  [UNKNOWN — needs verification] sky, violet, and gold feature icons are not yet supplied.
 - Build config: `astro.config.mjs` (`site`, tailwind, sitemap), `tailwind.config.mjs`.
 
 See also the module-level file reference in `docs/modules/web.md`.

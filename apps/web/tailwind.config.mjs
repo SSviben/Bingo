@@ -42,6 +42,7 @@ export default {
       },
       boxShadow: {
         card: '0 4px 24px -8px rgba(3, 38, 79, 0.16)',
+        'card-lg': '0 16px 40px -12px rgba(3, 38, 79, 0.28)',
       },
     },
   },

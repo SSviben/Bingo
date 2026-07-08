@@ -40,7 +40,7 @@ const jsonLd = [
       <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {
           posts.map((post) => (
-            <article class="flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-card">
+            <article class="card flex flex-col">
               <div class="flex flex-wrap gap-2">
                 {post.data.tags.slice(0, 2).map((t) => (
                   <span class="rounded-full bg-bingo-mint/40 px-3 py-1 text-xs font-semibold text-brand-navy">{t}</span>

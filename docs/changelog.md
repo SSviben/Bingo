@@ -2,6 +2,42 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-09 — Web: header logo, 5-step flow, visual polish, Features + FAQ rewrite
+
+**Workflow:** 2 (feature update, marketing site). **Author:** Claude. **App:** `apps/web`.
+
+- **Header logo:** `components/Header.astro` — enlarged the wordmark from `h-10` to `h-14`.
+- **"How it works":** `pages/index.astro` — replaced the 4-step flow with **5 steps** (Create or join
+  a challenge · Invite your players · Tick your bingo card · Cheer each other on · Climb the
+  leaderboard) and widened the grid to `lg:grid-cols-5`. Heading now "Five simple steps…".
+- **Visual polish & readability:** added a `shadow-card-lg` token (`tailwind.config.mjs`) and a
+  reusable `.card` component class with a hover-lift (`styles/global.css`); applied it to the
+  How-it-works, Features, and blog cards (removed duplicated class strings). Added
+  `scroll-padding-top: 5rem` so the sticky header no longer overlaps anchored section headings.
+  Relaxed body-copy line-height across hero/cards/FAQ; softened the FAQ toggle into a rounded chip.
+- **Features section:** rewrote the 6 cards to a benefit-led set (Choose a focus · Make it yours ·
+  Easy to build your board · Small wins every week · Social motivation · Progress you can see) under
+  the heading "Built to help you stick to your health goals"; checkmark badges now render white.
+- **FAQ rewrite:** `data/faqs.ts` — expanded to a comprehensive 14-question set covering Host/Player
+  roles, Free/Premium/Pro tiers, badges, weight-loss privacy, themes, and challenge lifecycle.
+  Changed `Faq.a` from `string` to `string[]` (paragraph array); renderers in `pages/faq.astro` and
+  the `pages/index.astro` teaser now map to `<p>` stacks, and both FAQ JSON-LD blocks join paragraphs
+  with `\n\n`. The three previously-unconfirmed answers (change a challenge after it starts / remove a
+  Player / what happens when a challenge ends) were **confirmed against backend source** and rewritten
+  with definitive copy — editable fields from `schemas/challenge.schema.ts` `updateChallengeSchema`
+  (theme/category is **not** editable; title, duration, card size, start day, organizer-participation,
+  plan upgrade are), organizer-only participant removal (`participant.route.ts` DELETE → hard delete,
+  drops off the JOINED-only leaderboard with their points), and the end-of-challenge celebratory chat
+  message (`jobs/advanceToNextWeek.ts` → `jobs/notification.ts` `sendChallengeCompletionMessage`).
+- **Feature-card icons:** added `src/assets/features/check-{coral,navy,green}.png` (renamed from the
+  supplied `icon 8/9/10@4x.png`), imported into `index.astro` and rendered via Astro `<Image>` for the
+  Choose a focus / Easy to build your board / Small wins every week cards. The remaining three cards
+  (sky, violet, gold) keep the CSS `✓` badge until icons are supplied (`f.icon: null`).
+- **Docs:** updated `docs/features/marketing-website.md` (routes table → 5 steps; FAQ data-model note
+  → `string[]`; feature-icon assets + pending sky/violet/gold icons).
+- **Verify:** `apps/web` `npm run build` + `npm run check` both clean (0 errors); new content
+  confirmed served on `/` and `/faq` via the dev server.
+
 ## 2026-07-01 — Fix: `verifyCode` validates the code before mutating the account (security)
 
 **Workflow:** 2 (bug fix). **Author:** Claude. **Resolves:** `known-issues.md` #10.
