@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { SITE, NAV_LINKS, STORE_LINKS } from '@/config/site';
-import icon from '@/assets/icon.png';
+import logo from '@/assets/logo.png';
 ---
 
 <header class="sticky top-0 z-50 border-b border-gray-100 bg-white/90 backdrop-blur">
@@ -9,9 +9,8 @@ import icon from '@/assets/icon.png';
     class="container-content flex h-16 items-center justify-between"
     aria-label="Primary"
   >
-    <a href="/" class="flex items-center gap-2 font-display text-xl font-extrabold text-brand-navy">
-      <Image src={icon} alt="" class="h-8 w-8 rounded-lg" aria-hidden="true" />
-      {SITE.name}
+    <a href="/" class="flex items-center" aria-label={SITE.name}>
+      <Image src={logo} alt={SITE.name} class="h-10 w-auto" />
     </a>
 
     <ul class="hidden items-center gap-8 md:flex">
