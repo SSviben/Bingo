@@ -2,6 +2,20 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-09 — Fix: Node/npm engine mismatch broke the Cloudflare build
+
+**Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** repo-wide config.
+
+- **Symptom:** first Cloudflare Pages build failed with `EBADENGINE` — `packageManager` pins
+  `npm@11.8.0` (requires Node `^20.17.0 || >=22.9.0`), but the repo resolved to **Node 20.16.0**
+  (EOL), so npm 11 refused to run. Same latent bug would break the Heroku backend deploy.
+- **Fix:** added `.node-version` = `20.18.1` (single source read by Cloudflare + local + both CI
+  workflows via `node-version-file`); bumped `engines.node` to `>=20.17.0` in root and backend
+  `package.json`; switched the CI/mobile `actions/setup-node` steps from a hardcoded `20.16.0` to
+  `node-version-file: .node-version`.
+- **Docs:** `deployment.md` gains a "Node version" note and the validate-job Node reference now points
+  at `.node-version`; `known-issues.md` §12 updated.
+
 ## 2026-07-09 — Feature: CI/CD pipeline & deployment topology
 
 **Workflow:** 1 (new feature). **Author:** Claude. **Apps:** repo-wide (CI), `apps/backend` (Heroku

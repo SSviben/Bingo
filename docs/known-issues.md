@@ -121,6 +121,11 @@ Low-priority, verified while documenting — batch into a future cleanup:
 ### 12. CI/CD blockers & follow-ups (2026-07-09)
 Introduced with the CI/CD pipeline (`docs/deployment.md`). None block the pipeline files themselves;
 they block a *green* pipeline and a clean deploy.
+- **Node/npm engine mismatch — RESOLVED 2026-07-09.** The Cloudflare build failed `EBADENGINE`:
+  `packageManager` pins `npm@11.8.0` (needs Node ≥20.17.0) but the repo resolved to Node 20.16.0.
+  Fixed by pinning `.node-version` = `20.18.1` and setting `engines.node` `>=20.17.0` in root +
+  backend. **Node 20.x reaches end of life in 2026** — plan a migration to Node 22 LTS (touches
+  `.node-version`, `engines`, backend/mobile native toolchains); tracked as a future upgrade.
 - **Backend lint debt blocks the CI gate.** `npm run lint` fails on **36 pre-existing backend errors**
   (28 auto-fixable via `eslint --fix`: unnecessary semicolons, `prefer-const`, indentation; the rest
   are underscore-prefixed unused params — likely an eslint `argsIgnorePattern` config gap — and
