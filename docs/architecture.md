@@ -39,7 +39,7 @@ Express 4 + TypeScript + Sequelize 6 REST API. Layered as
 `routes → controllers → services → models`. Boots in `src/index.ts`: Helmet/CORS/compression,
 JSON body parsing (10 mb), Morgan logging, a global rate limiter, then mounts all routes under
 `/api`, then `notFoundHandler` + `errorHandler`. On startup it calls `setupDatabase()` and
-`startJobScheduler()` (node-cron jobs). Node is pinned to **20.16.0**.
+`startJobScheduler()` (node-cron jobs). Node is pinned to **24.13.1** (`engines` floor `>=22.9.0`).
 
 ### `apps/admin` — `@healthbingo/admin`
 Vite + React 18 + TypeScript single-page app using shadcn/ui (Radix + Tailwind), React Router,

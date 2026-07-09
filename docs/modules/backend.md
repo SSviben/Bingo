@@ -1,6 +1,6 @@
 # Module: backend (`@healthbingo/backend`)
 
-Express + TypeScript + Sequelize REST API. Path: `apps/backend`. Node 20.16.0.
+Express + TypeScript + Sequelize REST API. Path: `apps/backend`. Node 24.13.1 (`engines` floor `>=22.9.0`).
 Layering: `routes/ → controllers/ → services/ → database/models/`.
 
 ## Responsibilities

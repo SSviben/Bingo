@@ -12,7 +12,9 @@ editing — they differ deliberately by stack.
 - **Workspace package names:** `@healthbingo/<app>` for backend/admin/web. The mobile package name
   stays `HealthBingo` because it maps to the native app identity.
 - **Task running:** prefer root scripts (`npm run dev|build|lint|check`) which fan out via Turbo.
-- **Node:** `>=20.16.0` (see `.nvmrc`). The backend is the strictest consumer.
+- **Node:** `engines` floor `>=22.9.0` on every workspace member; `.nvmrc` / `.node-version` pin
+  the exact dev/CI version `24.13.1` (Node 24 LTS). The backend is the strictest consumer (Heroku
+  reads `engines`).
 - **Comments:** no block comments (`/* … */`, `/** … */`) in source. Code-level explanation lives in
   `docs/`, not inline. Where a note is genuinely necessary (e.g. the ESM dynamic-import workaround in
   `adminChat.service.ts`), use a **single-line** `//` comment only. JSX section labels

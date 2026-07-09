@@ -5,17 +5,34 @@ node_modules/
 
 # Build output
 dist/
+dist-ssr/
 build/
 .astro/
 apps/web/.astro/
+*.tsbuildinfo
 
 # Turborepo
 .turbo/
+
+# Caches
+.eslintcache
+.stylelintcache
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Tests / coverage
+coverage/
+*.lcov
+.nyc_output
+
+# npm pack output
+*.tgz
 
 # Env / secrets
 .env
 .env.*
 !.env.example
+*.local
 
 # Logs
 *.log
@@ -28,6 +45,17 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 .cursor/
+.clinerules/byterover-rules.md
+.kilocode/rules/byterover-rules.md
+.roo/rules/byterover-rules.md
+.windsurf/rules/byterover-rules.md
+.cursor/rules/byterover-rules.mdc
+.kiro/steering/byterover-rules.md
+.qoder/rules/byterover-rules.md
+.augment/rules/byterover-rules.md
+
+# Backend — MCP toolbox local binary
+apps/backend/mcp-toolbox/
 
 # ---- React Native (apps/mobile) ----
 # Android

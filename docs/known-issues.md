@@ -124,8 +124,12 @@ they block a *green* pipeline and a clean deploy.
 - **Node/npm engine mismatch — RESOLVED 2026-07-09.** The Cloudflare build failed `EBADENGINE`:
   `packageManager` pins `npm@11.8.0` (needs Node ≥20.17.0) but the repo resolved to Node 20.16.0.
   Fixed by pinning `.node-version` = `20.18.1` and setting `engines.node` `>=20.17.0` in root +
-  backend. **Node 20.x reaches end of life in 2026** — plan a migration to Node 22 LTS (touches
-  `.node-version`, `engines`, backend/mobile native toolchains); tracked as a future upgrade.
+  backend. (Follow-up 2026-07-10: `.nvmrc` was still `20.16.0` — aligned to `20.18.1`; `engines`
+  floor propagated to all workspace members + mobile.) **Node 20 EOL migration — DONE 2026-07-10.**
+  Migrated off end-of-life Node 20 to **Node 24 LTS**: `.nvmrc` / `.node-version` pin `24.13.1`,
+  `engines.node` floor `>=22.9.0` across all members, `@types/node` `^24` (backend + admin). `check`
+  and `lint` pass locally. **Remaining:** smoke-test the first Cloudflare Pages + Heroku-24 deploy on
+  a branch to confirm both build images resolve Node 24.
 - **Legacy `apps/admin/Procfile`.** Contains `web: npm start` from when admin was Heroku-hosted. Admin
   now deploys to **Cloudflare Pages**, so this file is dead. Left in place to avoid out-of-scope
   deletion — remove it (and drop admin's `serve`/`start` Heroku assumption) in a cleanup pass.

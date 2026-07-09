@@ -33,12 +33,15 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 Actions only **validates** (lint / typecheck / build) to gate merges. For mobile, GitHub Actions +
 Fastlane **is** the deploy mechanism (stores have no Git integration).
 
-**Node version:** pinned in `.node-version` (currently `20.18.1`), the single source of truth read by
-Cloudflare Pages, local asdf/nvm, and both CI workflows (`node-version-file`). It must satisfy
-`packageManager` (`npm@11.8.0` requires Node `^20.17.0 || >=22.9.0`) — `engines.node` is set to
-`>=20.17.0` in the root and backend `package.json` to match. Heroku reads `engines`, not
-`.node-version`; bump both together. Bumping just one caused the first Cloudflare build to fail on
-`EBADENGINE` (Node 20.16.0 vs npm 11.8.0).
+**Node version:** pinned in `.node-version` (currently `24.13.1`, Node 24 LTS), the single source of
+truth read by Cloudflare Pages, local asdf/nvm, and both CI workflows (`node-version-file`). It must
+satisfy `packageManager` (`npm@11.8.0` requires Node `^20.17.0 || >=22.9.0`) — `engines.node` is set
+to `>=22.9.0` on **every workspace member** (root, backend, admin, web, `packages/domain`,
+`packages/utils`) plus `apps/mobile`, so all consumers declare the same floor. Heroku reads
+`engines`, not `.node-version`; bump both together. Bumping just one caused the first Cloudflare
+build to fail on `EBADENGINE` (Node 20.16.0 vs npm 11.8.0). **First deploy on 24 should be smoke-
+tested on a branch** to confirm the Cloudflare Pages build image and Heroku-24 stack both resolve
+Node 24.
 
 ---
 

@@ -2,6 +2,62 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Migrate: Node 20 (EOL) → Node 24 LTS
+
+**Workflow:** 2 (platform change). **Author:** Claude. **Apps:** all workspace members + `apps/mobile`, root, docs.
+
+Follows the same-day consistency pass. Moves the whole repo off end-of-life Node 20 onto **Node 24 LTS**
+(Active LTS since Oct 2025, supported to ~2028) — also the developer's local version, so
+local = CI = `engines` = hosting are now aligned on one major.
+
+- **Version pin:** `.nvmrc` / `.node-version` `20.18.1 → 24.13.1`. CI workflows read these via
+  `node-version-file`, so no workflow edits needed.
+- **`engines.node` floor:** `>=20.17.0 → >=22.9.0` on root, backend, admin, web, `packages/domain`,
+  `packages/utils`, and `apps/mobile`. Floor kept at `22.9.0` (not `24`) so it drops dead Node 20,
+  satisfies `npm@11.8.0` (`^20.17.0 || >=22.9.0`), and lets Heroku still resolve to the latest 24.x
+  while staying resilient. `tsconfig`/`eslint-config` (config-only) intentionally omit `engines`.
+- **`@types/node`:** backend + admin `^20.19.0 → ^24.0.0` to match the runtime. `npm install` clean
+  (no `EBADENGINE`); `npm run check` 7/7 pass; `npm run lint` 0 errors — no type fallout from the bump.
+- **No hosting-config pins to chase:** repo has no Dockerfile / `runtime.txt` / `wrangler.toml` /
+  `.tool-versions`; hosting Node derives only from `.node-version` (Cloudflare Pages) and `engines`
+  (Heroku).
+- **Docs synced:** `README.md`, `docs/conventions.md`, `docs/modules/backend.md`,
+  `docs/architecture.md`, `docs/deployment.md`; known-issue #12 EOL-migration item marked **DONE**.
+- **Follow-up before prod:** smoke-test the first Cloudflare Pages + Heroku-24 deploy on a branch to
+  confirm both build images resolve Node 24 (the one thing not verifiable locally). RN 0.78 on Node 24
+  is expected fine (needs ≥18).
+
+## 2026-07-10 — Refactor: monorepo config consistency pass (post repo-merge)
+
+**Workflow:** 3 (refactoring). **Author:** Claude. **Apps:** all workspace members + `apps/mobile`, root config, docs.
+
+Swept every app/package for drift left over from the pre-monorepo separate repos and unified it.
+
+- **Node version.** `.nvmrc` was still `20.16.0` — *below* the `engines` floor and the missed piece of
+  known-issue #12's 2026-07-09 resolution. Bumped to `20.18.1` to match `.node-version` / CI / Heroku.
+  Decision: keep `engines` a **floor** (`>=20.17.0`), not a pin, so both CI's `20.18.1` and a dev's
+  newer Node (e.g. 24.x) satisfy it without `EBADENGINE`. Node 20 EOL (2026) → Node 22 migration
+  remains a tracked follow-up (known-issues #12), deliberately out of scope here.
+- **`engines` unified.** Was declared only on root + backend (`>=20.17.0`), with admin (`>=18`,
+  `npm>=9`), mobile (`>=18`), web/domain/utils undeclared. Now `>=20.17.0` on backend, admin, web,
+  `packages/domain`, `packages/utils`, and `apps/mobile`. (Pure-config packages `tsconfig`/`eslint-config`
+  ship no runtime code → intentionally left without `engines`.)
+- **Dependency drift.** `typescript` aligned to `^5.6.3` in backend (was `^5.3.3`) and admin (was
+  `^5.5.3`), matching web/domain/utils. `@types/node` aligned to `^20.19.0` in backend (`^20.10.5`) and
+  admin (`^22.5.5` → matches the Node 20 runtime). Mobile's RN-locked pins (`typescript 5.0.4`) untouched.
+- **Backend undeclared dep.** `apps/backend/.eslintrc.js` extends `@healthbingo/eslint-config/node` but
+  never listed it in `devDependencies` (worked only via hoisting). Added `"@healthbingo/eslint-config": "*"`.
+- **`.gitignore` centralized.** Folded the few unique entries (`*.tsbuildinfo`, `coverage/`, `.eslintcache`,
+  `dist-ssr`, `*.local`, `*.tgz`, `byterover-rules`, `apps/backend/mcp-toolbox/`, vite timestamp logs)
+  into the root `.gitignore`, then deleted the redundant `apps/backend|admin|web/.gitignore`. Kept
+  `apps/mobile/.gitignore` (standalone, non-workspace project).
+- **Verified.** `npm install` (lockfile updated, purged the stale `20.16.0` backend engine entry) →
+  `npm run check` 7/7 pass → `npm run lint` 0 errors.
+- **Docs synced:** stale `20.16.0` references corrected in `README.md`, `docs/conventions.md`,
+  `docs/modules/backend.md`, `docs/architecture.md`; `docs/deployment.md` `engines` scope updated.
+- **Noted, not changed (out of scope):** `apps/web` has no `lint` script (Turbo skips it); no shared
+  Prettier config (only mobile pins `prettier 2.8.8` via RN).
+
 ## 2026-07-10 — Fix: `npm run check` failed on admin `SortableTable` (TS2322)
 
 **Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** `apps/admin`.
