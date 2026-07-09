@@ -142,7 +142,7 @@ its `init()` schema (snake_case columns) mirroring the matching `@healthbingo/do
 the Sequelize instance. Documented columns/relationships: see `docs/data-model.md`.
 
 ## Schemas (`src/schemas`)
-14 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
+13 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
 `participant`, `progress`, `promo`, `payment`, `challengeCategory`, `adminChat`) re-exported by
 `schemas/index.ts`; applied through `requestValidator` in the route files.
 

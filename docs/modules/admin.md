@@ -91,7 +91,9 @@ management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, 
 - **ESLint 9 flat config** (`eslint.config.js`) — differs from backend/mobile (ESLint 8).
 - Scripts: `dev` (vite --host), `build`, `build:dev`, `lint`, `check` (`tsc -b`), `preview`,
   `start` (`serve` on `dist`). `check` participates in the root Turbo `check` fan-out.
-- `Procfile` present (`[UNKNOWN — needs verification]` deployment target).
+- `Procfile` (`web: npm start`) is **legacy** — admin deploys to **Cloudflare Pages** (host-native
+  Git integration), not Heroku, so the Procfile is a dead artifact from the old Heroku setup. See
+  `docs/deployment.md` and `docs/known-issues.md` #12 (slated for removal in a cleanup pass).
 
 ## Depends on
 `apps/backend` REST API (runtime); `@healthbingo/domain` (currently only loosely — see drift note).

@@ -22,11 +22,13 @@ intentionally left untouched in this pass (they may have drifted, and rewiring t
 work). Migrate them incrementally; see `docs/modules/packages.md`.
 
 ### 3. Toolchain version drift across apps (managed via shared configs)
-TypeScript (5.0.4 mobile / 5.3.3 backend / 5.5.3 admin / 5.6.3 web), React (19 mobile / 18 admin),
-ESLint (8 backend/mobile / 9 flat admin). The versions still differ per app (npm workspaces keep
-them per-package), but the **configs** are now shared where it makes sense: `@healthbingo/tsconfig`
-(backend+admin) and `@healthbingo/eslint-config` (`./node` legacy for backend, `./react` flat for
-admin). Mobile stays on the React Native presets. Align versions opportunistically on upgrade.
+**TypeScript is now unified at `^5.6.3`** across every workspace member (backend, admin, web,
+`packages/domain`, `packages/utils`) as of the 2026-07-10 consistency pass; only **mobile stays at
+`5.0.4`** (RN-locked). `@types/node` is `^24` on backend + admin. Still genuinely divergent: **React**
+(19 mobile / 18 admin) and **ESLint** (8 backend/mobile / 9 flat admin) — npm workspaces keep these
+per-package. The **configs** are shared where it makes sense: `@healthbingo/tsconfig` (backend+admin)
+and `@healthbingo/eslint-config` (`./node` legacy for backend, `./react` flat for admin); mobile stays
+on the React Native presets. Align the remaining versions opportunistically on upgrade.
 
 ### 4. Unguarded test-trigger endpoints
 `POST /api/test/advance-to-next-week`, `/api/test/send-notification-for-weigh-in`, and

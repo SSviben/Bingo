@@ -2,6 +2,28 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Refactor: doc↔code sync audit (post Node-24 pass)
+
+**Workflow:** 3 (refactoring — document sync). **Author:** Claude. **Apps:** docs only.
+
+Audited all docs against the current tree (module docs, `api.md`, `conventions.md`, `README.md`,
+`architecture.md`) after the same-day Node-24 + consistency passes. Verified structure/counts against
+source: backend controllers (15), services, jobs, models (12), migrations (30), seeders (3); admin
+pages (9), stores (5), `ui/` primitives (50); web pages/components/Pages-Function; mobile services
+(15+barrel), stores (10+barrel); `api.md` route map still matches `auth.routes.ts`. Codebase is in
+good sync — fixed **three stale references** found:
+
+- **`known-issues.md` #3** — TypeScript versions were stale (`5.3.3 backend / 5.5.3 admin`). Corrected:
+  TS is now **unified at `^5.6.3`** across all workspace members (mobile stays `5.0.4`, RN-locked);
+  `@types/node` `^24` on backend + admin. Narrowed the "genuine drift" to React (19/18) and ESLint (8/9).
+- **`modules/backend.md`** — schema count "14 Joi schema modules" corrected to **13** (verified
+  `src/schemas/*` = 13 modules + the `index.ts` barrel).
+- **`modules/admin.md`** — the `Procfile` line still carried an `[UNKNOWN — needs verification]`
+  deployment-target marker; resolved to the known reality (admin → **Cloudflare Pages**; the
+  `web: npm start` Procfile is a legacy Heroku artifact — cross-linked to `deployment.md` + #12).
+
+No code changed; no verification build needed (docs-only). Nothing new logged to `known-issues.md`.
+
 ## 2026-07-10 — Migrate: Node 20 (EOL) → Node 24 LTS
 
 **Workflow:** 2 (platform change). **Author:** Claude. **Apps:** all workspace members + `apps/mobile`, root, docs.
