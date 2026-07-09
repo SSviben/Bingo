@@ -225,7 +225,7 @@ function SortableTable<T extends object>({
                     >
                       {column.render
                         ? column.render(row[column.key as keyof T], row)
-                        : row[column.key as keyof T] ?? '-'}
+                        : ((row[column.key as keyof T] ?? '-') as React.ReactNode)}
                     </TableCell>
                   ))}
                 </TableRow>

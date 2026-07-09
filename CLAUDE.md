@@ -34,10 +34,10 @@ healthbingo/
 Run everything else from the root: `npm install` (installs backend/admin/web),
 then `npm run dev` / `npm run build` / `npm run lint` / `npm run check` (Turbo-orchestrated).
 
-**Verify a change** with the affected app's typecheck: `npm run check` fans out to backend
-(`tsc --noEmit`) and web (`astro check`); **admin has no `check` script** — run `npx tsc --noEmit` in
-`apps/admin`; **mobile is separate** — `cd apps/mobile && npx tsc --noEmit` (a few known baseline
-errors — see `docs/known-issues.md`).
+**Verify a change** with the affected app's typecheck: `npm run check` fans out to all three
+workspace apps — backend (`tsc --noEmit`), web (`astro check`), and admin (`tsc -b`); **mobile is
+separate** — `cd apps/mobile && npx tsc --noEmit` (a few known baseline errors — see
+`docs/known-issues.md`).
 
 ## Document Map
 

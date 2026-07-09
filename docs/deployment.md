@@ -48,9 +48,9 @@ Cloudflare Pages, local asdf/nvm, and both CI workflows (`node-version-file`). I
 
 - **Triggers:** `pull_request` and `push` to `dev`, `main`, `prod`.
 - **Job `validate`** (ubuntu, Node from `.node-version`): `npm ci` → `npm run lint` → `npm run check`
-(backend `tsc --noEmit` + web `astro check`) → `npm run build` → admin `tsc -b` (admin has no
-`check` script and uses TS project references, so it is typechecked with build mode after the
-build so `@healthbingo/utils`/`domain` dists exist).
+(all three workspace apps: backend `tsc --noEmit` + web `astro check` + admin `tsc -b`) →
+`npm run build`. Admin now defines its own `check` script (`tsc -b`), so it is covered by the root
+`npm run check` fan-out — the previously separate post-build admin typecheck step has been removed.
 - Purely advisory to the hosts — it does not deploy. Its role is to keep `main`/`prod` green before
 the host auto-deploys them.
 - **Known blocker:** `npm run lint` currently fails on **36 pre-existing backend errors** (28

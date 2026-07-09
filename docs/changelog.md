@@ -2,6 +2,25 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Fix: `npm run check` failed on admin `SortableTable` (TS2322)
+
+**Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** `apps/admin`.
+
+- **Symptom:** `npm run check` failed — `SortableTable.tsx:226` TS2322: `T[keyof T]` not assignable to `ReactNode`.
+- **Root cause:** regression from the 2026-07-09 lint fix. Narrowing the generic constraint to `object`
+  and the `render` value to `T[keyof T]` meant the no-`render` fallback branch
+  (`row[column.key] ?? '-'`) was no longer provably a valid `ReactNode` (`T[keyof T]` can be any type).
+  `tsc --noEmit` (`check`) is stricter than the lint pass, so it surfaced only now.
+- **Fix:** cast the fallback branch to `React.ReactNode`. Columns without a `render` are expected to
+  hold primitives, and any custom rendering already goes through `render`; no consumer changes.
+- **Result:** `apps/admin` `tsc -b` clean; `npm run check` passes.
+
+**Tooling (same session):** admin gained a `check` script (`tsc -b`) in `apps/admin/package.json`, so
+it now participates in the root Turbo `npm run check` fan-out alongside backend and web. The CI
+workflow's separate post-build "Typecheck (admin)" step was removed (now redundant) and the
+remaining `npm run check` step was relabeled to reflect all three apps. Docs synced: `CLAUDE.md`
+"Verify a change" note, `docs/deployment.md` CI gate, `docs/modules/admin.md` scripts list.
+
 ## 2026-07-09 — Fix: clear lint errors blocking the CI gate (backend + admin)
 
 **Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** `packages/eslint-config`, `apps/backend`, `apps/admin`.

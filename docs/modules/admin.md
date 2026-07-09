@@ -89,8 +89,8 @@ management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, 
 - Server state: TanStack Query available; forms: react-hook-form + zod. Path alias `@/*` → `src/*`.
 - UI: Radix primitives + Tailwind (shadcn). `components.json` drives generation.
 - **ESLint 9 flat config** (`eslint.config.js`) — differs from backend/mobile (ESLint 8).
-- Scripts: `dev` (vite --host), `build`, `build:dev`, `preview`, `start` (`serve` on `dist`), `lint`.
-  (No dedicated `check` script; typecheck via `npx tsc --noEmit`.)
+- Scripts: `dev` (vite --host), `build`, `build:dev`, `lint`, `check` (`tsc -b`), `preview`,
+  `start` (`serve` on `dist`). `check` participates in the root Turbo `check` fan-out.
 - `Procfile` present (`[UNKNOWN — needs verification]` deployment target).
 
 ## Depends on
