@@ -1,0 +1,48 @@
+# 0003 — CI/CD pipeline and deployment topology
+
+- **Status:** Accepted
+- **Date:** 2026-07-09
+
+## Context
+The monorepo had no CI and no documented deployment topology (`architecture.md` carried an
+`[UNKNOWN]` marker). We needed to ship four apps across three environments — **dev** (local only),
+**stage** (testers), **production** (real users) — driven by three long-lived branches: `dev`,
+`main` (→ stage), `prod` (→ production).
+
+Hosting was already partly implied by the code: the web app ships a Cloudflare Pages Function, and
+the backend is an Express server suited to Heroku. Mobile ships to Google Play and the App Store,
+which have no Git integration and require Fastlane.
+
+## Decision
+- **CI platform: GitHub Actions.**
+- **Backend → Heroku**, **web + admin → Cloudflare Pages**, deployed by each host's **native Git
+  integration** (dashboard-configured), not by Actions. Actions only runs a **validation gate**
+  (lint / typecheck / build) so `main`/`prod` are green before the host auto-deploys them.
+- **Mobile → Google Play / App Store via GitHub Actions + Fastlane** — here Actions *is* the deploy
+  mechanism. `main` ships to Play internal + TestFlight (`beta` lane); `prod` ships to Play
+  production + App Store (`release` lane). The workflow calls Fastlane lanes; the Fastfile is
+  authored separately.
+- **Separate targets per environment:** two Heroku apps and four Cloudflare Pages projects
+  (web/admin × stage/prod), so stage and production are fully isolated. `dev` has no hosted target.
+- **Branch → env mapping:** merge to `main` = deploy stage; merge to `prod` = deploy production;
+  `dev` never deploys.
+
+## Alternatives considered
+- **Actions drives all deploys (wrangler / Heroku CLI / Fastlane with secrets in-repo).** Rejected
+  for backend/web/admin: the native Git integrations are simpler to operate and keep deploy config
+  in the provider dashboards. Kept for mobile only, where no Git integration exists.
+- **Single env-scoped targets** (one Heroku app with pipeline stages; Cloudflare
+  production-vs-preview). Rejected in favour of full stage/production isolation.
+
+## Consequences
+- Deploy configuration for backend/web/admin lives in the Heroku and Cloudflare dashboards, not in
+  the repo — the repo holds only the `Procfile`, `heroku-postbuild` script, and the CI/mobile
+  workflows. `docs/deployment.md` is the canonical record of the dashboard setup.
+- The CI lint gate is blocking and the backend currently has 36 lint errors, so CI is red until that
+  debt is cleared (`docs/known-issues.md`).
+- Heroku's `release`-phase migration depends on a devDependency (`sequelize-cli`), so the Heroku apps
+  must set `NPM_CONFIG_INCLUDE=dev`.
+- The legacy `apps/admin/Procfile` predates this decision (admin now deploys to Cloudflare Pages, not
+  Heroku) and is flagged for removal — see `docs/known-issues.md`.
+
+See `docs/deployment.md` for the operational detail.

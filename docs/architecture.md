@@ -92,5 +92,20 @@ Turborepo (`turbo.json`) defines `build` (with `^build` dependency ordering), `d
 `check`. Backend `db:*` scripts are app-local and intentionally outside the Turbo graph. The mobile
 app is driven through root `mobile:*` scripts, not Turbo.
 
-[UNKNOWN — needs verification] Deployment topology (hosting for backend/admin/web, CI/CD) is not
-captured in code beyond the admin `Procfile`; confirm with the operator before documenting.
+## Deployment & CI/CD
+
+Three environments map to three branches: **dev** (`dev`, local only), **stage** (`main`), and
+**production** (`prod`). Merging to `main` ships stage; merging to `prod` ships production.
+
+- **backend → Heroku**, **web + admin → Cloudflare Pages** — deployed by each host's native Git
+  integration (separate targets per env). GitHub Actions (`.github/workflows/ci.yml`) only validates
+  (lint / typecheck / build) to gate merges; it does not deploy these.
+- **mobile → Google Play / App Store via GitHub Actions + Fastlane** (`.github/workflows/mobile.yml`):
+  `main` → Play internal + TestFlight, `prod` → Play production + App Store.
+
+Repo-side deploy artifacts: root `Procfile` + `heroku-postbuild` (backend on Heroku). Everything
+else is dashboard-configured. Full detail in `docs/deployment.md`; rationale in
+`docs/decisions/0003-cicd-and-deployment.md`.
+
+Note: `apps/admin/Procfile` is legacy (admin now deploys to Cloudflare Pages) — see
+`docs/known-issues.md`.

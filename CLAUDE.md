@@ -56,6 +56,7 @@ Before any work, identify which documents apply to your task and read them first
 | `docs/modules/mobile.md` | Mobile screens, navigators, services, native config | When working inside or depending on the mobile app |
 | `docs/modules/packages.md` | Shared `packages/*` — what each is, how apps consume them | When changing shared types/configs/utils or adding a package |
 | `docs/features/*.md` | Feature-level specs — behavior, edge cases, implementation files | When updating, debugging, or verifying a specific feature |
+| `docs/deployment.md` | CI/CD pipeline, env↔branch mapping, host setup (Heroku/Cloudflare/stores), required secrets | When changing CI, deploy config, or shipping any app |
 | `docs/testing.md` | Test strategy, coverage, tooling | Before writing or reviewing tests |
 | `docs/known-issues.md` | Active bugs, technical debt, flagged risks | Always — check before starting, update when you find new issues |
 | `docs/changelog.md` | What changed, when, and why — one entry per code-touching session | Append at end of every session |

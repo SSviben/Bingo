@@ -2,6 +2,32 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-09 — Feature: CI/CD pipeline & deployment topology
+
+**Workflow:** 1 (new feature). **Author:** Claude. **Apps:** repo-wide (CI), `apps/backend` (Heroku
+artifacts), `apps/mobile` (deploy workflow).
+
+- **Added GitHub Actions:**
+  - `.github/workflows/ci.yml` — validation gate on PR/push to `dev`/`main`/`prod`: `npm ci` → lint →
+    check (backend `tsc` + web `astro check`) → build → admin `tsc -b`. Turbo-cached, concurrency-cancel.
+  - `.github/workflows/mobile.yml` — PR lint/test for `apps/mobile/**`; on push to `main`/`prod`
+    (mobile paths) or manual dispatch, runs Fastlane `beta`/`release` lanes for Android + iOS.
+- **Heroku (backend):** added root `Procfile` (`web:` start backend, `release:` run migrations) and a
+  `heroku-postbuild` script (`turbo run build --filter=@healthbingo/backend...`) so Heroku builds only
+  the backend + its workspace deps from the repo root.
+- **Deployment model:** backend→Heroku, web+admin→Cloudflare Pages deploy via each host's **native Git
+  integration** (dashboard-configured, separate targets per env); Actions validates only. Mobile is
+  deployed by Actions+Fastlane. Branch→env: `dev` local-only, `main`→stage, `prod`→production.
+- **Docs:** new `docs/deployment.md` (canonical CI/CD + host setup + secrets) and ADR
+  `docs/decisions/0003-cicd-and-deployment.md`; filled the deployment `[UNKNOWN]` in `architecture.md`;
+  added the doc to the `CLAUDE.md` Document Map and a Deployment section to `README.md`.
+- **Flagged (not changed):** `apps/admin/Procfile` is now legacy (admin → Cloudflare, not Heroku);
+  backend has 36 pre-existing lint errors that keep the (intentionally blocking) CI lint gate red;
+  Heroku release-phase migrations need `NPM_CONFIG_INCLUDE=dev`. All recorded in `known-issues.md`.
+- **Verified:** `npm run check`, `npm run build`, and admin `tsc -b` pass on the current tree; the
+  `heroku-postbuild` turbo filter resolves to backend + domain + tsconfig. `npm run lint` fails on the
+  pre-existing backend debt above.
+
 ## 2026-07-09 — Refactor: doc↔code sync, comments rule, safe file-size splits
 
 **Workflow:** 3 (refactoring). **Author:** Claude. **Apps:** `apps/backend`, `apps/admin`, `apps/web`,

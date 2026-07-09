@@ -64,6 +64,21 @@ npm run mobile:install
 
 Per-app scripts (e.g. backend `db:migrate`, `db:seed`) run from inside each app directory.
 
+## Deployment
+
+Three environments map to three branches: **dev** (`dev`, local only), **stage** (`main`) and
+**production** (`prod`). Merging to `main` ships stage; merging to `prod` ships production.
+
+| App | Host | Deploy trigger |
+|---|---|---|
+| backend | Heroku (stage + prod apps) | Native GitHub auto-deploy on branch push |
+| web / admin | Cloudflare Pages (per-env projects) | Native Git integration on branch push |
+| mobile | Google Play / App Store | GitHub Actions → Fastlane (`main`→internal/TestFlight, `prod`→production/App Store) |
+
+GitHub Actions (`.github/workflows/ci.yml`) validates every PR/push (lint · typecheck · build);
+`mobile.yml` builds and releases the app. Setup, host config, and required secrets are in
+[docs/deployment.md](docs/deployment.md).
+
 ## Status
 Ported from the previous multi-repo `bingo` project on 2026-06-19; last synced with upstream
 `bingo` on 2026-06-27 (Apple IAP + Sign in with Apple). Workspace apps (backend, admin, web) are

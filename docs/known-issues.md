@@ -118,6 +118,25 @@ Low-priority, verified while documenting — batch into a future cleanup:
   `challengeActivation.service` but **inlined** in `challenge.controller.createChallenge` and
   `leaderboard.controller`. Centralize into one shared constant.
 
+### 12. CI/CD blockers & follow-ups (2026-07-09)
+Introduced with the CI/CD pipeline (`docs/deployment.md`). None block the pipeline files themselves;
+they block a *green* pipeline and a clean deploy.
+- **Backend lint debt blocks the CI gate.** `npm run lint` fails on **36 pre-existing backend errors**
+  (28 auto-fixable via `eslint --fix`: unnecessary semicolons, `prefer-const`, indentation; the rest
+  are underscore-prefixed unused params — likely an eslint `argsIgnorePattern` config gap — and
+  `no-explicit-any` warnings). The CI lint gate is intentionally **blocking** (operator's choice), so
+  CI stays red until this is cleared. Not caused by the CI work.
+- **Legacy `apps/admin/Procfile`.** Contains `web: npm start` from when admin was Heroku-hosted. Admin
+  now deploys to **Cloudflare Pages**, so this file is dead. Left in place to avoid out-of-scope
+  deletion — remove it (and drop admin's `serve`/`start` Heroku assumption) in a cleanup pass.
+- **Heroku release migrations need devDeps.** The root `Procfile` `release:` phase runs
+  `sequelize-cli`, a backend **devDependency**. Heroku prunes devDeps after build, so each Heroku app
+  must set `NPM_CONFIG_INCLUDE=dev` (documented in `docs/deployment.md`). Alternative future fix: move
+  `sequelize-cli` to backend `dependencies`.
+- **Fastlane not yet authored.** `.github/workflows/mobile.yml` calls `fastlane {android,ios}
+  {beta,release}`, but `apps/mobile/fastlane/{Fastfile,Appfile}` and signing do not exist yet. The
+  mobile deploy jobs will fail until they are created (deliberately deferred — "CI workflow only").
+
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
 resolved, and note the resolution in `docs/changelog.md`.
