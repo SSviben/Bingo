@@ -26,7 +26,7 @@ All routes except `/login` are wrapped in `ProtectedRoute`.
 | File | Exports | Code logic |
 |---|---|---|
 | `lib/apiClient.ts` | `apiRequest<T>`, `apiRequestRaw<T>` | **The single REST client.** `execute()` fetches `API_BASE_URL+endpoint` with JSON headers + `getAuthHeader()` (Bearer from `authStore`). On **401**: if a refresh token exists and retry allowed, refresh **once** via a shared `refreshPromise` (concurrent 401s → one refresh: `POST /api/auth/refresh-token` with expired Bearer + `Refresh-Token` header), update the store, retry once; else `redirectToLogin()` (logout + `window.location='/login'`). On other non-OK, throws `errorData.error?.message ?? message`. `apiRequest` unwraps the `{data}` envelope; `apiRequestRaw` returns the whole body (for endpoints with sibling `pagination`). |
-| `config/index.ts` | `API_BASE_URL` | **Hardcoded** `http://localhost:3000` (Heroku URL commented out). No env-var support — flagged in the structure review. |
+| `config/index.ts` | `API_BASE_URL` | Reads `import.meta.env.VITE_API_BASE_URL`, falling back to `http://localhost:3000` when unset. Set the var in `apps/admin/.env` (see `.env.example`); `src/vite-env.d.ts` types it. |
 | `contexts/AppContext.tsx` | `AppProvider`, `useAppContext` | Tiny context holding `sidebarOpen` + `toggleSidebar` for the layout shell. |
 | `lib/utils.ts` | `cn(...inputs)` | shadcn helper: `twMerge(clsx(inputs))` for conditional Tailwind classes. |
 

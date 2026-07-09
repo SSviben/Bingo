@@ -2,6 +2,17 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Admin: make backend URL configurable via env
+
+**Workflow:** 2 (feature update). **Author:** Claude. **Apps:** admin.
+
+`apps/admin/src/config/index.ts` `API_BASE_URL` no longer hardcodes the backend URL. It now reads
+`import.meta.env.VITE_API_BASE_URL`, falling back to `http://localhost:3000` when unset — so no
+consumer (`apiClient`, `authService`) changes. Added `apps/admin/src/vite-env.d.ts` to type the env
+var and pull in Vite client types, and `apps/admin/.env.example` documenting the variable. Updated
+`docs/modules/admin.md` core-plumbing table. Verified with `npm run check --workspace
+@healthbingo/admin` (`tsc -b`) — passes.
+
 ## 2026-07-10 — Refactor: doc↔code sync audit (post Node-24 pass)
 
 **Workflow:** 3 (refactoring — document sync). **Author:** Claude. **Apps:** docs only.
