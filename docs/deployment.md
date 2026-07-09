@@ -120,7 +120,11 @@ not admin/web.
 2. Add-on: Heroku Postgres (provides `DATABASE_URL`; the backend's `src/database/config.js` reads it
   and enables SSL in `production`).
 3. Config vars: `NODE_ENV=production`, `NPM_CONFIG_INCLUDE=dev`, plus the backend's app secrets
-  (Stripe, Firebase, JWT, Apple, etc. — see `apps/backend` config).
+  (Stripe, Firebase, JWT, Apple, etc. — see `apps/backend/.env.example`).
+  - **`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`** must all be set —
+    the admin credential (`env.firebaseServiceAccount`) is built from these three env vars in
+    `config/env.ts`; no key file is shipped or read. Copy the values from the service-account JSON;
+    in `FIREBASE_PRIVATE_KEY` keep the literal `\n` escapes (they are converted back to newlines at runtime).
   - `**NPM_CONFIG_INCLUDE=dev` is required:** the `release` phase runs `sequelize-cli`, which is a
   backend **devDependency**. Without this var Heroku prunes devDeps after build and the release
   migration fails. See `docs/known-issues.md`.

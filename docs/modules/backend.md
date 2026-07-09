@@ -13,7 +13,7 @@ Layering: `routes/ → controllers/ → services/ → database/models/`.
 - Scheduled jobs (node-cron): week advancement, weigh-in reminders, points calculation.
 
 ## Bootstrap (`src/index.ts`)
-Loads `dotenv`; builds the Express app: Helmet, CORS, compression, `express.json({limit:'10mb'})`
+Imports the central `env` (`config/env.ts`, which calls `dotenv.config()`); builds the Express app: Helmet, CORS, compression, `express.json({limit:'10mb'})`
 (with a raw-body carve-out so the Stripe webhook can verify signatures), Morgan logging, the global
 `rateLimiter`, mounts all routes under `/api`, then `notFoundHandler` + `errorHandler`. On listen it
 calls `setupDatabase()` (`database/index.ts`) and `startJobScheduler()` (`jobs/index.ts`).
@@ -21,16 +21,16 @@ calls `setupDatabase()` (`database/index.ts`) and `startJobScheduler()` (`jobs/i
 ## Structure (`src/`)
 | Dir | Role |
 |---|---|
-| `config/` | Firebase admin service-account JSON (`*-firebase-adminsdk-*.json`). Env is loaded via `dotenv`, not here. |
+| `config/` | Central env/config module. `env.ts` calls `dotenv.config()` then exports a typed `env` snapshot of every backend environment variable (with defaults applied), including `env.firebaseServiceAccount` — the Firebase admin `ServiceAccount` assembled from `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` (private-key `\n` escapes are un-escaped at runtime). `index.ts` re-exports `env`. All backend modules import config from here instead of reading `process.env` directly — the only exception is `database/config.js`, which `sequelize-cli` loads outside the TS build (its own `require('dotenv')`). |
 | `routes/` | HTTP route definitions (`*.route.ts` + the `challenge.route/` sub-directory). |
 | `controllers/` | Request handlers (HTTP ↔ services). |
 | `services/` | Business logic + external integrations + `database.service/` data-access layer. |
-| `database/` | Sequelize `models/`, `migrations/` (30), `seeders/` (3), `config.js`, setup `index.ts`. |
+| `database/` | Sequelize `models/`, `migrations/` (30), `seeders/` (3), `config.js`, setup `index.ts`. `index.ts` builds the Sequelize instance directly from the central `env` (`DATABASE_URL`; Postgres SSL enabled for every env except `development`). `config.js` is a **separate** plain-JS config consumed only by `sequelize-cli` (`.sequelizerc` → `config.js`), which runs in Node without TypeScript; it necessarily duplicates the same dialect/SSL settings. |
 | `schemas/` | Joi validation schemas, applied via `requestValidator`. |
 | `middleware/` | Auth, permissions, validation, upload, rate limiting, error/notFound handlers. |
 | `jobs/` | node-cron jobs + scheduler. |
 | `interfaces/` | Barrel re-exporting `@healthbingo/domain` + the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
-| `constants/` | Re-export shims over `@healthbingo/domain`: `awards.ts` passes award maps through; `plan.ts` re-exports `PaymentPlans` + rebuilds Apple IAP product IDs by layering `APPLE_IAP_*_ID` env overrides on package defaults; `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES`. |
+| `constants/` | Backend-only constants + re-export shims over `@healthbingo/domain`: `awards.ts` passes award maps through; `plan.ts` re-exports `PaymentPlans` + rebuilds Apple IAP product IDs by layering `APPLE_IAP_*_ID` env overrides on package defaults; `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES`; `challenges.ts` holds `FINISHING_GRACE_HOURS` (hours a challenge sits in `FINISHING` before `moveFinishingChallenges` promotes it to `FINISH`). |
 | `utils/` | Pure helpers (see below). |
 | `types/` | Ambient/3rd-party decls (`adminChat.types.ts`, `toolbox-sdk-core.d.ts`). |
 
@@ -106,7 +106,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `pointCalculator.ts` | `calculatePoints`, `calculatePointsForBingoTask(bingoTask)` | `calculatePoints` runs only for ACTIVE challenges whose `starting_day_of_week` is today, on the current bingo task. Per task it computes **bingo-completion** points (first completer +3 = COMPLETE+WINNER, others +1 = COMPLETE), **weight-loss** points (Pro only; top %-loser +3 = HIGHEST+ANY, others +1 = ANY), and a **streak** bonus (+1 if the participant earned any award the previous week), then writes `participant.points` and `progress.awards`. **Note:** point values are hardcoded (3/1) rather than summed from the domain `AwardPoints` map; a stray `console.log` remains. |
 | `advanceToNextWeek.ts` | default `advanceToNextWeek` | Advances active challenges to the next week (new bingo task). |
 | `expireElapsedChallenges.ts` | default `expireElapsedChallenges` | Expires challenges past their end date. |
-| `moveFinishingChallenges.ts` | default `moveFinishingChallenges` | Moves challenges into the `finishing` state. |
+| `moveFinishingChallenges.ts` | default `moveFinishingChallenges` | Promotes challenges from `FINISHING` to `FINISH` once they've sat in `FINISHING` longer than `FINISHING_GRACE_HOURS` (constant in `constants/challenges.ts`; previously a `process.env` read). |
 | `notification.ts` | `sendNotificationForWeighIn`, `sendAutoRolloverReminder`, `sendChallengeCompletionMessage` | Weigh-in + auto-rollover reminders (scheduled); the completion message is invoked outside the scheduler. |
 
 Three jobs are also exposed as manual triggers — `POST /api/test/advance-to-next-week`,

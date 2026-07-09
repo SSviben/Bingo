@@ -51,10 +51,18 @@ earlier per-endpoint / per-column thinness is closed.
   `.gitignore`), so it will not be committed — but do not change that, and treat it as sensitive.
 - Mobile `google-services.json`, `GoogleService-Info.plist`, and signing keystores were carried over
   (they were committed in the source). Treat as sensitive; consider moving to secret management.
-- `apps/backend/src/config/health-bingo-a4f88-firebase-adminsdk-*.json` is a Firebase **admin
-  service-account private key** sitting in the source tree and is **not** gitignored — it would be
-  committed on `git add`. Move it out of the tree (load via env / secret management) or add it to
-  `.gitignore` before any commit.
+- **Firebase admin service-account key — code path RESOLVED 2026-07-10 (env-var only).**
+  `apps/backend/src/config/*-firebase-adminsdk-*.json` is a Firebase **admin service-account private
+  key**. The backend **no longer reads any key file**: `config/env.ts` now assembles the credential
+  (`env.firebaseServiceAccount`) purely from env vars — `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`,
+  and `FIREBASE_PRIVATE_KEY`. The old file/inline resolution
+  (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, local `*-firebase-adminsdk-*.json`) is
+  **gone**. The pattern `apps/backend/src/config/*firebase-adminsdk*.json` remains gitignored.
+  **Still outstanding (ops, not code):** (a) the local `*-firebase-adminsdk-*.json` in the working
+  tree is now **unused dead material** and should be deleted; (b) the key was already committed in
+  history (commit `d7a544e`, the initial port) — it is **compromised and must be rotated in the
+  Firebase console**, and ideally purged from git history. Set the three `FIREBASE_*` credential vars
+  as config vars on every backend deploy (see `docs/deployment.md`).
 
 ## Structural / tech-debt (from the 2026-07-01 structure review)
 

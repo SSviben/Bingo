@@ -1,3 +1,4 @@
+import { env } from '../config';
 import {
   CategoryPlan,
   APPLE_PRODUCT_IDS as DEFAULT_APPLE_PRODUCT_IDS,
@@ -11,10 +12,10 @@ export { PaymentPlans } from '../interfaces';
 // App Store Connect products without code changes. Android continues to use Stripe.
 export const APPLE_PRODUCT_IDS: Partial<Record<CategoryPlan, string>> = {
   [CategoryPlan.PREMIUM]:
-    process.env['APPLE_IAP_PREMIUM_ID'] || DEFAULT_APPLE_PRODUCT_IDS[CategoryPlan.PREMIUM]!,
+    env.appleIapPremiumId || DEFAULT_APPLE_PRODUCT_IDS[CategoryPlan.PREMIUM]!,
   [CategoryPlan.PRO]:
-    process.env['APPLE_IAP_PRO_ID'] || DEFAULT_APPLE_PRODUCT_IDS[CategoryPlan.PRO]!,
+    env.appleIapProId || DEFAULT_APPLE_PRODUCT_IDS[CategoryPlan.PRO]!,
 };
 
 export const APPLE_UPGRADE_PRODUCT_ID =
-  process.env['APPLE_IAP_UPGRADE_ID'] || DEFAULT_APPLE_UPGRADE_PRODUCT_ID;
+  env.appleIapUpgradeId || DEFAULT_APPLE_UPGRADE_PRODUCT_ID;

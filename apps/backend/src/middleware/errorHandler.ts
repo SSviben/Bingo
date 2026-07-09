@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { env } from '../config';
 import { AppError } from '../utils/error';
 import { ValidationError } from './requestValidator';
 
@@ -35,7 +36,7 @@ export function errorHandler(
   const statusCode = (error as AppError).statusCode || 500;
   const message = error.message || 'Internal Server Error';
 
-  if (process.env['NODE_ENV'] === 'development') {
+  if (env.nodeEnv === 'development') {
     res.status(statusCode).json({
       error: {
         message,

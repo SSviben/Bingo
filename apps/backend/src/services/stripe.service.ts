@@ -1,4 +1,5 @@
 import stripe, { Stripe } from 'stripe';
+import { env } from '../config';
 import {
   CreatePaymentIntentRequest,
   CreatePaymentIntentResponse,
@@ -8,7 +9,7 @@ class StripeService {
   private stripe: Stripe;
 
   constructor() {
-    this.stripe = new stripe(process.env['STRIPE_SECRET_KEY'] || '');
+    this.stripe = new stripe(env.stripeSecretKey);
   }
 
   async createPaymentIntent(

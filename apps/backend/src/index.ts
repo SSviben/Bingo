@@ -1,9 +1,9 @@
 import compression from 'compression';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express, { RequestHandler } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { env } from './config';
 import { setupDatabase } from './database';
 import { startJobScheduler } from './jobs';
 import { errorHandler } from './middleware/errorHandler';
@@ -11,10 +11,8 @@ import { notFoundHandler } from './middleware/notFoundHandler';
 import { rateLimiter } from './middleware/rateLimiter';
 import routes from './routes';
 
-dotenv.config();
-
 const app = express();
-const port = process.env['PORT'] || 3000;
+const port = env.port;
 
 // Security middleware
 app.use(helmet());
@@ -43,9 +41,9 @@ async function startServer() {
   try {
     await setupDatabase();
 
-    app.listen(Number(port), '0.0.0.0', () => {
+    app.listen(port, '0.0.0.0', () => {
       console.log(
-        `Server running on port ${port} in ${process.env['NODE_ENV']} mode`
+        `Server running on port ${port} in ${env.nodeEnv} mode`
       );
       startJobScheduler();
     });
@@ -56,22 +54,5 @@ async function startServer() {
 }
 
 startServer();
-
-import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-
-// Your Firebase project configuration
-const firebaseConfig = {
-  apiKey: 'AIzaSyAkYgHZhm4X7fCu5X-CanULffK8evPvGW0',
-  authDomain: 'my-project-1513518480392.firebaseapp.com',
-  databaseURL: 'https://my-project-1513518480392.firebaseio.com',
-  projectId: 'my-project-1513518480392',
-  storageBucket: 'my-project-1513518480392.firebasestorage.app',
-  messagingSenderId: '436979126012',
-  appId: '1:436979126012:web:642b2ecd70d18580d61179',
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-export const firebaseDb = getFirestore(firebaseApp);
 
 export default app;

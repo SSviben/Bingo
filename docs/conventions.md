@@ -34,9 +34,14 @@ editing — they differ deliberately by stack.
 - **Validation:** Joi schemas in `src/schemas`, applied via `express-joi-validation`.
 - **DB columns are snake_case; model attributes/associations use the documented foreign keys**
   (e.g. `organizer_id`, `user_id`, `challenge_id`) — see `docs/data-model.md`.
-- **Env:** read through `dotenv` in `src/index.ts` (and `src/database/index.ts`). A template lives
-  at `apps/backend/.env.example`. `src/config/` holds the Firebase admin service-account JSON, not
-  env-loading code.
+- **Env:** all backend env vars are read once through `src/config/env.ts`, which calls
+  `dotenv.config()` and exports a typed `env` object (defaults applied); import `env` from
+  `src/config` rather than touching `process.env`. That includes `env.firebaseServiceAccount`, the
+  Firebase admin credential assembled from `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` /
+  `FIREBASE_PRIVATE_KEY`. `src/database/index.ts` also builds its Sequelize instance from `env`; the
+  only holdout is `src/database/config.js` — read by `sequelize-cli` outside the TS build — which
+  keeps its own `require('dotenv')` and duplicates the dialect/SSL settings by necessity. Template at
+  `apps/backend/.env.example`.
 - **Lint:** ESLint 8 + `@typescript-eslint`. Scripts: `dev` (ts-node-dev), `build`, `check`
   (`tsc --noEmit`), `lint`, `db:migrate|seed|reset` (sequelize-cli).
 

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { env } from '../config';
 
 const PROD_VERIFY_URL = 'https://buy.itunes.apple.com/verifyReceipt';
 const SANDBOX_VERIFY_URL = 'https://sandbox.itunes.apple.com/verifyReceipt';
@@ -28,7 +29,7 @@ export const verifyAppleReceipt = async (
   const body = {
     'receipt-data': receiptData,
     // Required only for auto-renewable subscriptions; harmless to include.
-    password: process.env['APPLE_IAP_SHARED_SECRET'] || undefined,
+    password: env.appleIapSharedSecret || undefined,
     'exclude-old-transactions': false,
   };
 

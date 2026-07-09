@@ -1,13 +1,14 @@
 import jwt from 'jsonwebtoken';
+import { env } from '../config';
 import { AppError } from './error';
 
 export const generateToken = (id: string): string => {
-  const secret = process.env['JWT_SECRET'];
+  const secret = env.jwtSecret;
   if (!secret) {
     throw new AppError(new Error('JWT secret not configured'), 500);
   }
 
-  const expiresIn = process.env['JWT_EXPIRES_IN'] || '24h';
+  const expiresIn = env.jwtExpiresIn;
 
   return jwt.sign(
     {
@@ -19,12 +20,12 @@ export const generateToken = (id: string): string => {
 };
 
 export const generateRefreshToken = (id: string): string => {
-  const secret = process.env['REFRESH_TOKEN_SECRET'];
+  const secret = env.refreshTokenSecret;
   if (!secret) {
     throw new AppError(new Error('Refresh token secret not configured'), 500);
   }
 
-  const expiresIn = process.env['REFRESH_TOKEN_EXPIRES_IN'] || '7d';
+  const expiresIn = env.refreshTokenExpiresIn;
 
   return jwt.sign(
     {

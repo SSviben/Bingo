@@ -1,0 +1,1 @@
+export const FINISHING_GRACE_HOURS = 24;

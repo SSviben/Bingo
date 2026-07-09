@@ -57,6 +57,9 @@ Thumbs.db
 # Backend — MCP toolbox local binary
 apps/backend/mcp-toolbox/
 
+# Backend — Firebase admin service-account private key (load via FIREBASE_SERVICE_ACCOUNT env)
+apps/backend/src/config/*firebase-adminsdk*.json
+
 # ---- React Native (apps/mobile) ----
 # Android
 apps/mobile/android/build/

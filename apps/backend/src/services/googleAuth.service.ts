@@ -1,6 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
+import { env } from '../config';
 
-const clientId = process.env['GOOGLE_CLIENT_ID'] as string;
+const clientId = env.googleClientId;
 
 const googleClient = new OAuth2Client(clientId);
 

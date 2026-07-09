@@ -71,8 +71,10 @@ nests a `sender.sender` duplicate — a known quirk, safe but redundant).
   `screens/play-challenge/Chat.tsx`, `utils/firebase.ts` (RTDB accessors).
 
 ## Config
-Firebase RTDB + Admin SDK (backend `config/*-firebase-adminsdk-*.json`, mobile
-`google-services.json` / `GoogleService-Info.plist`); S3 credentials for chat images; FCM for push.
+Firebase RTDB + Admin SDK (backend credential `env.firebaseServiceAccount`, built in `config/env.ts`
+from the `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` env vars — see
+`.env.example`; mobile `google-services.json` / `GoogleService-Info.plist`); S3 credentials for chat
+images; FCM for push.
 See `apps/backend/.env.example`.
 
 **Verified (2026-07-01):** the mobile `firebase-chat.service.writeMessageNotification` is **defined but

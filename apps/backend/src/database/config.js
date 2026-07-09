@@ -5,7 +5,7 @@ const config = {
     use_env_variable: 'DATABASE_URL',
     dialect: 'postgres',
   },
-  test: {
+  stage: {
     use_env_variable: 'DATABASE_URL',
     dialect: 'postgres',
     dialectOptions: {

@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { env } from '../config';
 import { AdminChatResponse } from '../types/adminChat.types';
 import { AppError } from '../utils/error';
 import {
@@ -28,8 +29,7 @@ interface ToolboxCallableTool {
   (callArguments?: Record<string, unknown>): Promise<string>;
 }
 
-function getEnvOrThrow(name: string): string {
-  const value = process.env[name];
+function requireEnv(value: string | undefined, name: string): string {
   if (!value) {
     throw new AppError(new Error(`${name} is not configured`), 500);
   }
@@ -89,10 +89,10 @@ async function finalizeStructuredResponse(
 export async function executeAdminChat(
   input: ExecuteAdminChatInput
 ): Promise<AdminChatResponse> {
-  const openAiApiKey = getEnvOrThrow('OPENAI_API_KEY');
-  const toolboxUrl = getEnvOrThrow('TOOLBOX_URL');
-  const toolboxToolset = getEnvOrThrow('TOOLBOX_TOOLSET_NAME');
-  const model = process.env['OPENAI_MODEL'] || DEFAULT_MODEL;
+  const openAiApiKey = requireEnv(env.openaiApiKey, 'OPENAI_API_KEY');
+  const toolboxUrl = requireEnv(env.toolboxUrl, 'TOOLBOX_URL');
+  const toolboxToolset = requireEnv(env.toolboxToolsetName, 'TOOLBOX_TOOLSET_NAME');
+  const model = env.openaiModel || DEFAULT_MODEL;
 
   const openai = new OpenAI({ apiKey: openAiApiKey });
 

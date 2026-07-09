@@ -1,5 +1,6 @@
 import { NextFunction, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import { env } from '../config';
 import { AuthRequest, JwtPayload } from '../interfaces';
 import { getUserById } from '../services/database.service';
 import { AppError } from '../utils/error';
@@ -18,7 +19,7 @@ export async function authMiddleware(
       );
     }
 
-    const secret = process.env['JWT_SECRET'];
+    const secret = env.jwtSecret;
     if (!secret) {
       return next(new AppError(new Error('JWT secret not configured'), 500));
     }
@@ -63,7 +64,7 @@ export async function validateRefreshToken(
       );
     }
 
-    const secret = process.env['JWT_SECRET'];
+    const secret = env.jwtSecret;
     if (!secret) {
       return next(new AppError(new Error('JWT secret not configured'), 500));
     }
@@ -79,7 +80,7 @@ export async function validateRefreshToken(
       );
     }
 
-    const refreshSecret = process.env['REFRESH_TOKEN_SECRET'];
+    const refreshSecret = env.refreshTokenSecret;
     if (!refreshSecret) {
       return next(
         new AppError(new Error('Refresh token secret not configured'), 500)

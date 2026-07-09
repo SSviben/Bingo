@@ -2,6 +2,95 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Backend: doc↔code sync; restore accidentally-deleted `database/config.js`
+
+**Workflow:** 3 (refactor — document sync). **Apps:** backend + docs.
+
+Audited the uncommitted backend working tree against the docs and found three drifts:
+
+- **Regression fixed — `src/database/config.js` was deleted but is still required.** `.sequelizerc`
+  (unchanged) points `sequelize-cli` at `src/database/config.js`, and the `db:migrate` / `db:seed` /
+  `db:reset` scripts all run through it. The file's deletion (staged in the working tree) would have
+  crashed every migration/seed command. The same-day changelog entry below explicitly documents
+  config.js as **staying** (CLI-only), so the deletion was an accidental/incomplete cleanup. Restored
+  it verbatim from its committed version (`d7a544e`); verified `node -e "require('./src/database/config.js')"`
+  loads and `tsc --noEmit` passes.
+- **`constants/challenges.ts` was undocumented.** New file exporting `FINISHING_GRACE_HOURS = 24`.
+  Added it to the `constants/` row of `modules/backend.md`.
+- **`moveFinishingChallenges.ts` description was wrong.** The job now reads `FINISHING_GRACE_HOURS`
+  from `constants/challenges.ts` (previously `process.env['FINISHING_GRACE_HOURS']`), and it promotes
+  challenges from `FINISHING` → `FINISH` after the grace window — not "moves into the finishing state."
+  Corrected the jobs table in `modules/backend.md` and corrected the prior changelog entry, which had
+  listed this job among those migrated to `import { env }` (it moved off `process.env` to a constant,
+  and `FINISHING_GRACE_HOURS` is no longer an environment variable).
+
+No behaviour change beyond restoring the migration CLI to working order.
+
+## 2026-07-10 — Backend: centralize env in a `config/` module; Firebase credential from discrete env vars
+
+**Workflow:** 3 (refactor). **Apps:** backend + docs.
+
+Introduced a single source of truth for backend configuration under `apps/backend/src/config/`:
+- `env.ts` calls `dotenv.config()` then exports a typed `env` snapshot of **every** backend
+  environment variable (defaults applied). Calling `dotenv.config()` before building the snapshot
+  also fixes a latent ordering bug: modules that read env at load time (e.g. `middleware/rateLimiter.ts`)
+  previously ran before `index.ts`'s `dotenv.config()` and silently fell back to defaults in local dev.
+- The Firebase admin credential is now assembled **inside `env.ts`** as `env.firebaseServiceAccount`
+  — a `ServiceAccount` built **purely from env vars** `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`,
+  `FIREBASE_PRIVATE_KEY` (un-escaping `\n`). The prior `firebaseCredentials.ts` and its file/inline
+  resolution (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, local key file) were
+  **deleted**.
+- `index.ts` re-exports `env`.
+- `services/firebase.service.ts` `initializeApp()` now reads `env.firebaseServiceAccount` directly.
+
+Migrated all backend consumers off raw `process.env` to `import { env } from '../config'`:
+`index.ts`, `utils/jwt.ts`, `middleware/{auth,rateLimiter,errorHandler}.ts`,
+`services/{firebase,stripe,s3,email,googleAuth,appleAuth,appleIap,adminChat}.service.ts`,
+`constants/plan.ts`, and `database/index.ts`. Behaviour is unchanged (same defaults, same guards).
+(`jobs/moveFinishingChallenges.ts` also dropped `process.env`, but moved its grace window to the new
+`constants/challenges.ts` `FINISHING_GRACE_HOURS` constant rather than to `env` — `FINISHING_GRACE_HOURS`
+is no longer an environment variable.)
+
+Also removed dead code from `index.ts`: a leftover **client-SDK** block (`firebase/app` +
+`firebase/firestore`) that hardcoded an unrelated project config and exported an unused `firebaseDb`.
+Dropped the now-orphaned `firebase` (client) dependency from `apps/backend/package.json`; the backend
+uses only `firebase-admin`.
+
+Follow-up cleanups: removed the redundant `dotenv.config()` from `index.ts` (it now imports `env`,
+which loads dotenv). Refactored `database/index.ts` to stop importing `config.js` and instead build
+the Sequelize instance directly from the central `env` (`env.databaseUrl`, `env.nodeEnv`), dropping
+its own `dotenv`/`process.env` and the `@ts-expect-error`; also removed a vestigial dev-only
+"Database synchronized." log that no longer reflected any sync. `config.js` **stays** as a
+CLI-only config for `sequelize-cli` (which loads it in Node without TypeScript) and now duplicates
+the dialect/SSL settings — an accepted tradeoff for keeping the TS runtime free of the JS import.
+`env.ts` is now the sole runtime dotenv loader (plus `config.js` for the CLI).
+
+Updated `.env.example` (Firebase section → the three `FIREBASE_*` vars) and docs
+(`modules/backend.md`, `conventions.md`, `known-issues.md`, `deployment.md`, `features/chat.md`).
+Verified: backend `tsc --noEmit` passes. **Outstanding (ops):** the now-unused in-tree
+`*-firebase-adminsdk-*.json` should be deleted, and the historically-committed key rotated.
+
+## 2026-07-10 — Backend: load Firebase admin key from env, stop tracking the key file (security)
+
+**Workflow:** 2 (bug fix — security). **Apps:** backend + docs. **Resolves:** `known-issues.md` #6
+(Firebase admin service-account key).
+
+The backend no longer `require()`s the in-tree service-account JSON. New
+`apps/backend/src/config/firebaseCredentials.ts` `loadFirebaseServiceAccount()` resolves the
+credential in precedence order: `FIREBASE_SERVICE_ACCOUNT` (raw JSON or base64) →
+`FIREBASE_SERVICE_ACCOUNT_PATH` → a local `*-firebase-adminsdk-*.json` (dev only), throwing a clear
+error when none is set. `services/firebase.service.ts` `initializeApp()` now calls the loader
+(dropping the `require` + `eslint-disable` + redundant null-check); the passed object shape is
+unchanged, so `admin.credential.cert()`/`databaseURL` behaviour is identical.
+
+Removed the key from tracking (`git rm --cached
+apps/backend/src/config/health-bingo-a4f88-firebase-adminsdk-fbsvc-2ea199d779.json`) and added
+`apps/backend/src/config/*firebase-adminsdk*.json` to `.gitignore` (working-tree file kept for dev).
+Documented `FIREBASE_SERVICE_ACCOUNT` / `FIREBASE_SERVICE_ACCOUNT_PATH` in `apps/backend/.env.example`
+and the deploy config-var list in `docs/deployment.md`; updated `modules/backend.md` + `features/chat.md`.
+Verified: backend `tsc --noEmit` and `eslint` on the changed files pass. **Outstanding (ops):** the key
+is already in git history (`d7a544e`) — must be rotated in Firebase and set as a deploy config var.
+
 ## 2026-07-10 — Admin: make backend URL configurable via env
 
 **Workflow:** 2 (feature update). **Author:** Claude. **Apps:** admin.

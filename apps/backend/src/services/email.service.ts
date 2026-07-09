@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import nodemailer from 'nodemailer';
 import * as path from 'path';
+import { env } from '../config';
 import {
   EmailOptions,
   InvitationEmailData,
@@ -16,11 +17,11 @@ class EmailService {
   }
 
   private createTransporter() {
-    const host = process.env['EMAIL_HOST'];
-    const port = parseInt(process.env['EMAIL_PORT'] || '587');
-    const secure = process.env['EMAIL_SECURE'] === 'true';
-    const user = process.env['EMAIL_USER'];
-    const pass = process.env['EMAIL_PASSWORD'];
+    const host = env.emailHost;
+    const port = env.emailPort;
+    const secure = env.emailSecure;
+    const user = env.emailUser;
+    const pass = env.emailPassword;
 
     if (!host || !user || !pass) {
       throw new AppError(
@@ -43,7 +44,7 @@ class EmailService {
   async sendEmail(options: EmailOptions): Promise<void> {
     try {
       const mailOptions = {
-        from: process.env['EMAIL_FROM'],
+        from: env.emailFrom,
         ...options,
       };
 

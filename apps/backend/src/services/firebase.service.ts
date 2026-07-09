@@ -1,5 +1,5 @@
-import type { ServiceAccount } from 'firebase-admin';
 import * as admin from 'firebase-admin';
+import { env } from '../config';
 import {
   FirestoreQueryCondition,
   MulticastMessage,
@@ -25,26 +25,11 @@ class FirebaseService {
 
   private initializeApp(): void {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const serviceAccount: ServiceAccount = require('../config/health-bingo-a4f88-firebase-adminsdk-fbsvc-2ea199d779');
-
-      if (!serviceAccount) {
-        throw new AppError(
-          new Error('Firebase service account configuration not found'),
-          500
-        );
-      }
-
-      const databaseURL =
-        process.env['FIREBASE_DATABASE_URL'] ||
-        `https://${serviceAccount.projectId}.firebaseio.com`;
+      const serviceAccount = env.firebaseServiceAccount;
 
       this.app = admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
-        databaseURL,
-        ...(serviceAccount.projectId && {
-          projectId: serviceAccount.projectId,
-        }),
+        databaseURL: env.firebaseDatabaseUrl ?? '',
       });
     } catch (error) {
       throw new AppError(
