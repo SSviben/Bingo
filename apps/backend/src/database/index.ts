@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { Sequelize } from 'sequelize';
-// @ts-ignore
+// @ts-expect-error config.js has no type declarations
 import config from './config.js';
 
 dotenv.config();

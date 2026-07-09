@@ -1,5 +1,5 @@
 import { usePromoCodes } from '@/hooks/usePromoCodes';
-import { CreatePromoCodeRequest } from '@/types';
+import { CreatePromoCodeRequest, PromoCode } from '@/types';
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -57,7 +57,7 @@ const PromoCodeManagement: React.FC = () => {
     }
   };
 
-  const handleEdit = (promoCode: any) => {
+  const handleEdit = (promoCode: PromoCode) => {
     setEditingPromoCode(promoCode.id);
     // Calculate days until expiration
     const expirationDate = new Date(promoCode.expiration_date);

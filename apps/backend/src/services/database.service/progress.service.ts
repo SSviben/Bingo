@@ -19,25 +19,21 @@ export const getProgress = async (user_id: string, bingo_task_id: string) => {
 };
 
 export const getMyProgress = async (challenge_id: string, user_id: string) => {
-  try {
-    const progresses = await Progress.findAll<Progress>({
-      where: { user_id },
-      include: [
-        {
-          model: User,
-          as: 'user',
-        },
-        {
-          association: 'bingo_task',
-          where: { challenge_id },
-          required: true,
-        },
-      ],
-    });
-    return progresses;
-  } catch (error) {
-    throw error;
-  }
+  const progresses = await Progress.findAll<Progress>({
+    where: { user_id },
+    include: [
+      {
+        model: User,
+        as: 'user',
+      },
+      {
+        association: 'bingo_task',
+        where: { challenge_id },
+        required: true,
+      },
+    ],
+  });
+  return progresses;
 };
 
 export const getProgressesByBingoTask = async (bingo_task_id: string) => {

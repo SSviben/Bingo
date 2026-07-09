@@ -2,6 +2,34 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-09 — Fix: clear lint errors blocking the CI gate (backend + admin)
+
+**Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** `packages/eslint-config`, `apps/backend`, `apps/admin`.
+
+- **Symptom:** `npm run lint` failed — 36 errors in `@healthbingo/backend`, 4 in `@healthbingo/admin`.
+- **Root cause (backend indent churn):** `./node` preset enabled **both** core `indent` and
+  `@typescript-eslint/indent`. They disagree irreconcilably on TS generics (`ChallengeCategory` type
+  params, `payment.service` multi-line generic returns) and `switch` cases, so `--fix` could never
+  converge. **Fix:** removed the deprecated `@typescript-eslint/indent`; set core
+  `indent: ['error', 2, { SwitchCase: 1 }]` (matches the one existing switch in `payment.controller`).
+- **Root cause (unused-var errors):** the preset lacked `^_` ignore patterns, so the codebase's
+  underscore convention (`_next`, `_title`, `password: _`) was flagged. **Fix:** added
+  `argsIgnorePattern`/`varsIgnorePattern`/`caughtErrorsIgnorePattern` = `^_` to
+  `@typescript-eslint/no-unused-vars`. These two config changes cleared 33 of the 36 backend errors
+  with zero source edits (`./node` is backend-only — admin uses `./react`).
+- **Backend source fixes (3):** `user.controller.ts` `deleteUserById` had an **empty catch** silently
+  swallowing errors → now forwards `next(new AppError(error as Error, 500))` like its siblings (real
+  bug fix); `database/index.ts` `@ts-ignore` → `@ts-expect-error`; `progress.service.ts` `getMyProgress`
+  dropped a useless `try/catch` that only rethrew.
+- **Admin `no-explicit-any` errors (4):** `SortableTable` generic constraint `Record<string, any>` →
+  `object` and `render` value `any` → `T[keyof T]` (accurate to the call site, no consumer changes);
+  `PromoCodeManagement.handleEdit` typed `PromoCode`; `bingoCardStore` persist `merge` param `any` →
+  inferred `unknown` with a `Partial<BingoCardState>` cast. Verified `apps/admin` `tsc --noEmit` clean.
+- **Result:** `npm run lint` passes (2/2 tasks). Remaining output is **warnings only** (backend
+  `no-explicit-any`, admin `react-hooks/exhaustive-deps`) — non-blocking, pre-existing.
+- **Docs:** `known-issues.md` "Backend lint debt" entry removed (resolved); `packages.md` `./node`
+  rule notes added.
+
 ## 2026-07-09 — Fix: Node/npm engine mismatch broke the Cloudflare build
 
 **Workflow:** 2 (bug fix). **Author:** Claude. **Apps:** repo-wide config.

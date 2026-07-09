@@ -344,6 +344,7 @@ export const deleteUserById = async (
       message: 'User deleted successfully',
     });
   } catch (error) {
+    next(new AppError(error as Error, 500));
   }
 };
 

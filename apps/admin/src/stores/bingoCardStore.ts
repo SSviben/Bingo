@@ -105,12 +105,13 @@ export const useBingoCardStore = create<BingoCardState>()(
       partialize: state => ({
         bingoCards: Array.isArray(state.bingoCards) ? state.bingoCards : [],
       }),
-      merge: (persistedState: any, currentState) => {
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<BingoCardState>;
         return {
           ...currentState,
-          ...persistedState,
-          bingoCards: Array.isArray(persistedState?.bingoCards)
-            ? persistedState.bingoCards
+          ...persisted,
+          bingoCards: Array.isArray(persisted.bingoCards)
+            ? persisted.bingoCards
             : [],
         };
       },

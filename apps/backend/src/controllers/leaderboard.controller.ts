@@ -61,7 +61,7 @@ export const getLeaderboard = async (
   try {
     const challenge_id = req.params['challenge_id'] || '';
     const measure_type = req.params['measure_type'] || '';
-    let week_number = Number(req.params['week_number']) || null;
+    const week_number = Number(req.params['week_number']) || null;
 
     if (!week_number || week_number < 1 || !challenge_id || !measure_type) {
       return next(new AppError(new Error('Invalid parameters'), 400));
@@ -103,7 +103,7 @@ export const getLeaderboard = async (
     } else if (measure_type === 'weight') {
       const measures = await getMeasuresByChallenge(challenge_id);
 
-      let tempChallengeLeaderboard: any = [];
+      const tempChallengeLeaderboard: any = [];
       for (const user_id of Object.keys(measures)) {
         const weightMeasures = measures[user_id]?.filter(m => m.type === 'weight') ?? [];
         if (weightMeasures.length > 1) {

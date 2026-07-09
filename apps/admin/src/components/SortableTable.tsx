@@ -14,7 +14,7 @@ export interface SortableColumn<T> {
   key: keyof T | string;
   label: string;
   sortable?: boolean;
-  render?: (value: any, row: T) => React.ReactNode;
+  render?: (value: T[keyof T], row: T) => React.ReactNode;
 }
 
 interface SortableTableProps<T> {
@@ -29,7 +29,7 @@ interface SortableTableProps<T> {
   onSort?: (columnKey: keyof T | string, direction: SortDirection) => void;
 }
 
-function SortableTable<T extends Record<string, any>>({
+function SortableTable<T extends object>({
   data,
   columns,
   keyExtractor,

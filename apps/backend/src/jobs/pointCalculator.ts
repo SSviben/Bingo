@@ -98,7 +98,7 @@ const calculateWeightLossPoints = async (
         pointsEarned: 1,
         awards: [AwardTypes.WEIGHTLOSS_ANY]
       }
-    };
+    }
   });
 };
 
@@ -147,7 +147,7 @@ export const calculatePointsForBingoTask = async (bingoTask: BingoTaskAttributes
       const weightLossPoint = weightLossPoints.find(p => p.participantId === participant.user_id);
 
       let pointsEarned = 0;
-      let awards: string[] = [];
+      const awards: string[] = [];
 
       if (bingoCompletionPoint) {
         pointsEarned += bingoCompletionPoint.pointsEarned;

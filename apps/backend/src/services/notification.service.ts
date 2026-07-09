@@ -47,8 +47,8 @@ export const sendMessageNotification = async (
     const senderName = isSystemMessage
       ? 'System'
       : sender
-      ? `${sender.first_name} ${sender.last_name}`.trim()
-      : 'Someone';
+        ? `${sender.first_name} ${sender.last_name}`.trim()
+        : 'Someone';
 
     const notificationTitle = `New message in ${challengeTitle}`;
     const notificationBody = `${senderName}: ${messageContent.substring(0, 100)}`;

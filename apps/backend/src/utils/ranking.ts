@@ -11,7 +11,7 @@ export const buildTopRanking = (
   const topItems = ranking.slice(0, topCount);
   const isUserInTop = topItems.some(item => item.user_id === user_id);
 
-  let result = [...topItems];
+  const result = [...topItems];
 
   if (!isUserInTop) {
     const userItem = ranking.find(item => item.user_id === user_id);

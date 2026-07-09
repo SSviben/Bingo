@@ -87,6 +87,14 @@ Two entry points because the apps straddle an ESLint major:
 Plugins remain the consuming apps' own deps (resolved via workspace hoisting). Mobile stays on
 `@react-native` and does not use this package.
 
+`./node` rule notes:
+- Indentation is enforced by the **core `indent`** rule only (`2` spaces, `SwitchCase: 1` so `case`
+  bodies sit one level in). The deprecated `@typescript-eslint/indent` was removed — running both
+  produced conflicting, unfixable errors on TS generics and `switch` statements.
+- `@typescript-eslint/no-unused-vars` ignores `^_`-prefixed args, vars, and caught errors, so the
+  codebase's underscore convention for intentionally-unused bindings (`_next`, `password: _`) passes.
+- `@typescript-eslint/no-explicit-any` is a **warning** here (it is an **error** in `./react`).
+
 ## `@healthbingo/utils`
 Pure, dependency-free helpers: `formatCurrency`/`formatNumber`/`formatPercent` (default `en-AU`),
 and `DAYS_OF_WEEK`/`getDayOfWeekIndex`/`formatCountdown`. Mobile's `src/utils/date.utils.ts`

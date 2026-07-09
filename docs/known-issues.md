@@ -126,11 +126,6 @@ they block a *green* pipeline and a clean deploy.
   Fixed by pinning `.node-version` = `20.18.1` and setting `engines.node` `>=20.17.0` in root +
   backend. **Node 20.x reaches end of life in 2026** — plan a migration to Node 22 LTS (touches
   `.node-version`, `engines`, backend/mobile native toolchains); tracked as a future upgrade.
-- **Backend lint debt blocks the CI gate.** `npm run lint` fails on **36 pre-existing backend errors**
-  (28 auto-fixable via `eslint --fix`: unnecessary semicolons, `prefer-const`, indentation; the rest
-  are underscore-prefixed unused params — likely an eslint `argsIgnorePattern` config gap — and
-  `no-explicit-any` warnings). The CI lint gate is intentionally **blocking** (operator's choice), so
-  CI stays red until this is cleared. Not caused by the CI work.
 - **Legacy `apps/admin/Procfile`.** Contains `web: npm start` from when admin was Heroku-hosted. Admin
   now deploys to **Cloudflare Pages**, so this file is dead. Left in place to avoid out-of-scope
   deletion — remove it (and drop admin's `serve`/`start` Heroku assumption) in a cleanup pass.
