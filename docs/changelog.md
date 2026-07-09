@@ -2,6 +2,26 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-10 — Backend: sync `apps/backend/README.md` with current code
+
+**Workflow:** 3 (refactor — document sync). **Apps:** backend (docs only).
+
+The backend app README had drifted from the codebase. Corrected it to match reality:
+
+- **Node** `>=18` → `>=22.9.0` (matches `package.json` engines; repo runs Node 24.13.1).
+- **Package manager**: removed Yarn references — the repo is npm-workspaces + Turborepo, there is no
+  `yarn.lock`. Rewrote Quick Start and Scripts to use `npm install` / `npm run …` and the real
+  scripts (`db:migrate`, `db:seed`, `db:reset`, `lint:fix`, and `build` running `copy-assets`).
+- **Project structure**: replaced the fictional empty `interfaces/` and non-existent in-app `docs/`
+  folder with the actual `src/` layout — `config/`, `constants/`, `jobs/`, `schemas/`, `types/`,
+  and `scripts/copy-assets.js`. Env template is `.env.example` at the app root (not `docs/env.example`).
+  Pointed readers to the repo-root `docs/` as canonical.
+- **Validation**: corrected "express-validator" → Joi (`express-joi-validation`).
+- Added the integration surface (Stripe, Apple IAP, Firebase, AWS S3, Google/Apple sign-in, email)
+  to the tech stack and a pointer to `.env.example` for the full env var list.
+
+Docs only; no code or behaviour change.
+
 ## 2026-07-10 — Backend: doc↔code sync; restore accidentally-deleted `database/config.js`
 
 **Workflow:** 3 (refactor — document sync). **Apps:** backend + docs.
