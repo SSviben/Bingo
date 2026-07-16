@@ -188,6 +188,17 @@ they block a *green* pipeline and a clean deploy.
   `packages/utils/tsconfig.json` duplicate the same compiler options inline instead of extending
   `@healthbingo/tsconfig/node.json` like `apps/backend` correctly does — worth a future refactor
   session to have them extend the shared preset instead of duplicating it.
+- **`apps/mobile/fastlane/Fastfile` relative paths were wrong — RESOLVED 2026-07-16.** First real
+  CI run of the `android beta` lane failed on `File.binwrite` with `ENOENT` at
+  `apps/mobile/fastlane/android/app/upload-keystore.jks` — fastlane changes its process working
+  directory to the `fastlane/` folder itself when a lane runs (documented at
+  https://docs.fastlane.tools/advanced/#directory-behavior), not to `apps/mobile/` as the Fastfile
+  assumed when it was authored. Fixed every relative path in both platforms' `build_and_upload`
+  lanes to be relative to `fastlane/`: `android/app/...` → `../android/app/...`,
+  `project_dir: "android"` → `"../android"`, `ios/HealthBingo.xcodeproj` → `../ios/...`, `ios/build`
+  → `../ios/build`; and `fastlane/play-key.json` → `play-key.json` (it was already relative to
+  `fastlane/`, the old code double-nested it). `Matchfile`/`Appfile` were unaffected since fastlane
+  reads those from `fastlane/` by convention already.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
