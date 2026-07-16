@@ -252,6 +252,19 @@ they block a *green* pipeline and a clean deploy.
   regardless of OS or runner. Fixed by adding a root-level `npm ci` step (`working-directory: .`)
   before the `apps/mobile`-scoped one in both `mobile.yml` jobs — this hoists `typescript` into the
   root `node_modules/.bin` first, so the later `file:` packing step's `prepare` script succeeds.
+- **iOS archive failed: hardcoded manual provisioning profile didn't match `match`'s — RESOLVED
+  2026-07-16.** First real archive attempt on the self-hosted runner got through cert/profile
+  install, build-number increment, and SPM resolution, then failed: `No profile for team '...'
+  matching 'healthbingo0325' found`. `ios/HealthBingo.xcodeproj`'s Release config has
+  `CODE_SIGN_STYLE = Manual` with `PROVISIONING_PROFILE_SPECIFIER = healthbingo0325` hardcoded —
+  a profile name from earlier local/manual development, unrelated to the profile `match` actually
+  installs (`match AppStore com.healthbingo.app ...`). `build_app`'s `export_options` only affects
+  the export step; the archive step itself signs using whatever's already in the `.pbxproj`. Fixed
+  by adding `update_code_signing_settings` to the `ios` lane (between `increment_build_number` and
+  `build_app`), repointing the Release config's profile specifier to
+  `ENV["sigh_com.healthbingo.app_appstore_profile-name"]` (the env var `match` itself sets) with
+  `code_sign_identity: "Apple Distribution"` and the team ID — scoped to `build_configurations:
+  ["Release"]` only, so local Debug-config development signing is untouched.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
