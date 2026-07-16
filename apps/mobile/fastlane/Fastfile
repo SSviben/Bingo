@@ -22,7 +22,7 @@ platform :android do
     gradle(
       task: "bundle",
       build_type: "Release",
-      project_dir: "../android",
+      project_dir: "android",
       properties: {
         "MYAPP_UPLOAD_STORE_FILE" => keystore_path,
         "MYAPP_UPLOAD_STORE_PASSWORD" => ENV.fetch("ANDROID_KEYSTORE_PASSWORD"),
@@ -70,13 +70,13 @@ platform :ios do
     match(type: "appstore", readonly: true, api_key: api_key)
 
     build_number = latest_testflight_build_number(api_key: api_key) + 1
-    increment_build_number(xcodeproj: "../ios/HealthBingo.xcodeproj", build_number: build_number)
+    increment_build_number(xcodeproj: "ios/HealthBingo.xcodeproj", build_number: build_number)
 
     build_app(
-      workspace: "../ios/HealthBingo.xcworkspace",
+      workspace: "ios/HealthBingo.xcworkspace",
       scheme: "HealthBingo",
       export_method: "app-store",
-      output_directory: "../ios/build"
+      output_directory: "ios/build"
     )
 
     if options[:upload_action] == :testflight
