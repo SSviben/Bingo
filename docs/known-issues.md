@@ -164,18 +164,30 @@ they block a *green* pipeline and a clean deploy.
 - **Mac VDS is a single point of failure for iOS releases.** No redundant self-hosted runner
   exists; if the Mac VDS goes offline, iOS TestFlight/App Store deploys queue and silently stall
   until someone notices. No monitoring/alerting is wired up yet.
-- **`moduleResolution: "node"` deprecation — worked around 2026-07-16, not fully migrated.** A
+- **`moduleResolution: "node"` fully removed by installed TypeScript — RESOLVED 2026-07-16.** A
   clean `npm ci` (first real exercise of the mobile CI pipeline) failed building `packages/domain`
-  and `packages/utils` with `TS5107: Option 'moduleResolution=node10' is deprecated`. Added
-  `"ignoreDeprecations": "5.0"` (the value this deprecation cycle actually accepts on the installed
-  TypeScript 5.9.3 — the compiler's own error message misleadingly suggested `"6.0"`, which it then
-  rejects as invalid) to `packages/tsconfig/node.json`, `packages/domain/tsconfig.json`,
-  and `packages/utils/tsconfig.json` to unblock CI — this only silences the warning until
-  TypeScript 7.0, it does not fix it. **Also found:** `packages/domain/tsconfig.json` and
+  and `packages/utils`. First attempt suppressed it with `"ignoreDeprecations": "5.0"`, but the
+  installed TypeScript 5.9.3 had already gone past deprecation to outright removal (`TS5108:
+  Option 'moduleResolution=node10' has been removed`), which no `ignoreDeprecations` value can
+  unblock. Real fix: migrated `packages/tsconfig/node.json`, `packages/domain/tsconfig.json`, and
+  `packages/utils/tsconfig.json` from `module`/`moduleResolution: "commonjs"/"node"` to
+  `"node16"`/`"node16"` — since none of these packages set `"type": "module"` in their
+  `package.json`, `node16` mode still emits plain CommonJS, so this is not expected to change
+  runtime behavior. Since `apps/backend/tsconfig.json` extends this same preset, its typecheck
+  surfaced one real consequence: `node-cron` is ESM-primary (`"type": "module"`) with only a
+  same-shaped `.d.ts` for both its `import`/`require` export conditions, so node16 resolution
+  can't safely treat it as requireable from backend's CommonJS `src/jobs/index.ts` — static
+  `import cron from 'node-cron'` failed with `TS1479` ("...cannot be imported with require,
+  consider a dynamic import() instead"), and the seemingly-obvious `import cron =
+  require('node-cron')` then failed the *opposite* way with `TS1471` ("specifier only resolves
+  to an ES module"). The actual fix was the dynamic import the first error suggested all along:
+  `startJobScheduler` is now `async` and does `const { schedule } = await import('node-cron')`
+  inside itself, replacing the module-level import — this is the real, Node.js-sanctioned
+  mechanism for a CJS file to consume an ESM-only dependency, not a workaround.
+  **Still outstanding:** `packages/domain/tsconfig.json` and
   `packages/utils/tsconfig.json` duplicate the same compiler options inline instead of extending
-  `@healthbingo/tsconfig/node.json` like `apps/backend` correctly does — real fix is a future
-  refactor session: migrate both to extend the shared preset, and migrate the preset itself to
-  `module`/`moduleResolution: "node16"` (or `"nodenext"`) instead of suppressing the deprecation.
+  `@healthbingo/tsconfig/node.json` like `apps/backend` correctly does — worth a future refactor
+  session to have them extend the shared preset instead of duplicating it.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

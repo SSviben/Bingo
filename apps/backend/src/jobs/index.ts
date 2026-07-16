@@ -1,4 +1,3 @@
-import cron from 'node-cron';
 import advanceToNextWeek from './advanceToNextWeek';
 import expireElapsedChallenges from './expireElapsedChallenges';
 import moveFinishingChallenges from './moveFinishingChallenges';
@@ -21,8 +20,9 @@ const runDailyJobs = async (): Promise<void> => {
   }
 };
 
-export const startJobScheduler = (): void => {
-  cron.schedule('0 0 * * *', () => {
+export const startJobScheduler = async (): Promise<void> => {
+  const { schedule } = await import('node-cron');
+  schedule('0 0 * * *', () => {
     runDailyJobs();
   }, {
     timezone: 'Australia/Sydney'
