@@ -224,6 +224,17 @@ they block a *green* pipeline and a clean deploy.
   the runner being offline or hung. Fixed by dropping `xcode` from `runs-on` in `mobile.yml` (and
   updating `docs/deployment.md` / `docs/decisions/0004-self-hosted-macos-runner.md` to match) —
   with only one self-hosted runner registered, `[self-hosted, macOS]` is already unambiguous.
+- **`ruby/setup-ruby@v1` fails on the self-hosted Mac VDS — RESOLVED 2026-07-16.** The `ios` job's
+  `ruby/setup-ruby@v1` step failed with `EACCES: permission denied, mkdir '/Users/runner'` — this
+  action's macOS support hardcodes install paths assuming the GitHub-hosted runner's fixed
+  `/Users/runner` account, which doesn't exist on the self-hosted Mac (actual user: `rentamac`).
+  Fixed by dropping the action from the `ios` job entirely and adding a plain `bundle install`
+  step instead, relying on the rbenv-installed Ruby from the one-time machine setup in this same
+  doc. **Flagged but not yet confirmed:** if the launchd-run runner service's non-interactive
+  process doesn't have rbenv's shims on `PATH` (rbenv is typically only wired into interactive
+  shell rc files like `~/.zshrc`), `bundle install` may fail with `command not found` — if so, add
+  `eval "$(rbenv init -)"` to a file the launchd process actually sources (e.g. `~/.zshenv`, which
+  loads for both interactive and non-interactive shells), not just `~/.zshrc`.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

@@ -92,13 +92,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.2'
-          bundler-cache: true
-          working-directory: apps/mobile
       - name: Install JS deps
         run: npm ci
+      - name: Bundle install
+        run: bundle install
+        working-directory: apps/mobile
       - name: Install CocoaPods
         run: bundle exec pod install
         working-directory: apps/mobile/ios
