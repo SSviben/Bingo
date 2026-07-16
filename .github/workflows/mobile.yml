@@ -77,7 +77,7 @@ jobs:
     name: iOS (${{ github.ref == 'refs/heads/prod' && 'App Store' || 'TestFlight' }})
     # Self-hosted Mac VDS runner — see docs/deployment.md.
     if: github.event_name != 'pull_request'
-    runs-on: [self-hosted, macOS, xcode]
+    runs-on: [self-hosted, macOS]
     env:
       LANE: ${{ (github.ref == 'refs/heads/prod' || github.event.inputs.track == 'release') && 'release' || 'beta' }}
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

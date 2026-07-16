@@ -10,8 +10,10 @@ ADR 0003 set mobile deploys to run on GitHub Actions + Fastlane, with both the `
 build-time-limited runner class GitHub offers.
 
 ## Decision
-- **`ios` job → self-hosted runner** on the Mac VDS, labeled `[self-hosted, macOS, xcode]`.
-  Xcode builds are the only part of the mobile pipeline that require macOS at all.
+- **`ios` job → self-hosted runner** on the Mac VDS, labeled `[self-hosted, macOS]` (GitHub's
+  automatic default labels — no custom label added; with a single Mac runner registered, these are
+  already unambiguous). Xcode builds are the only part of the mobile pipeline that require macOS
+  at all.
 - **`android` job → `ubuntu-latest`** (GitHub-hosted). Android has no macOS dependency; keeping
   it off the Mac VDS frees that machine for iOS builds only and keeps Android builds on cheap,
   disposable infrastructure.

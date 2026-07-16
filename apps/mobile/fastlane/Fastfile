@@ -19,6 +19,25 @@ platform :android do
     keystore_path = File.expand_path("../android/app/upload-keystore.jks")
     File.binwrite(keystore_path, Base64.decode64(ENV.fetch("ANDROID_KEYSTORE_BASE64")))
 
+    json_key_path = File.expand_path("play-key.json")
+    File.write(json_key_path, Base64.decode64(ENV.fetch("GOOGLE_PLAY_JSON_KEY_BASE64")))
+
+    existing_codes = ["internal", "production"].flat_map do |track|
+      google_play_track_version_codes(
+        package_name: "com.healthbingo",
+        json_key: json_key_path,
+        track: track
+      )
+    rescue StandardError
+      []
+    end
+
+    gradle_path = File.expand_path("../android/app/build.gradle")
+    gradle_contents = File.read(gradle_path)
+    current_code = gradle_contents[/versionCode\s+(\d+)/, 1].to_i
+    next_code = [*existing_codes, current_code].max + 1
+    File.write(gradle_path, gradle_contents.sub(/versionCode\s+\d+/, "versionCode #{next_code}"))
+
     gradle(
       task: "bundle",
       build_type: "Release",
@@ -30,9 +49,6 @@ platform :android do
         "MYAPP_UPLOAD_KEY_PASSWORD" => ENV.fetch("ANDROID_KEY_PASSWORD")
       }
     )
-
-    json_key_path = File.expand_path("play-key.json")
-    File.write(json_key_path, Base64.decode64(ENV.fetch("GOOGLE_PLAY_JSON_KEY_BASE64")))
 
     upload_to_play_store(
       track: options[:track],

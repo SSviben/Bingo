@@ -204,6 +204,26 @@ they block a *green* pipeline and a clean deploy.
   Ruby `File.*` calls in a Fastfile are relative to `fastlane/`; fastlane's own actions
   (`gradle`, `build_app`, `increment_build_number`, `match`) already resolve relative to the
   project root and should not be re-prefixed with `../`.
+- **Android `versionCode` was static and stale — RESOLVED 2026-07-16.** First real upload to Play
+  Store internal testing failed: `Version code 9 has already been used` — `android/app/build.gradle`
+  still hardcoded `versionCode 9`, already consumed by the current production release, and Play
+  requires a strictly increasing `versionCode` across **every** track, not just the one being
+  uploaded to. Unlike iOS (whose Fastfile lane already auto-increments via
+  `latest_testflight_build_number`), Android had no equivalent, so this would have failed on every
+  future run too. Fixed by querying `google_play_track_version_codes` for both `internal` and
+  `production` tracks, taking the max against the locally committed value, and rewriting
+  `build.gradle`'s `versionCode` line in the CI checkout before the Gradle build runs (mirrors how
+  `increment_build_number` edits the iOS project file — the change is CI-local/ephemeral, not
+  committed back to git). `versionName` is untouched — Play doesn't enforce uniqueness on it, so
+  bumping it remains a manual/product decision.
+- **`ios` job label mismatch silently hung forever — RESOLVED 2026-07-16.** `mobile.yml` requested
+  `runs-on: [self-hosted, macOS, xcode]`, but the actual registered runner only carries the labels
+  GitHub assigns automatically (`self-hosted`, `macOS`, `ARM64`) — no custom `xcode` label was ever
+  added during `./config.sh`. Since `runs-on` requires every listed label to match, the job just sat
+  at "Waiting for a runner to pick up this job..." with **no error at all** — easy to mistake for
+  the runner being offline or hung. Fixed by dropping `xcode` from `runs-on` in `mobile.yml` (and
+  updating `docs/deployment.md` / `docs/decisions/0004-self-hosted-macos-runner.md` to match) —
+  with only one self-hosted runner registered, `[self-hosted, macOS]` is already unambiguous.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

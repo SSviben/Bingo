@@ -102,9 +102,18 @@ The Fastfile (`apps/mobile/fastlane/Fastfile`) reads these from the environment.
 ## iOS runner — self-hosted Mac VDS
 
 Per `docs/decisions/0004-self-hosted-macos-runner.md`, the `ios` job in `mobile.yml` runs on a
-self-hosted runner (`[self-hosted, macOS, xcode]`) instead of GitHub-hosted `macos-14`. The
+self-hosted runner (`[self-hosted, macOS]`) instead of GitHub-hosted `macos-14`. The
 `android` job stays on `ubuntu-latest` — it has no macOS dependency, so it doesn't belong on the
 Mac VDS.
+
+**No custom `xcode` label** — an earlier version of this doc/workflow specified
+`[self-hosted, macOS, xcode]`, but the actual registered runner only carries the default
+`self-hosted`/`macOS`/`ARM64` labels GitHub assigns automatically (no custom label was ever added
+during `./config.sh`). Since `runs-on` requires **every** listed label to match, the `ios` job sat
+at "Waiting for a runner to pick up this job..." indefinitely with no error. Fixed by dropping
+`xcode` from `runs-on` — with only one self-hosted runner registered, `[self-hosted, macOS]` is
+already unambiguous. If a second Mac runner is ever added, reconsider adding real distinguishing
+labels at registration time (matching whatever `runs-on` actually requests).
 
 ### One-time machine setup
 
@@ -136,8 +145,9 @@ Mac VDS.
   FileVault; SSH key-only access.
 4. **Install the GitHub Actions runner** (repo-level, per the earlier decision): repo →
   **Settings → Actions → Runners → New self-hosted runner** → follow the generated `./config.sh`
-  command, using labels `self-hosted,macOS,xcode` (default `self-hosted` + `macOS` labels are
-  automatic; add `xcode` explicitly with `--labels xcode` if prompted, or edit `.runner` config).
+  command as-is. The default `self-hosted` + `macOS` (+ architecture, e.g. `ARM64`) labels GitHub
+  assigns automatically are sufficient — `mobile.yml`'s `ios` job targets `[self-hosted, macOS]`
+  only, no custom label needed.
 5. **Run it as a launchd service — without `sudo`:**
    ```
    cd actions-runner
