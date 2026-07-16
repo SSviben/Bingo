@@ -13,3 +13,10 @@ gem 'concurrent-ruby', '< 1.3.4'
 # dependency of xcodeproj) still requires kconv without declaring nkf itself,
 # so pod install crashes with "cannot load such file -- kconv" unless it's added here.
 gem 'nkf'
+
+# Ruby 3.4+ made base64 a bundled (not default) gem; the Fastfile decodes keystore/
+# service-account secrets with it, so it must be declared explicitly.
+gem 'base64'
+
+# CI/CD: builds + uploads to TestFlight and Google Play (see fastlane/Fastfile).
+gem 'fastlane'

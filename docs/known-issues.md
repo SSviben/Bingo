@@ -147,9 +147,23 @@ they block a *green* pipeline and a clean deploy.
   `sequelize-cli`, a backend **devDependency**. Heroku prunes devDeps after build, so each Heroku app
   must set `NPM_CONFIG_INCLUDE=dev` (documented in `docs/deployment.md`). Alternative future fix: move
   `sequelize-cli` to backend `dependencies`.
-- **Fastlane not yet authored.** `.github/workflows/mobile.yml` calls `fastlane {android,ios}
-  {beta,release}`, but `apps/mobile/fastlane/{Fastfile,Appfile}` and signing do not exist yet. The
-  mobile deploy jobs will fail until they are created (deliberately deferred — "CI workflow only").
+- **Mobile CI/CD credentials — partially provisioned.** `apps/mobile/fastlane/{Fastfile,Appfile,
+  Matchfile}` are authored, the Mac VDS is registered as a self-hosted runner
+  (`docs/decisions/0004-self-hosted-macos-runner.md`), and the `fastlane match` cert repo
+  (`healthbingo-ios-certificates`, private) is bootstrapped with a real Distribution cert +
+  App Store provisioning profile. `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`,
+  and `APPLE_TEAM_ID` (`79PFQUPNG5`) are set on the `healthbingo` repo's Actions secrets.
+  **Still missing:** `APP_STORE_CONNECT_API_KEY_ID`/`_API_ISSUER_ID`/`_API_KEY_BASE64` (blocked on
+  an Admin/Account Holder on the Apple team generating the key — the logged-in account only has
+  App Manager access) and all five Android secrets (`GOOGLE_PLAY_JSON_KEY_BASE64`,
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`) — Android signing/Play Console setup hasn't been started yet.
+  `MATCH_GIT_BASIC_AUTHORIZATION`'s underlying GitHub token has **no expiration** (deliberate — it's
+  scoped to just the `healthbingo-ios-certificates` repo with Contents: Read-only, so the tradeoff
+  favors not having CI silently break over rotation hygiene).
+- **Mac VDS is a single point of failure for iOS releases.** No redundant self-hosted runner
+  exists; if the Mac VDS goes offline, iOS TestFlight/App Store deploys queue and silently stall
+  until someone notices. No monitoring/alerting is wired up yet.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

@@ -92,10 +92,110 @@ contract:
 | `MATCH_GIT_URL`                    | ios     | Git repo holding `match` certificates   |
 | `MATCH_PASSWORD`                   | ios     | `match` encryption passphrase           |
 | `MATCH_GIT_BASIC_AUTHORIZATION`    | ios     | Base64 `user:token` for the match repo  |
+| `APPLE_TEAM_ID`                    | ios     | Apple Developer Team ID (`Appfile`)     |
 
 
-The Fastfile reads these from the environment; adjust the names in `mobile.yml` if the Fastfile
-expects different ones.
+The Fastfile (`apps/mobile/fastlane/Fastfile`) reads these from the environment.
+
+---
+
+## iOS runner — self-hosted Mac VDS
+
+Per `docs/decisions/0004-self-hosted-macos-runner.md`, the `ios` job in `mobile.yml` runs on a
+self-hosted runner (`[self-hosted, macOS, xcode]`) instead of GitHub-hosted `macos-14`. The
+`android` job stays on `ubuntu-latest` — it has no macOS dependency, so it doesn't belong on the
+Mac VDS.
+
+### One-time machine setup
+
+0. **Install the runner outside `~/Documents`, `~/Desktop`, `~/Downloads`, and iCloud Drive.**
+  Those folders are TCC-protected on macOS; a GUI app (Terminal) gets access via consent prompt,
+  but a headless `launchd` LaunchAgent never gets that prompt, so the service fails with
+  `getcwd: cannot access parent directories: Operation not permitted` / exit `126` even though
+  running `./run.sh` manually works fine. Use `~/actions-runner` (home directory root) or
+  `/usr/local/actions-runner` instead.
+1. **Xcode.** Install the version matching RN 0.78's supported range from the Mac App Store or
+  [xcodes](https://github.com/XcodesOrg/xcode-install), accept the license
+  (`sudo xcodebuild -license accept`), and pin it explicitly:
+   ```
+   sudo xcode-select -s /Applications/Xcode.app
+   xcodebuild -runFirstLaunch
+   ```
+2. **Command Line Tools, Homebrew, rbenv:**
+   ```
+   xcode-select --install
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   brew install rbenv ruby-build
+   rbenv install 3.2.2   # match ruby/setup-ruby's version in mobile.yml
+   rbenv global 3.2.2
+   ```
+3. **A dedicated, non-admin `ci` user** to run the runner service and builds — do not run CI under
+  your personal login. **Enable automatic login for this user specifically** (System Settings →
+  Users & Groups → Login Options) and disable sleep (System Settings → Lock Screen / Energy) — see
+  the note below on why, unlike a typical hardened server, this box needs auto-login. Enable
+  FileVault; SSH key-only access.
+4. **Install the GitHub Actions runner** (repo-level, per the earlier decision): repo →
+  **Settings → Actions → Runners → New self-hosted runner** → follow the generated `./config.sh`
+  command, using labels `self-hosted,macOS,xcode` (default `self-hosted` + `macOS` labels are
+  automatic; add `xcode` explicitly with `--labels xcode` if prompted, or edit `.runner` config).
+5. **Run it as a launchd service — without `sudo`:**
+   ```
+   cd actions-runner
+   ./svc.sh install
+   ./svc.sh start
+   ```
+   On macOS the runner installs as a **LaunchAgent** (`~/Library/LaunchAgents/...plist`), not a
+   LaunchDaemon — `sudo` is rejected outright (`Must not run with sudo`). A LaunchAgent only runs
+   while its owning user has an active session, which is exactly why auto-login is required in
+   step 3 — without it, the runner goes offline on every reboot/logout instead of restarting
+   headlessly like a GitHub-hosted runner would.
+   - If `./svc.sh status` repeatedly shows a PID once and then `- 126` (exit 126), check
+     `~/Library/Logs/actions.runner.<...>/stderr.log` for the real cause before guessing further.
+     Two distinct issues produce the same `126`:
+     - **Installed under `~/Documents`/`~/Desktop`/`~/Downloads`/iCloud Drive** (TCC-protected —
+       see step 0). Symptom: `getcwd: cannot access parent directories: Operation not permitted`.
+       Fix: move the runner directory out of those folders, then `./svc.sh uninstall` +
+       `./svc.sh install` + `./svc.sh start` from the new location.
+     - **Quarantine flag from the `curl`/`tar` download** — Terminal clears it for interactive
+       runs but `launchd` hits it fresh. Fix:
+       ```
+       xattr -dr com.apple.quarantine ~/actions-runner
+       ./svc.sh uninstall
+       ./svc.sh install
+       ./svc.sh start
+       ```
+6. **Fastlane match — bootstrap the cert repo once** (from any machine with access, not
+  necessarily the runner, run from `apps/mobile`): `bundle exec fastlane match appstore` using a
+  *read-write* Apple ID/API key, which creates and pushes certs/profiles to the `MATCH_GIT_URL`
+  repo. `apps/mobile/fastlane/Matchfile` does **not** set `readonly` — it's intentionally left at
+  match's own default (`false`) so this bootstrap step can create certs. CI is still safe: the
+  `ios` lane in `apps/mobile/fastlane/Fastfile` passes `readonly: true` explicitly on every call,
+  so the runner itself can never create/revoke certs, only consume the ones already pushed here.
+7. **Add the repo secrets** from the table above under **Settings → Secrets and variables →
+  Actions** (same place regardless of hosted vs self-hosted runner).
+
+### Security hardening (non-negotiable for a persistent, physical runner)
+
+- The runner must never execute `pull_request`-triggered workflow content (`mobile.yml` already
+  gates `ios`/`android` to `if: github.event_name != 'pull_request'` — don't loosen this to add PR
+  builds without moving PR validation to a job that stays off this runner).
+- No personal Apple ID or personal credentials on the box — API-key-based auth only
+  (`APP_STORE_CONNECT_API_KEY_*`), which is what the Fastfile already uses.
+- `fastlane match` runs `readonly: true` from CI; `setup_ci` (called in the Fastfile's
+  `before_all`) creates a temporary keychain per run instead of polluting the login keychain.
+
+### Ongoing maintenance
+
+- Pin and document the Xcode version here when it changes (RN upgrades often bump the minimum).
+- Periodically clear stale caches so builds stay reproducible — a persistent runner keeps
+  DerivedData/CocoaPods/Gradle caches between runs (a speed win, but a source of stale-cache bugs
+  if never cleared):
+   ```
+   rm -rf ~/Library/Developer/Xcode/DerivedData/*
+   cd apps/mobile/ios && bundle exec pod cache clean --all
+   ```
+- Monitor runner liveness (repo → Settings → Actions → Runners shows online/offline) — an offline
+  Mac VDS silently blocks every iOS release until noticed.
 
 ---
 

@@ -2,6 +2,40 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-13 — Mobile: author Fastlane, move iOS CI to self-hosted Mac VDS runner
+
+**Workflow:** 1 (new capability — mobile CI/CD deploy mechanism). **Apps:** mobile, CI (docs +
+workflow only; no product code touched).
+
+`apps/mobile/fastlane/{Fastfile,Appfile,Matchfile}` were missing (`docs/known-issues.md`
+previously flagged this as deliberately deferred). Authored them, and moved the `ios` deploy job
+in `.github/workflows/mobile.yml` from GitHub-hosted `macos-14` onto the team's own Mac VDS as a
+self-hosted runner, since GitHub-hosted macOS runners are the costliest/most-limited runner class
+and the team now owns persistent Mac hardware:
+
+- `fastlane/Fastfile`: `android beta/release` lanes build a signed AAB (reusing the existing
+  `MYAPP_UPLOAD_*` Gradle signing properties in `android/app/build.gradle`) and upload via
+  `upload_to_play_store` (`internal`/`production` track); `ios beta/release` lanes use
+  `app_store_connect_api_key` + `match` (readonly) + `build_app` + `upload_to_testflight` /
+  `upload_to_app_store`. `setup_ci` runs in `before_all` to use a temporary keychain per run —
+  necessary on a persistent self-hosted runner where the login keychain isn't wiped between builds.
+- `fastlane/Appfile` / `Matchfile`: bundle ID `com.healthbingo.app` (iOS) / `com.healthbingo`
+  (Android); `match` type `appstore` (covers both TestFlight and App Store).
+- `apps/mobile/Gemfile`: added `fastlane` and `base64` (the latter because Ruby 3.4+ made it a
+  bundled, not default, gem — same class of issue as the existing `nkf` fix).
+- `.github/workflows/mobile.yml`: `android` job → `ubuntu-latest` (no macOS dependency — no reason
+  to occupy the Mac VDS); `ios` job → `runs-on: [self-hosted, macOS, xcode]`. Added `APPLE_TEAM_ID`
+  to the `ios` job env and the deployment secrets table.
+- New `docs/decisions/0004-self-hosted-macos-runner.md`; `docs/deployment.md` gained a full
+  self-hosted-runner setup + security-hardening + maintenance section; `docs/known-issues.md`
+  updated to reflect what's authored vs. what's still pending (runner registration, match repo
+  bootstrap, secrets) and flag the Mac VDS as a single point of failure.
+
+**Not done in this session (deliberately deferred, tracked in `docs/known-issues.md`):** actually
+registering the Mac VDS as a runner, installing Xcode/Ruby on it, bootstrapping the `match` cert
+repo, and adding the real secret values to GitHub — those require hands-on access to the physical
+machine and Apple/Google credentials.
+
 ## 2026-07-10 — Backend: sync `apps/backend/README.md` with current code
 
 **Workflow:** 3 (refactor — document sync). **Apps:** backend (docs only).

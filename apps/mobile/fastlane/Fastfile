@@ -1,0 +1,95 @@
+default_platform(:ios)
+
+before_all do
+  setup_ci if ENV["CI"]
+end
+
+platform :android do
+  desc "Build and upload to Play Store internal testing track"
+  lane :beta do
+    build_and_upload(track: "internal")
+  end
+
+  desc "Build and upload to Play Store production track"
+  lane :release do
+    build_and_upload(track: "production")
+  end
+
+  private_lane :build_and_upload do |options|
+    keystore_path = File.expand_path("android/app/upload-keystore.jks")
+    File.binwrite(keystore_path, Base64.decode64(ENV.fetch("ANDROID_KEYSTORE_BASE64")))
+
+    gradle(
+      task: "bundle",
+      build_type: "Release",
+      project_dir: "android",
+      properties: {
+        "MYAPP_UPLOAD_STORE_FILE" => keystore_path,
+        "MYAPP_UPLOAD_STORE_PASSWORD" => ENV.fetch("ANDROID_KEYSTORE_PASSWORD"),
+        "MYAPP_UPLOAD_KEY_ALIAS" => ENV.fetch("ANDROID_KEY_ALIAS"),
+        "MYAPP_UPLOAD_KEY_PASSWORD" => ENV.fetch("ANDROID_KEY_PASSWORD")
+      }
+    )
+
+    json_key_path = File.expand_path("fastlane/play-key.json")
+    File.write(json_key_path, Base64.decode64(ENV.fetch("GOOGLE_PLAY_JSON_KEY_BASE64")))
+
+    upload_to_play_store(
+      track: options[:track],
+      json_key: json_key_path,
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  ensure
+    File.delete(json_key_path) if json_key_path && File.exist?(json_key_path)
+    File.delete(keystore_path) if keystore_path && File.exist?(keystore_path)
+  end
+end
+
+platform :ios do
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    build_and_upload(upload_action: :testflight)
+  end
+
+  desc "Build and upload to the App Store"
+  lane :release do
+    build_and_upload(upload_action: :appstore)
+  end
+
+  private_lane :build_and_upload do |options|
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_BASE64"),
+      is_key_content_base64: true
+    )
+
+    match(type: "appstore", readonly: true, api_key: api_key)
+
+    build_number = latest_testflight_build_number(api_key: api_key) + 1
+    increment_build_number(xcodeproj: "ios/HealthBingo.xcodeproj", build_number: build_number)
+
+    build_app(
+      workspace: "ios/HealthBingo.xcworkspace",
+      scheme: "HealthBingo",
+      export_method: "app-store",
+      output_directory: "ios/build"
+    )
+
+    if options[:upload_action] == :testflight
+      upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+    else
+      upload_to_app_store(
+        api_key: api_key,
+        submit_for_review: false,
+        automatic_release: false,
+        force: true,
+        skip_screenshots: true,
+        skip_metadata: true
+      )
+    end
+  end
+end
