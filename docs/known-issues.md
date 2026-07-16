@@ -235,6 +235,23 @@ they block a *green* pipeline and a clean deploy.
   shell rc files like `~/.zshrc`), `bundle install` may fail with `command not found` — if so, add
   `eval "$(rbenv init -)"` to a file the launchd process actually sources (e.g. `~/.zshenv`, which
   loads for both interactive and non-interactive shells), not just `~/.zshrc`.
+- **`apps/mobile` npm ci fails on a truly fresh checkout with `tsc: command not found` — RESOLVED
+  2026-07-16, real root cause (not the earlier `moduleResolution` fix).** This is the actual reason
+  the very first `tsc: command not found` (exit 127) failures happened, on both a GitHub-hosted
+  Ubuntu runner and this Mac VDS independently — it was never about the `moduleResolution`
+  deprecation (that was a real, separate bug that happened to surface once install got further).
+  `apps/mobile` consumes `@healthbingo/domain`/`@healthbingo/utils` via `file:../../packages/*`
+  (see `docs/modules/packages.md`). When `npm ci` runs *inside* `apps/mobile` (its own isolated,
+  non-workspace install — it has its own lockfile), packing those `file:` dependencies triggers
+  their `prepare` script (`tsc -p tsconfig.json`), which resolves `tsc` by walking **up** parent
+  directories. On a developer's own machine this always works because the repo-root `npm install`
+  has already been run at some point, hoisting `typescript` into the repo root's
+  `node_modules/.bin`, which that upward walk finds regardless of nesting. A CI job that checks out
+  fresh and goes straight into `apps/mobile`'s isolated `npm ci` — skipping a root-level install
+  entirely — has no such directory anywhere upward, so it fails deterministically, every time,
+  regardless of OS or runner. Fixed by adding a root-level `npm ci` step (`working-directory: .`)
+  before the `apps/mobile`-scoped one in both `mobile.yml` jobs — this hoists `typescript` into the
+  root `node_modules/.bin` first, so the later `file:` packing step's `prepare` script succeeds.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

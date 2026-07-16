@@ -68,6 +68,9 @@ jobs:
           ruby-version: '3.2'
           bundler-cache: true
           working-directory: apps/mobile
+      - name: Install root deps (builds @healthbingo/domain + @healthbingo/utils)
+        run: npm ci
+        working-directory: .
       - name: Install JS deps
         run: npm ci
       - name: Fastlane Android ${{ env.LANE }}
@@ -92,6 +95,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+      - name: Install root deps (builds @healthbingo/domain + @healthbingo/utils)
+        run: npm ci
+        working-directory: .
       - name: Install JS deps
         run: npm ci
       - name: Bundle install
