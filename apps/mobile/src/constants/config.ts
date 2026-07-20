@@ -5,7 +5,7 @@ import {
 } from '@healthbingo/domain';
 
 // export const API_BASE_URL = 'http://10.96.45.76:3000';
-export const API_BASE_URL = 'https://healthbingo-backend-dev-69f9daf23457.herokuapp.com';
+export const API_BASE_URL = 'https://backend-stage-f729eeb1c4a3.herokuapp.com';
 
 // Stripe Configuration
 export const STRIPE_PUBLISHABLE_KEY =
