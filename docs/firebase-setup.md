@@ -1,0 +1,162 @@
+# Firebase Setup (stage + production)
+
+HealthBingo uses Firebase for two things: **push notifications** (Firebase Cloud Messaging / FCM)
+and **realtime chat/notification stubs** (Firebase Realtime Database). The backend talks to Firebase
+with a **service-account key**; the mobile apps ship a Firebase **config file** per platform.
+
+We run **two separate Firebase projects**, one per environment (matches the isolated-per-env topology
+in `docs/decisions/0003-cicd-and-deployment.md`):
+
+| Environment | Firebase project (suggested name) | Backend host | Used by |
+|---|---|---|---|
+| **stage** | `HealthBingo Stage` | Heroku (stage) | testers, TestFlight, Play internal |
+| **production** | `HealthBingo Production` | Heroku (prod) | real users |
+
+App identifiers (needed when registering apps — they differ per platform):
+- **iOS bundle ID:** `com.healthbingo.app`
+- **Android package name:** `com.healthbingo`
+
+---
+
+## Part A — For the project owner (send this section as-is)
+
+> Hi! I need you to create **two** Firebase projects (one for testing, one for the live app) and add
+> me as an Owner so I can finish the setup. Firebase is Google's free service that powers the app's
+> notifications and chat. It takes about 10 minutes. Please follow the steps below — no technical
+> knowledge needed.
+
+### 1. Sign in
+- Go to **https://console.firebase.google.com** and sign in with your Google account.
+  (If you don't have one, create a free Google account first.)
+
+### 2. Create the first project — "HealthBingo Stage"
+1. Click **"Create a project"** (or "Add project").
+2. Name it **`HealthBingo Stage`**. Click **Continue**.
+3. If it asks about **Google Analytics**, you can turn it **off** (toggle off) and click **Continue** /
+   **Create project**. We don't need it.
+4. Wait for it to finish, then click **Continue**.
+
+### 3. Create the second project — "HealthBingo Production"
+- Repeat step 2, but name this one **`HealthBingo Production`**.
+
+> You should now have two projects. You do **not** need to add a credit card — the free plan is fine
+> to start.
+
+### 4. Add me (the developer) to BOTH projects
+Do this **once for each** project:
+1. Open the project (click its name on the Firebase home page).
+2. Click the **gear icon** ⚙️ (top-left, next to "Project Overview") → **Project settings**.
+3. Open the **"Users and permissions"** tab.
+4. Click **"Add member"**.
+5. Enter my email address: **`<DEVELOPER_EMAIL_HERE>`**
+6. In the **Role** dropdown, choose **Owner**.
+7. Click **"Add member"**.
+
+### 5. Tell me you're done
+Just reply **"done"** — I'll get an email invite from Google for each project and take it from there.
+You don't need to send me any passwords or files.
+
+*(That's everything on your side. Thank you!)*
+
+---
+
+## Part B — Developer checklist (after you accept the invites)
+
+Do **every step twice** — once for **Stage**, once for **Production** — and keep the two sets of
+values clearly separated. Never mix a stage value into a prod deploy or vice versa.
+
+### 0. Accept the invites
+- Accept both Google/Firebase email invites. Confirm both projects appear at
+  https://console.firebase.google.com.
+
+### 1. Create the Realtime Database (required — chat/notifications break without it)
+1. Left sidebar → **Build → Realtime Database** → **Create Database**.
+2. Pick a location (e.g. `us-central1`). Keep it the same idea across both projects.
+3. Start in **Locked mode** (we set rules later). Click **Enable**.
+4. **Copy the database URL** shown at the top — looks like
+   `https://<project-id>-default-rtdb.<region>.firebasedatabase.app`.
+   → this is **`FIREBASE_DATABASE_URL`**.
+
+### 2. Generate the backend service-account key
+1. **gear ⚙️ → Project settings → Service accounts** tab.
+2. Click **"Generate new private key"** → **Generate key**. A `.json` file downloads.
+3. Open the JSON and pull out three values:
+   - `project_id`  → **`FIREBASE_PROJECT_ID`**
+   - `client_email` → **`FIREBASE_CLIENT_EMAIL`**
+   - `private_key`  → **`FIREBASE_PRIVATE_KEY`**
+4. **Handle the key file like a password.** Do **not** commit it to git (see `docs/known-issues.md`
+   #6 — a key was leaked this way before). Delete the downloaded file once the values are stored in
+   the host's config vars.
+
+### 3. Register the mobile apps
+**Android:**
+1. Project settings → **General** tab → **Your apps** → **Add app → Android**.
+2. Package name: **`com.healthbingo`** (exactly — no `.app`).
+3. Download **`google-services.json`**.
+
+**iOS:**
+1. **Add app → iOS (Apple)**.
+2. Bundle ID: **`com.healthbingo.app`**.
+3. Download **`GoogleService-Info.plist`**.
+
+> These per-project config files are what switch the mobile app between stage and prod Firebase.
+> See the **multi-environment mobile config** note below — the repo currently ships a **single**
+> committed copy of each, so wiring both environments into the app is a separate task.
+
+### 4. Enable iOS push (APNs key)
+FCM can't deliver to iOS without an Apple **APNs authentication key**:
+1. In the Apple Developer portal, create/obtain an **APNs Auth Key** (`.p8`) — note its **Key ID**
+   and your **Team ID** (`79PFQUPNG5`).
+2. Firebase → Project settings → **Cloud Messaging** tab → **Apple app configuration** → upload the
+   `.p8` with the Key ID + Team ID.
+   (One APNs key can be reused across both Firebase projects.)
+
+### 5. Set the backend config vars per environment
+On the matching Heroku app (stage app ← Stage project, prod app ← Production project), set:
+
+| Config var | Source |
+|---|---|
+| `FIREBASE_PROJECT_ID`    | service-account JSON `project_id` |
+| `FIREBASE_CLIENT_EMAIL`  | service-account JSON `client_email` |
+| `FIREBASE_PRIVATE_KEY`   | service-account JSON `private_key` |
+| `FIREBASE_DATABASE_URL`  | Realtime Database URL from step 1 |
+
+> **`FIREBASE_PRIVATE_KEY` gotcha:** the backend does `.replace(/\\n/g, '\n')`
+> (`apps/backend/src/config/env.ts`), so store the key with its newlines as the **literal two
+> characters `\n`** (backslash + n), wrapped in one line. If your host stores real newlines instead,
+> the value still works only if those `\n` sequences survive — verify with the healthcheck in step 7.
+
+### 6. Set the Realtime Database security rules
+Locked mode denies everything. Apply rules matching how the app reads/writes chat + notification
+stubs before testers use it. `[UNKNOWN — needs verification]`: confirm the exact rule set the mobile
+client expects (the backend writes via the admin SDK, which bypasses rules; the mobile client reads
+directly and **is** subject to them). Do not leave it world-readable/writable in production.
+
+### 7. Verify
+- Backend boots without the "Failed to initialize Firebase" error (`firebase.service.ts`).
+- A push notification is delivered end-to-end (trigger a challenge update / chat message on stage).
+- The chat/notification RTDB writes appear under the database.
+
+---
+
+## Multi-environment mobile config (important caveat)
+
+`apps/mobile` currently commits **one** `google-services.json` (`android/app/`) and **one**
+`GoogleService-Info.plist` (`ios/`), pointing at the *existing* Firebase project. Pointing the app
+at **stage vs production** Firebase per build is **not yet wired up** and is a separate task:
+
+- **Android:** use `productFlavors` (e.g. `stage`/`prod`), each with its own
+  `android/app/src/<flavor>/google-services.json`.
+- **iOS:** use separate schemes/configurations, each bundling the matching `GoogleService-Info.plist`
+  (e.g. via a build-phase script that copies the right file).
+
+Until that's done, the mobile app talks to whichever single Firebase project its committed files
+belong to, regardless of which backend environment it hits. Track this before shipping real users to
+production. `[UNKNOWN — needs verification: decide flavor/scheme names and update the Fastlane lanes.]`
+
+## Relationship to the leaked key (`docs/known-issues.md` #6)
+
+The old project's service-account key (`health-bingo-a4f88`) was committed to git history and is a
+**live, compromised credential** until rotated. Standing up a **new** production Firebase project
+here is the clean fix: once production runs on the new project's key, the old project can be retired
+(or its key revoked), which fully neutralizes the exposure. Update #6 when that happens.

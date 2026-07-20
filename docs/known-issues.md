@@ -8,8 +8,11 @@ mobile app. Typecheck status (as of the 2026-06-27 sync): backend `tsc --noEmit`
 `astro check` clean; admin `tsc -b` passes; mobile `tsc --noEmit` reports **7 pre-existing**
 app-level errors (identical to the upstream `bingo` baseline — `theme.main`, implicit `any`,
 `Sound` possibly null — not introduced by the monorepo). **Still pending:**
-- Native builds: iOS (`pod install` + Xcode) and Android (Gradle) have not been run here.
-- A full root `npm run build` across all apps has not been re-run since the install.
+- **Mobile native builds now run in CI — RESOLVED 2026-07-17.** The Fastlane pipeline on the
+  self-hosted Mac runner builds and signs both iOS (archive + export) and Android (Gradle bundle),
+  and has successfully auto-submitted to TestFlight and Google Play internal testing (see #12). The
+  earlier "native builds not run here" gap is closed for mobile.
+- A full root `npm run build` across all workspace apps has not been re-run since the install.
 
 ### 2. Shared code now lives in `packages/*` (largely resolved)
 `@healthbingo/domain` (renamed from `@healthbingo/types` on 2026-06-28) is now the single source of
@@ -58,10 +61,14 @@ earlier per-endpoint / per-column thinness is closed.
   and `FIREBASE_PRIVATE_KEY`. The old file/inline resolution
   (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, local `*-firebase-adminsdk-*.json`) is
   **gone**. The pattern `apps/backend/src/config/*firebase-adminsdk*.json` remains gitignored.
-  **Still outstanding (ops, not code):** (a) the local `*-firebase-adminsdk-*.json` in the working
-  tree is now **unused dead material** and should be deleted; (b) the key was already committed in
-  history (commit `d7a544e`, the initial port) — it is **compromised and must be rotated in the
-  Firebase console**, and ideally purged from git history. Set the three `FIREBASE_*` credential vars
+  **Resolved 2026-07-17:** the dead local `*-firebase-adminsdk-*.json` file has been **deleted** from
+  the working tree (verified: no longer present and not git-tracked).
+  **STILL LIVE — top priority (ops, not code):** the key was committed in history (added in `d7a544e`,
+  the initial port; removed from the tree in `de58bb9`) and is **still recoverable** via
+  `git show d7a544e:apps/backend/src/config/health-bingo-a4f88-firebase-adminsdk-fbsvc-2ea199d779.json`.
+  **As of 2026-07-17 it has NOT been rotated** (confirmed) — the exposed key is a **live credential**.
+  It **must be rotated/revoked in the Firebase console** (only action that neutralizes the exposure),
+  and ideally the blob purged from git history afterward. Set the three `FIREBASE_*` credential vars
   as config vars on every backend deploy (see `docs/deployment.md`).
 
 ## Structural / tech-debt (from the 2026-07-01 structure review)
@@ -127,6 +134,12 @@ Low-priority, verified while documenting — batch into a future cleanup:
 - **Inlined magic UUID.** The weight-loss category id `a35c47e9-…` is a named constant in
   `challengeActivation.service` but **inlined** in `challenge.controller.createChallenge` and
   `leaderboard.controller`. Centralize into one shared constant.
+- **Web: broken Open Graph image.** `apps/web/src/config/site.ts` sets `ogImage: '/og-default.png'`,
+  but no `og-default.png` exists in `apps/web/public/` — social-share previews resolve to a 404. Add
+  the asset (or repoint `SITE.ogImage`) before launch.
+- **Web: dead hero asset.** `apps/web/src/assets/hero-app.png` is no longer imported anywhere — the
+  landing hero switched to the `public/` video reel (`hero-reel.mp4` + `hero-poster.png`). Delete the
+  unused PNG.
 
 ### 12. CI/CD blockers & follow-ups (2026-07-09)
 Introduced with the CI/CD pipeline (`docs/deployment.md`). None block the pipeline files themselves;
@@ -147,17 +160,15 @@ they block a *green* pipeline and a clean deploy.
   `sequelize-cli`, a backend **devDependency**. Heroku prunes devDeps after build, so each Heroku app
   must set `NPM_CONFIG_INCLUDE=dev` (documented in `docs/deployment.md`). Alternative future fix: move
   `sequelize-cli` to backend `dependencies`.
-- **Mobile CI/CD credentials — partially provisioned.** `apps/mobile/fastlane/{Fastfile,Appfile,
-  Matchfile}` are authored, the Mac VDS is registered as a self-hosted runner
-  (`docs/decisions/0004-self-hosted-macos-runner.md`), and the `fastlane match` cert repo
-  (`healthbingo-ios-certificates`, private) is bootstrapped with a real Distribution cert +
-  App Store provisioning profile. `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`,
-  and `APPLE_TEAM_ID` (`79PFQUPNG5`) are set on the `healthbingo` repo's Actions secrets.
-  **Still missing:** `APP_STORE_CONNECT_API_KEY_ID`/`_API_ISSUER_ID`/`_API_KEY_BASE64` (blocked on
-  an Admin/Account Holder on the Apple team generating the key — the logged-in account only has
-  App Manager access) and all five Android secrets (`GOOGLE_PLAY_JSON_KEY_BASE64`,
-  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-  `ANDROID_KEY_PASSWORD`) — Android signing/Play Console setup hasn't been started yet.
+- **Mobile CI/CD end-to-end — GREEN 2026-07-17.** The full Fastlane pipeline now builds, signs, and
+  **auto-submits both apps on a clean automated CI run** (no manual intervention): iOS → TestFlight
+  and Android → Google Play internal testing. All previously-missing credentials are now provisioned:
+  the Apple **`APP_STORE_CONNECT_API_KEY_ID`/`_API_ISSUER_ID`/`_API_KEY_BASE64`** key was generated,
+  and all five Android secrets (`GOOGLE_PLAY_JSON_KEY_BASE64`, `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) are set with Android
+  signing + the Play Console internal track configured. iOS signing is unchanged: `fastlane match`
+  cert repo (`healthbingo-ios-certificates`, private) with `MATCH_GIT_URL`, `MATCH_PASSWORD`,
+  `MATCH_GIT_BASIC_AUTHORIZATION`, and `APPLE_TEAM_ID` (`79PFQUPNG5`) on the repo's Actions secrets.
   `MATCH_GIT_BASIC_AUTHORIZATION`'s underlying GitHub token has **no expiration** (deliberate — it's
   scoped to just the `healthbingo-ios-certificates` repo with Contents: Read-only, so the tradeoff
   favors not having CI silently break over rotation hygiene).
@@ -230,10 +241,11 @@ they block a *green* pipeline and a clean deploy.
   `/Users/runner` account, which doesn't exist on the self-hosted Mac (actual user: `rentamac`).
   Fixed by dropping the action from the `ios` job entirely and adding a plain `bundle install`
   step instead, relying on the rbenv-installed Ruby from the one-time machine setup in this same
-  doc. **Flagged but not yet confirmed:** if the launchd-run runner service's non-interactive
-  process doesn't have rbenv's shims on `PATH` (rbenv is typically only wired into interactive
-  shell rc files like `~/.zshrc`), `bundle install` may fail with `command not found` — if so, add
-  `eval "$(rbenv init -)"` to a file the launchd process actually sources (e.g. `~/.zshenv`, which
+  doc. **Confirmed OK 2026-07-17:** the launchd runner's `bundle install` ran with no extra `PATH`
+  setup on this Mac VDS — likely because the machine had already been used to build/run the app
+  locally, so rbenv's environment was in place. Caveat for a from-scratch rebuild: if a fresh
+  launchd runner's non-interactive process can't find rbenv's shims (`command not found`), add
+  `eval "$(rbenv init -)"` to a file it sources for non-interactive shells (e.g. `~/.zshenv`, which
   loads for both interactive and non-interactive shells), not just `~/.zshrc`.
 - **`apps/mobile` npm ci fails on a truly fresh checkout with `tsc: command not found` — RESOLVED
   2026-07-16, real root cause (not the earlier `moduleResolution` fix).** This is the actual reason

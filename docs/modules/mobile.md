@@ -75,6 +75,21 @@ Compose services + stores (barrel `index.ts`). Key ones:
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
 - `useWhatsNextTutorial` — host tutorial stepper (over `hostTutorial.store`). `useToast` — toast API (see `provider/toast.provider`).
 
+## Types (`src/types`)
+Client-side API/UI contract types, one file per domain, re-exported by `index.ts`. As with admin
+(known-issue #2) these are **re-declared locally** rather than imported from `@healthbingo/domain`,
+and use camelCase client shapes — treat the domain package as the source of truth when they conflict.
+| File | Exports | Notes |
+|---|---|---|
+| `bingo.type.ts` | `BingoCard` | Board card as the app renders it. |
+| `challenge.type.ts` | `Challenge` | Challenge shape consumed across the play/create flows. |
+| `chat.type.ts` | `ChatSender`, `ChatMessage`, `GetMessagesParams` | Chat message + paginated-fetch params (REST + realtime). |
+| `leaderboard.type.ts` | `LeaderboardEntry` | One ranked row. |
+| `participant.type.ts` | `Participant` | Roster row. **Not re-exported by `index.ts`** — imported directly from `@/types/participant.type`. |
+| `navigation.type.ts` | `RootStackParamList`, `AuthStackParamList`, `DashboardStackParamList`, `CreateChallengeStackParamList`, `JoinChallengeStackParamList`, `ChallengeStackParamList` | React Navigation param lists — one per navigator in `src/navigation`; the typed contract for every `navigate()` call. |
+| `toast.type.ts` | `ToastType`, `ToastPosition`, `ToastAction`, `ToastOptions` | Toast API shapes (consumed by `provider/toast.provider` + `useToast`). |
+| `user.type.ts` | `User` | Authenticated-user shape held in `auth.store`. |
+
 ## Utils (`src/utils`)
 | File | Exports | Logic |
 |---|---|---|

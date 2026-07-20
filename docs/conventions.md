@@ -29,8 +29,10 @@ editing — they differ deliberately by stack.
 - **Language:** TypeScript (strict), compiled with `tsc` to `dist/`.
 - **Layering:** `routes/ → controllers/ → services/ → database/models/`. Keep HTTP concerns in
   controllers, business logic in services, persistence in models.
-- **Files are suffix-named by role:** `*.route.ts`, `*.controller.ts`, `*.service.ts`,
-  `*.interface.ts`, `*.schema.ts`. Models are PascalCase class files (`User.ts`).
+- **Files are suffix-named by role:** `*.route.ts`, `*.controller.ts`, `*.service.ts`, `*.schema.ts`.
+  Models are PascalCase class files (`User.ts`). Domain types are no longer local `*.interface.ts`
+  files — they live in `@healthbingo/domain` (flat, suffix-less) and are re-exported through the
+  `src/interfaces/index.ts` barrel; see `docs/modules/packages.md`.
 - **Validation:** Joi schemas in `src/schemas`, applied via `express-joi-validation`.
 - **DB columns are snake_case; model attributes/associations use the documented foreign keys**
   (e.g. `organizer_id`, `user_id`, `challenge_id`) — see `docs/data-model.md`.

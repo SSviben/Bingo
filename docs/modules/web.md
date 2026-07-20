@@ -3,9 +3,11 @@
 Astro 5 + Tailwind marketing/landing website (healthbingo.com.au). Path: `apps/web`.
 
 ## Responsibilities
-Public marketing site. The static pages **do not call the backend** and ship static HTML; the only
-client-side interactivity is CSS-only (`<details>` for the mobile menu and FAQ accordions — zero JS).
-The site additionally hosts a single serverless **Cloudflare Pages Function** (`functions/`) that
+Public marketing site. The static pages **do not call the backend** and ship static HTML. Client-side
+interactivity is almost entirely CSS-only (`<details>` for the mobile menu and FAQ accordions); the one
+exception is a tiny inline `<script>` on the landing page that pauses the autoplaying hero reel when the
+visitor has `prefers-reduced-motion: reduce`. The site additionally hosts a single serverless
+**Cloudflare Pages Function** (`functions/`) that
 relays the Sign in with Apple callback for the mobile app — see **Pages Functions** below.
 
 ## Config & data (`src/config`, `src/data`, `src/content.config.ts`)
@@ -35,7 +37,7 @@ charset/viewport/favicon/`theme-color` (#07901E), a "Skip to content" a11y link,
 ## Pages (`src/pages`)
 | Path | File | Code logic |
 |---|---|---|
-| `/` | `index.astro` | Landing page. Local `steps` + `features` arrays drive the "How it works" / "Features" grids; feature rows may carry an imported check icon (`assets/features/check-coral|navy|green.png`) rendered via `<Image>`. `faqs = FAQS.slice(0,3)` for the teaser. Includes a "Why it works" teaser section (after How it works, before Features) linking to `/why-it-works`. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
+| `/` | `index.astro` | Landing page. The hero is an **autoplaying, muted, looping `<video id="hero-reel">`** served from `public/` (`<source src="/hero-reel.mp4">`, `poster="/hero-poster.png"`); a small inline `<script>` at the bottom of the page strips `autoplay` and pauses the reel when `prefers-reduced-motion: reduce` (the poster stays visible). Local `steps` + `features` arrays drive the "How it works" / "Features" grids; feature rows may carry an imported check icon (`assets/features/check-coral|navy|green.png`) rendered via `<Image>`. `faqs = FAQS.slice(0,3)` for the teaser. Includes a "Why it works" teaser section (after How it works, before Features) linking to `/why-it-works`. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
 | `/why-it-works` | `why-it-works.astro` | Explains the behavioural-science rationale. Local `bingoMethod` array (5 rows: B/I/N/G/O — each with letter, name, "brain loves to…" line, body, paired `bg`/`text` colours, emoji) renders **The BINGO Method™** section. Intro + closing callout + `<StoreButtons context="why-it-works">` CTA. |
 | `/faq` | `faq.astro` | Renders the full `FAQS` list as `<details>` accordions. `jsonLd` = **FAQPage** (all FAQs) + **BreadcrumbList**. |
 | `/blog` | `blog/index.astro` | `getCollection('blog', ({data}) => !data.draft)` sorted by `pubDate` desc. `dateFmt` = `Intl.DateTimeFormat('en-AU', {dateStyle:'medium'})`. Renders post cards (tags, title link `/blog/${post.id}`, date). `jsonLd` = **Blog**. |
@@ -49,8 +51,16 @@ Cloudflare Pages Functions — file-based serverless routes deployed alongside t
 |---|---|---|
 | `functions/auth/apple/callback.js` | `POST`/`GET` `/auth/apple/callback` | Sign in with Apple redirect relay for the mobile app's Android (web-OAuth) flow. `onRequestPost` reads Apple's `form_post` body (`id_token`, `code`, `state`, `user`), copies every field onto the request URL's query string, and returns a **303** redirect to the same URL (forcing a follow-up GET a WebView can read). `onRequestGet` returns a plain-text "Sign in complete" fallback. The path must exactly match the Apple Services ID `redirectUri` and the mobile app's `APPLE_REDIRECT_URI` (`https://healthbingo.com.au/auth/apple/callback`). |
 
-## Assets (`src/assets`)
-`logo.png` (Header), `icon.png` (Footer + app mark), `hero-app.png` (hero art), `og-default.png` referenced via `SITE.ogImage`, and `features/check-{coral,navy,green}.png` (feature-list check marks). Imported through `astro:assets` `<Image>` for optimisation.
+## Assets
+Two homes:
+- **`src/assets/`** — imported through `astro:assets` `<Image>` for optimisation/hashing: `logo.png`
+  (Header), `icon.png` (Footer + app mark), and `features/check-{coral,navy,green}.png` (feature-list
+  check marks). **`hero-app.png` is now unused** — the landing hero switched to the `public/` video reel,
+  so the file is dead and importable-but-unimported (a removal candidate).
+- **`public/`** — served verbatim at the site root (no processing): `hero-reel.mp4` + `hero-poster.png`
+  (the landing hero video + its poster), `favicon.svg` (referenced by `BaseLayout`), `robots.txt`, and
+  `llms.txt`. **`SITE.ogImage` points at `/og-default.png`, but no such file exists in `public/`** — the
+  Open Graph image is currently a broken reference (add the file or fix the path before launch).
 
 ## Stack notes
 - Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`. Path alias `@/*` → `src/*`.

@@ -2,7 +2,74 @@
 
 One entry per session that touches code or documents. Newest first.
 
-## 2026-07-13 — Mobile: author Fastlane, move iOS CI to self-hosted Mac VDS runner
+## 2026-07-19 — Docs: full code↔doc audit (node16, web hero, mobile types)
+
+**Workflow:** 3 (document sync — no product code touched). **Apps:** none (docs only).
+
+Swept every module/feature doc against the current source tree. Verified the countable claims all
+still hold (migrations 30 / seeders 3 / domain modules 17 / award-point values / route map / all
+feature-doc file references resolve), then fixed the drift that had accumulated:
+
+- **`docs/modules/backend.md` (Jobs)** — `startJobScheduler()` is now `async` and loads node-cron via
+  a dynamic `await import('node-cron')` (needed under `node16` module resolution); documented the
+  dynamic import and the sequential `runDailyJobs` order (commit `772aab9`).
+- **`docs/modules/packages.md` (`@healthbingo/tsconfig`)** — `node.json` now uses
+  `module`/`moduleResolution: node16` (deliberate move off the deprecated `node10` to unblock a clean
+  `npm ci`); dropped the now-inaccurate "behavior-neutral" framing and tied it to the scheduler's
+  dynamic import.
+- **`docs/modules/web.md`** — the landing hero switched from a static `<Image src=hero-app.png>` to an
+  autoplaying `public/` **`<video>` reel** (`hero-reel.mp4` + `hero-poster.png`) with a
+  `prefers-reduced-motion` pause `<script>`. Corrected the "zero JS" responsibilities claim, rewrote
+  the `/` page row, and split the Assets section into `src/assets/` vs `public/` — flagging
+  `hero-app.png` as now-dead and `SITE.ogImage → /og-default.png` as a **broken reference** (file
+  absent from `public/`).
+- **`docs/conventions.md`** — removed the stale `*.interface.ts` backend suffix (0 such files remain;
+  domain types now live in `@healthbingo/domain`, flat and suffix-less).
+- **`docs/modules/mobile.md`** — added a missing **`src/types/` section** (8 previously-undocumented
+  type modules), noting the local re-declaration drift vs `@healthbingo/domain` and that
+  `participant.type.ts` is omitted from the barrel.
+- **`docs/known-issues.md` §11** — logged the two new web asset findings (broken OG image, dead
+  `hero-app.png`).
+- **`CLAUDE.md` (Workflow 3)** — codified the doc purpose ("docs exist so an AI can understand the
+  current project + status") and the **three doc-sync rules** to apply on every code↔doc sync: add
+  missing docs, update stale docs, remove docs that no longer help.
+
+## 2026-07-17 — Docs: mobile CI/CD confirmed green end-to-end (TestFlight + Play internal)
+
+**Workflow:** 2 (doc sync — status update, no code touched). **Apps:** none (docs only).
+
+The mobile Fastlane pipeline completed a **clean automated CI run** that built, signed, and
+auto-submitted **both** apps with no manual intervention: iOS → TestFlight and Android → Google
+Play internal testing. Updated `docs/known-issues.md` to reflect the new reality:
+
+- **#1** — mobile native builds now run in CI (iOS archive/export + Android Gradle bundle);
+  the "native builds not run here" gap is closed for mobile.
+- **#12 "Mobile CI/CD credentials — partially provisioned" → "GREEN 2026-07-17."** The previously
+  "still missing" credentials are all provisioned: Apple App Store Connect API key
+  (`APP_STORE_CONNECT_API_KEY_ID`/`_API_ISSUER_ID`/`_API_KEY_BASE64`) generated, and all five
+  Android secrets set with Android signing + the Play Console internal track configured.
+- **#12 rbenv/launchd concern** — confirmed OK: the launchd runner's `bundle install` ran with no
+  extra `PATH` setup on the Mac VDS (the machine had prior local app builds, so rbenv was in place);
+  kept the from-scratch-rebuild caveat as a note.
+
+**Still open (unchanged):** Mac VDS remains a single point of failure for iOS ships with no
+redundant runner / monitoring (#12); Cloudflare Pages + Heroku-24 Node 24 deploy smoke-test (#12).
+`docs/deployment.md`'s required-secrets table needed no change (it's a reference, not a status).
+
+Also re-audited **#6 (Firebase key)**: code path confirmed env-var-only ([env.ts:52-55]), and the
+dead local `*-firebase-adminsdk-*.json` is now deleted from the tree — marked those resolved. But
+the key is **still recoverable from git history** (`d7a544e`) and **has not been rotated** (confirmed
+with the maintainer), so it remains a **live credential** and stays the top open security item.
+
+Authored **`docs/firebase-setup.md`** — a step-by-step guide for standing up separate stage +
+production Firebase projects: a non-technical client-facing section (create both projects, add the
+developer as Owner) and a developer post-invite checklist (create Realtime Database, generate the
+service-account key → the four `FIREBASE_*` values, register Android `com.healthbingo` / iOS
+`com.healthbingo.app`, upload the APNs key, set Heroku config vars per env). Derived the required
+Firebase products (RTDB + FCM) and app IDs from `firebase.service.ts` / the mobile native config.
+Flagged the unresolved **multi-environment mobile config** (single committed `google-services.json` /
+`GoogleService-Info.plist`) and tied the new-prod-project path to retiring the leaked-key exposure
+(#6). Added the doc to the `CLAUDE.md` Document Map.
 
 **Workflow:** 1 (new capability — mobile CI/CD deploy mechanism). **Apps:** mobile, CI (docs +
 workflow only; no product code touched).

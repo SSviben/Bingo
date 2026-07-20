@@ -76,9 +76,11 @@ returned by the API (secrets/internal fields stripped). Only the non-obvious spe
 | `plan.ts` | `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`, `PaymentPlan`, `PaymentPlans` | Imports `CategoryPlan`. `PaymentPlans` catalogue (price in **cents**): Free $0 / 2wk / 3 players; Premium $24.99 / 12wk / 10; Pro $34.99 / 16wk / 20 (Pro adds weight tracking + badges). `APPLE_PRODUCT_IDS` are the **canonical** IAP defaults; backend layers `APPLE_IAP_*_ID` env overrides on top. |
 
 ## `@healthbingo/tsconfig`
-`base.json` (safe common options) → `node.json` (backend, CommonJS/strict) and `react.json`
-(admin, Vite/bundler). Presets mirror each app's prior options exactly, so adopting them is
-behavior-neutral. Web keeps Astro's preset; mobile keeps the React Native preset.
+`base.json` (safe common options) → `node.json` (backend, strict, `module`/`moduleResolution: node16`)
+and `react.json` (admin, Vite/bundler). The presets otherwise mirror each app's prior options; the one
+deliberate change is `node.json` moving to `node16` module resolution (from the deprecated `node10`) to
+clear the `tsc` deprecation that was blocking a clean `npm ci` — this is what requires the backend job
+scheduler's dynamic `import('node-cron')`. Web keeps Astro's preset; mobile keeps the React Native preset.
 
 ## `@healthbingo/eslint-config`
 Two entry points because the apps straddle an ESLint major:

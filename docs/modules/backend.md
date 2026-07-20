@@ -100,7 +100,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `verificationCode.service.ts` | `generateVerificationCode`, `verifyCode`. |
 
 ## Jobs (`src/jobs`)
-`startJobScheduler()` (`index.ts`) registers all jobs on node-cron `0 0 * * *`, `Australia/Sydney`.
+`startJobScheduler()` (`index.ts`) is `async` and pulls in node-cron via a dynamic `await import('node-cron')` (required under the `node16` module resolution so the CommonJS `node-cron` interops cleanly), then registers `runDailyJobs` on `0 0 * * *`, `Australia/Sydney`. `runDailyJobs` runs the jobs sequentially inside one try/catch: `calculatePoints` → `advanceToNextWeek` → `expireElapsedChallenges` → `moveFinishingChallenges` → `sendNotificationForWeighIn` → `sendAutoRolloverReminder`.
 | File | Export(s) | Logic |
 |---|---|---|
 | `pointCalculator.ts` | `calculatePoints`, `calculatePointsForBingoTask(bingoTask)` | `calculatePoints` runs only for ACTIVE challenges whose `starting_day_of_week` is today, on the current bingo task. Per task it computes **bingo-completion** points (first completer +3 = COMPLETE+WINNER, others +1 = COMPLETE), **weight-loss** points (Pro only; top %-loser +3 = HIGHEST+ANY, others +1 = ANY), and a **streak** bonus (+1 if the participant earned any award the previous week), then writes `participant.points` and `progress.awards`. **Note:** point values are hardcoded (3/1) rather than summed from the domain `AwardPoints` map; a stray `console.log` remains. |

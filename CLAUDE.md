@@ -57,6 +57,7 @@ Before any work, identify which documents apply to your task and read them first
 | `docs/modules/packages.md` | Shared `packages/*` — what each is, how apps consume them | When changing shared types/configs/utils or adding a package |
 | `docs/features/*.md` | Feature-level specs — behavior, edge cases, implementation files | When updating, debugging, or verifying a specific feature |
 | `docs/deployment.md` | CI/CD pipeline, env↔branch mapping, host setup (Heroku/Cloudflare/stores), required secrets | When changing CI, deploy config, or shipping any app |
+| `docs/firebase-setup.md` | Step-by-step Firebase project setup (stage + prod): client-facing creation/invite guide + developer post-invite checklist | When provisioning Firebase, wiring FCM/RTDB, or setting `FIREBASE_*` config vars |
 | `docs/testing.md` | Test strategy, coverage, tooling | Before writing or reviewing tests |
 | `docs/known-issues.md` | Active bugs, technical debt, flagged risks | Always — check before starting, update when you find new issues |
 | `docs/changelog.md` | What changed, when, and why — one entry per code-touching session | Append at end of every session |
@@ -174,6 +175,22 @@ Apply the **Document Maintenance Rules** (changelog, Document Map, README, …),
 ### WORKFLOW 3 — Refactoring
 
 **Goal:** Improve code quality and sync all documents with the current reality of the code. Leave the project more honest than you found it.
+
+**Why docs exist (the purpose that governs every sync):** `docs/` exists so that an AI (or a human)
+can understand the **current project and its current status** from the docs alone. Every sync decision
+serves that goal.
+
+**The three doc-sync rules — apply them every time you sync code and docs:**
+1. **Add what's missing.** If the code implements something that the docs don't describe, write it into
+   the right doc (at the file-level depth in **Documentation Depth**). Undocumented code is invisible to
+   the next session.
+2. **Update what's stale.** If a doc describes old code — behavior, file names, counts, versions, flags
+   that no longer match the source — correct it to the current reality. Verify counts/paths against the
+   code, don't trust the existing prose.
+3. **Remove what doesn't help.** If a doc (or a passage) no longer helps an AI understand the current
+   situation — it describes deleted code, duplicates another doc, or is pure noise — cut it. Keep the
+   canonical-document deprecation rule (never silently delete a whole canonical doc; deprecate with a
+   pointer), but trim stale passages freely.
 
 **What refactoring is:**
 - Removing dead code (unused functions, variables, imports, routes)
