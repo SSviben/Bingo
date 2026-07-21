@@ -113,14 +113,7 @@ npm run db:reset     # Drop, create, migrate, and seed the database
 - Input validation with Joi (`express-joi-validation`)
 - Password hashing with bcryptjs
 
-## Admin Chat Environment
-
-Configure these environment variables to enable admin chat with OpenAI and MCP Toolbox:
-
-- `OPENAI_API_KEY`: OpenAI API key used for chat completion requests
-- `OPENAI_MODEL`: Optional model override (defaults to `gpt-4o-mini`)
-- `TOOLBOX_URL`: Base URL for the Toolbox server
-- `TOOLBOX_TOOLSET_NAME`: Toolbox toolset name (for example, `database`)
+## Environment
 
 See `.env.example` for the full list of supported environment variables (database, auth, Google/Apple
 sign-in, Apple IAP, email, Stripe, Firebase, and AWS S3).

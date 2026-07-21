@@ -1,5 +1,4 @@
 export * from './auth.schema';
-export * from './adminChat.schema';
 export * from './bingoCard.schema';
 export * from './bingoTask.schema';
 export * from './challenge.schema';

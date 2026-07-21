@@ -3,7 +3,6 @@ import advanceToNextWeek from '../jobs/advanceToNextWeek';
 import { sendNotificationForWeighIn } from '../jobs/notification';
 import { calculatePoints } from '../jobs/pointCalculator';
 import authRoutes from './auth.routes';
-import adminChatRoutes from './adminChat.route';
 import bingoCardRoutes from './bingoCard.route';
 import challengeRoutes from './challenge.route';
 import challengeCategoryRoutes from './challengeCategory.route';
@@ -32,7 +31,6 @@ router.post('/test/calculate-points', async (_req, res) => {
 
 // Auth routes
 router.use('/auth', authRoutes);
-router.use('/admin-chat', adminChatRoutes);
 router.use('/user', userRoutes);
 router.use('/promo', promoRoutes);
 router.use('/challenge-category', challengeCategoryRoutes);

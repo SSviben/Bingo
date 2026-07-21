@@ -72,7 +72,7 @@ behavior is in `docs/features/*.md`.
 | PATCH | `/:id` | admin | `updatePromo` |
 | DELETE | `/:id` | admin | `deletePromo` |
 
-## `/api/challenge-category`, `/api/bingo-card`, `/api/admin-chat`
+## `/api/challenge-category`, `/api/bingo-card`
 | Method | Path | Auth | Controller |
 |---|---|---|---|
 | GET | `/api/challenge-category` | user | `getChallengeCategories` |
@@ -80,7 +80,6 @@ behavior is in `docs/features/*.md`.
 | GET | `/api/bingo-card` | user | `getBingoCards` |
 | POST | `/api/bingo-card` | admin | `createBingoCard` |
 | DELETE | `/api/bingo-card/:id` | admin | `deleteBingoCardById` |
-| POST | `/api/admin-chat` | admin | `sendAdminChatMessage` |
 
 ## `/api/payment` (`payment.route.ts`)
 | Method | Path | Auth | Purpose |

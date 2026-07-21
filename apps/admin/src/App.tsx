@@ -8,14 +8,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import BingoCardManagement from './pages/BingoCardManagement';
 import ChallengeManagement from './pages/ChallengeManagement';
-import ComingSoon from './pages/ComingSoon';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
 import PromoCodeManagement from './pages/PromoCodeManagement';
 import Revenue from './pages/Revenue';
 import UserManagement from './pages/UserManagement';
-// AdminChat is implemented but held behind a "Coming Soon" placeholder for now.
-// import AdminChat from './pages/AdminChat';
 
 const queryClient = new QueryClient();
 
@@ -94,19 +91,6 @@ const App = () => (
                 <ProtectedRoute>
                   <MainLayout>
                     <PromoCodeManagement />
-                  </MainLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin-chat"
-              element={
-                <ProtectedRoute>
-                  <MainLayout>
-                    <ComingSoon
-                      title="Admin Chat"
-                      description="Admin Chat is coming soon. We're putting the finishing touches on it."
-                    />
                   </MainLayout>
                 </ProtectedRoute>
               }

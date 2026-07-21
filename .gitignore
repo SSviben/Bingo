@@ -54,9 +54,6 @@ Thumbs.db
 .qoder/rules/byterover-rules.md
 .augment/rules/byterover-rules.md
 
-# Backend — MCP toolbox local binary
-apps/backend/mcp-toolbox/
-
 # Backend — Firebase admin service-account private key (load via FIREBASE_SERVICE_ACCOUNT env)
 apps/backend/src/config/*firebase-adminsdk*.json
 

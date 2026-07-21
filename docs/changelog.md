@@ -2,6 +2,38 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-21 — Remove the admin-chat feature (toolbox / OpenAI) end-to-end
+
+**Workflow:** 2 (feature removal). **Apps:** backend, admin.
+
+Removed the entire admin-chat assistant, which existed only to expose `@toolbox-sdk/core`
+(MCP-style) read-only DB tools to an OpenAI chat loop. Both consumers (`backend`, `admin`) and all
+supporting config/docs are gone. Backend + admin typecheck clean (`turbo run check`).
+
+- **Backend — deleted:** `services/adminChat.{service,constants,normalize}.ts`,
+  `controllers/adminChat.controller.ts`, `routes/adminChat.route.ts`, `schemas/adminChat.schema.ts`,
+  `types/adminChat.types.ts`, `types/toolbox-sdk-core.d.ts` (the now-empty `src/types/` dir was
+  removed).
+- **Backend — unwired:** dropped the `adminChatRoutes` import + `/admin-chat` mount from
+  `routes/index.ts`, the `adminChat.schema` re-export from `schemas/index.ts`, and the
+  `openai`/`toolbox` fields (+ `// OpenAI` block) from `config/env.ts`. Removed `@toolbox-sdk/core`
+  and `openai` from `apps/backend/package.json` (both were admin-chat-only) and regenerated the root
+  `package-lock.json`. Stripped the `Admin Chat (OpenAI + MCP Toolbox)` block from `.env.example`,
+  the `mcp-toolbox/` ignore from `.gitignore`, and the Admin-Chat env section from
+  `apps/backend/README.md`.
+- **Admin — deleted:** `pages/AdminChat.tsx`, `services/adminChatService.ts`, `types/adminChat.ts`,
+  `utils/adminChat{Format,FollowUp}.ts`, `components/AdminChatFollowUpPanel.tsx`, and the now-unused
+  `pages/ComingSoon.tsx` (admin-chat was its only consumer).
+- **Admin — unwired:** removed the `/admin-chat` route + commented `AdminChat`/`ComingSoon` imports
+  from `App.tsx`, the `adminChat` barrel export from `types/index.ts`, the `Admin Chat` nav item +
+  now-unused `Bot` icon + dead `comingSoon` flag/badge from `Sidebar.tsx`, and the `admin-chat`
+  path/title mappings from `MainLayout.tsx`.
+- **Docs:** removed the feature from `architecture.md`, `modules/backend.md` (controllers/services/
+  schemas/types tables + toolbox "Other" note), `modules/admin.md` (routes/utils/services/types/
+  components + fixed the `/` route row which wrongly cited the deleted `ComingSoon.tsx`), `api.md`
+  (dropped `POST /api/admin-chat`), `conventions.md` (comment example), `known-issues.md` (resolved
+  file-split notes for the deleted files), and both READMEs.
+
 ## 2026-07-19 — Docs: full code↔doc audit (node16, web hero, mobile types)
 
 **Workflow:** 3 (document sync — no product code touched). **Apps:** none (docs only).

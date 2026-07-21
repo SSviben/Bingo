@@ -11,13 +11,12 @@ Zustand stores or local React state.
 | Route | Page | Uses | Purpose |
 |---|---|---|---|
 | `/login` | `Login.tsx` | `useAuth().login` | Operator login (only unprotected route). |
-| `/` | `ComingSoon.tsx` / dashboard home | — | Landing after login. |
+| `/` | `UserManagement.tsx` (same as `/users`) | see `/users` | Landing after login. |
 | `/users` | `UserManagement.tsx` | `useUsers` + `userStore`, `CreateAdminModal`, `SortableTable` | List/search/paginate users; create admins; delete. |
 | `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. |
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
 | `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. |
 | `/promocodes` | `PromoCodeManagement.tsx` | `usePromoCodes` + `promoCodeStore` | CRUD promo codes; **inline** create/edit modals (dup — see known-issues #7). |
-| `/admin-chat` | `AdminChat.tsx` | `adminChatService`, `utils/adminChatFormat`, `utils/adminChatFollowUp`, `AdminChatFollowUpPanel` | OpenAI-backed admin chat. **Implemented but gated behind `ComingSoon` in `App.tsx`** (intentional, not dead). |
 | `*` | `NotFound.tsx` | — | 404. |
 
 All routes except `/login` are wrapped in `ProtectedRoute`.
@@ -30,12 +29,6 @@ All routes except `/login` are wrapped in `ProtectedRoute`.
 | `contexts/AppContext.tsx` | `AppProvider`, `useAppContext` | Tiny context holding `sidebarOpen` + `toggleSidebar` for the layout shell. |
 | `lib/utils.ts` | `cn(...inputs)` | shadcn helper: `twMerge(clsx(inputs))` for conditional Tailwind classes. |
 
-## Admin-chat utilities (`src/utils`)
-| File | Exports | Code logic |
-|---|---|---|
-| `adminChatFormat.ts` | `formatAdminChatAnswer(content)` | If the assistant reply is a JSON string (`{`/`[`), parse and pretty-render it as markdown (nested objects → `**key**: value`, arrays of objects → bullet rows via `formatObjectList`); otherwise return the raw text. Internal helpers `formatCell`/`formatObjectList`/`formatParsedValue`. |
-| `adminChatFollowUp.ts` | `FollowUpSelections` type, `buildFollowUpSummary(followUp, selections)` | Turns the user's follow-up choices into a prompt appendix. Maps selection ids → labels, then infers **tool parameters**: `inferDaysFromLabel` (`"last N days"`→N, `"all time"`→0, `"today"`→1) and `inferStatusFromLabel` (validates against the 6 challenge statuses). Appends explicit "you must call DB tools with these params, don't invent counts" instructions. |
-
 ## Services (`src/services`) — thin API wrappers, each a singleton class instance
 | File | Methods | Endpoints |
 |---|---|---|
@@ -45,7 +38,6 @@ All routes except `/login` are wrapped in `ProtectedRoute`.
 | `bingoCardService.ts` | `getBingoCards(categoryId?,page?,size?,search?)`, `createBingoCard`, `deleteBingoCard`, `getChallengeCategories` | `GET/POST/DELETE /api/bingo-card`, `GET /api/challenge-category`. Defaults empty arrays/pagination if missing. |
 | `challengeService.ts` | `getChallenges(params)` (uses `apiRequestRaw` for top-level `pagination`), `startNextWeek`, `deleteChallenge`, `updateChallengeStatus` | `GET /api/challenge/admin`, `POST …/start-next-week`, `DELETE …/:id`, `PATCH …/:id/status`. |
 | `promoCodeService.ts` | `getPromoCodes`, `createPromoCode`, `updatePromoCode`, `deletePromoCode`, `togglePromoCodeStatus` | `GET/POST /api/promo`, `PATCH/DELETE /api/promo/:id`, `PATCH …/:id/toggle`. |
-| `adminChatService.ts` | `send(messages)` (strips to `{role,content}`) | `POST /api/admin-chat`. |
 
 ## Stores (`src/stores`) — Zustand + `persist`
 | File | State | Notes |
@@ -72,8 +64,7 @@ Client-side API contract types, split by domain into sibling files and re-export
 `LoginRequest`), `promo.ts` (`PromoCode` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
 +Create/Update), `common.ts` (`Theme`), `revenue.ts` (`RevenuePeriod` +
 `Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`), `challenge.ts`
-(`ChallengeCategory`, `Challenge`/`ChallengeStatus`/`ChallengePlan` +organizer/pagination/response),
-and `adminChat.ts` (`AdminChat*` follow-up types consumed by the chat utils/panel).
+(`ChallengeCategory`, `Challenge`/`ChallengeStatus`/`ChallengePlan` +organizer/pagination/response).
 > **Drift vs `@healthbingo/domain` (known-issue #2):** these are **re-declared locally**, not imported
 > from the domain package, and have diverged — timestamps are camelCase (`createdAt`/`updatedAt`) vs the
 > domain's snake_case; `ChallengePlan` adds `'basic'` (absent from domain `CategoryPlan`); admin
@@ -82,7 +73,7 @@ and `adminChat.ts` (`AdminChat*` follow-up types consumed by the chat utils/pane
 ## Components (`src/components`)
 App-specific: `MainLayout`, `Sidebar`, `SortableTable` (reusable sortable/paginated table used by the
 management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, `SignIn`,
-`AdminChatFollowUpPanel`, `theme-provider`. Plus `ui/` = 50 vendored shadcn primitives
+`theme-provider`. Plus `ui/` = 50 vendored shadcn primitives
 (**budget-exempt**, see `docs/conventions.md`).
 
 ## Stack notes

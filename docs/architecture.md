@@ -29,8 +29,8 @@ admin dashboard and the mobile app are its primary clients. The marketing websit
 ```
 
 External services the backend integrates with: **PostgreSQL** (Sequelize), **Stripe** (payments),
-**Firebase / FCM** (push + realtime chat data), **AWS S3** (media uploads), **OpenAI** (admin chat
-assistant), **Google & Apple** sign-in, and **SMTP** (Nodemailer email).
+**Firebase / FCM** (push + realtime chat data), **AWS S3** (media uploads),
+**Google & Apple** sign-in, and **SMTP** (Nodemailer email).
 
 ## The four apps
 
@@ -44,7 +44,7 @@ JSON body parsing (10 mb), Morgan logging, a global rate limiter, then mounts al
 ### `apps/admin` — `@healthbingo/admin`
 Vite + React 18 + TypeScript single-page app using shadcn/ui (Radix + Tailwind), React Router,
 and TanStack Query. Authenticated dashboard for operators: user management, challenge management,
-bingo-card management, promo codes, revenue, and an AI-assisted admin chat. All routes except
+bingo-card management, promo codes, and revenue. All routes except
 `/login` are wrapped in a `ProtectedRoute`.
 
 ### `apps/web` — `@healthbingo/web`

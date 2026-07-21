@@ -60,10 +60,4 @@ export const env = {
   awsAccessKeyId: raw['AWS_ACCESS_KEY_ID'] || '',
   awsSecretAccessKey: raw['AWS_SECRET_ACCESS_KEY'] || '',
   awsS3BucketName: raw['AWS_S3_BUCKET_NAME'] || 'health-bingo',
-  
-  // OpenAI  
-  openaiApiKey: raw['OPENAI_API_KEY'],
-  openaiModel: raw['OPENAI_MODEL'],
-  toolboxUrl: raw['TOOLBOX_URL'],
-  toolboxToolsetName: raw['TOOLBOX_TOOLSET_NAME'],
 };

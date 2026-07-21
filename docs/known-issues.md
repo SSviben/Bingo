@@ -81,11 +81,8 @@ logic ≤200). None are bugs — they are behavior-preserving split candidates. 
 incrementally, one file per change, with a typecheck/build after each.
 
 **Resolved so far (2026-07-09 refactor pass — behaviour-preserving, typecheck-verified):**
-- `services/adminChat.service.ts` 468 → **233** — prompt/schema constants extracted to
-  `adminChat.constants.ts` (77), response normalisers to `adminChat.normalize.ts` (167). The
-  remaining 233 is the irreducible OpenAI tool-calling loop (`executeAdminChat`); left near-budget.
 - `admin/src/types/index.ts` 245 → **7** — split by domain into `auth.ts`/`promo.ts`/`bingoCard.ts`/
-  `common.ts`/`revenue.ts`/`challenge.ts`/`adminChat.ts`; `index.ts` is now a re-export barrel.
+  `common.ts`/`revenue.ts`/`challenge.ts`; `index.ts` is now a re-export barrel.
 
 **Remaining backlog** (line counts approximate at audit time):
 - **Backend** (`src/`, ≤200): `controllers/challenge.controller.ts` (649),

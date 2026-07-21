@@ -16,9 +16,8 @@ editing — they differ deliberately by stack.
   the exact dev/CI version `24.13.1` (Node 24 LTS). The backend is the strictest consumer (Heroku
   reads `engines`).
 - **Comments:** no block comments (`/* … */`, `/** … */`) in source. Code-level explanation lives in
-  `docs/`, not inline. Where a note is genuinely necessary (e.g. the ESM dynamic-import workaround in
-  `adminChat.service.ts`), use a **single-line** `//` comment only. JSX section labels
-  (`{/* … */}`) are treated as block comments and removed.
+  `docs/`, not inline. Where a note is genuinely necessary, use a **single-line** `//` comment only.
+  JSX section labels (`{/* … */}`) are treated as block comments and removed.
 - **File-size budgets:** UI files ≤300 lines, logic files ≤200 (see CLAUDE.md). **Exemption:**
   vendored shadcn/ui primitives under `apps/admin/src/components/ui/*` are generated third-party code
   and are **not** held to the budget or refactored. Remaining first-party violations are tracked in

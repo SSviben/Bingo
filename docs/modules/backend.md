@@ -9,7 +9,7 @@ Layering: `routes/ → controllers/ → services/ → database/models/`.
 - Challenge lifecycle, bingo cards/tasks, participants, progress, measures, messages.
 - Payments and revenue via Stripe + Apple IAP.
 - Push notifications + realtime chat data via Firebase/FCM.
-- Media uploads via AWS S3. AI admin-chat assistant via OpenAI.
+- Media uploads via AWS S3.
 - Scheduled jobs (node-cron): week advancement, weigh-in reminders, points calculation.
 
 ## Bootstrap (`src/index.ts`)
@@ -32,7 +32,6 @@ calls `setupDatabase()` (`database/index.ts`) and `startJobScheduler()` (`jobs/i
 | `interfaces/` | Barrel re-exporting `@healthbingo/domain` + the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
 | `constants/` | Backend-only constants + re-export shims over `@healthbingo/domain`: `awards.ts` passes award maps through; `plan.ts` re-exports `PaymentPlans` + rebuilds Apple IAP product IDs by layering `APPLE_IAP_*_ID` env overrides on package defaults; `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES`; `challenges.ts` holds `FINISHING_GRACE_HOURS` (hours a challenge sits in `FINISHING` before `moveFinishingChallenges` promotes it to `FINISH`). |
 | `utils/` | Pure helpers (see below). |
-| `types/` | Ambient/3rd-party decls (`adminChat.types.ts`, `toolbox-sdk-core.d.ts`). |
 
 ## Controllers (`src/controllers`)
 Each exported handler is `(req: AuthRequest, res, next?)`; validation is done upstream by Joi, errors
@@ -53,7 +52,6 @@ funnel to `next(new AppError(...))`.
 | `payment.controller.ts` | `getClientSecret`, `getPaymentPlans`, `confirmPayment`, `verifyApplePayment`, `paymentWebhook`, `getTotalRevenueController`, `getDailyRevenueController`, `getWeeklyRevenueController`, `getMonthlyRevenueController`, `getRevenueByDateRangeController` | Stripe intents + webhook, Apple IAP verify, revenue reporting. |
 | `promo.controller.ts` | `generatePromoCode`, `validatePromoCodeController`, `getPromos`, `payWithPromoCode`, `deletePromo`, `togglePromoStatus`, `updatePromo` | Promo code lifecycle + promo-based free activation. |
 | `challengeCategory.controller.ts` | `getChallengeCategories`, `createChallengeCategory` | Category catalogue. |
-| `adminChat.controller.ts` | `sendAdminChatMessage` | Thin wrapper over `executeAdminChat` (OpenAI). |
 
 **`createChallenge` logic (the central flow):** validates custom cards are not on the Free plan →
 creates any custom `BingoCard`s → generates an invitation code → looks up category + `PaymentPlans`
@@ -68,9 +66,6 @@ category (**hardcoded UUID** — a magic value worth extracting) on an ACTIVE Pr
 ## Services — integrations (`src/services`)
 | File | Exports | Purpose / logic |
 |---|---|---|
-| `adminChat.service.ts` | `executeAdminChat(messages)` | OpenAI chat loop for the admin assistant: builds tool definitions, runs the model, executes DB "tools" (counts/lists), and returns an answer or a structured follow-up. Orchestration only — its prompt/schema constants live in `adminChat.constants.ts` and its response normalisers in `adminChat.normalize.ts`. |
-| `adminChat.constants.ts` | `DEFAULT_MODEL`, `MAX_TOOL_ITERATIONS`, `MAX_TOOL_OUTPUT_LENGTH`, `SYSTEM_PROMPT`, `STRUCTURED_RESPONSE_FORMAT` | Pure config/data for the admin assistant: model + loop/output limits, the joined system-prompt string, and the JSON-schema `response_format` that constrains the final structured answer. |
-| `adminChat.normalize.ts` | `normalizeFollowUp`, `normalizeStructuredResponse` | Pure parsers that validate/shape the model's raw JSON into `AdminChatFollowUp` / `AdminChatResponse` (also humanises stray JSON answers into markdown); throw `AppError(502)` on malformed structured output. |
 | `stripe.service.ts` | `stripeService` (class) | `createPaymentIntent`, `confirmPayment`, `getClientSecret`. |
 | `email.service.ts` | `emailService` (class) | Nodemailer transporter + HTML templates: `sendEmail`, `sendInvitationEmail`, `sendVerificationEmail`, `verifyConnection` (private template/logo helpers). |
 | `firebase.service.ts` | `firebaseService` (class) | Firebase Admin wrapper: auth (`verifyIdToken`, user CRUD, custom tokens), FCM (`sendToTopic`/`sendToToken`/`sendMulticast`, topic sub/unsub), Firestore doc CRUD + `queryDocuments`, RTDB writers `writeMessageNotification` / `writeChallengeUpdateNotification`, plus getters + `verifyConnection`. |
@@ -142,8 +137,8 @@ its `init()` schema (snake_case columns) mirroring the matching `@healthbingo/do
 the Sequelize instance. Documented columns/relationships: see `docs/data-model.md`.
 
 ## Schemas (`src/schemas`)
-13 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
-`participant`, `progress`, `promo`, `payment`, `challengeCategory`, `adminChat`) re-exported by
+12 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
+`participant`, `progress`, `promo`, `payment`, `challengeCategory`) re-exported by
 `schemas/index.ts`; applied through `requestValidator` in the route files.
 
 ## Routes (`src/routes`)
@@ -159,12 +154,6 @@ gated with `requireUserRole([Role.ADMIN])`.
 
 ## Other
 - `assets/` ported; `scripts/copy-assets.js` copies them into `dist/` during build.
-- **`@toolbox-sdk/core` powers the admin-chat DB tools.** `adminChat.service.executeAdminChat`
-  dynamically imports the (ESM-only) `ToolboxClient`, connects to a running **MCP-style toolbox server**
-  at `TOOLBOX_URL`, and loads the `TOOLBOX_TOOLSET_NAME` toolset; each toolbox tool is exposed to OpenAI
-  as a callable function, and the model's tool calls are executed against it (read-only DB queries like
-  counts/lists). `types/toolbox-sdk-core.d.ts` declares the module. The toolbox server itself
-  (`mcp-toolbox/` config) runs out-of-process. Requires env `TOOLBOX_URL` + `TOOLBOX_TOOLSET_NAME`.
 
 ## Dependents
 `apps/admin` and `apps/mobile` consume this API over REST.

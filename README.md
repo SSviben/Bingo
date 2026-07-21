@@ -34,7 +34,7 @@ See [docs/modules/packages.md](docs/modules/packages.md).
 ## Prerequisites
 - Node **>= 22.9.0** (`engines` floor); dev/CI pin **24.13.1** (Node 24 LTS) via [.nvmrc](.nvmrc) / [.node-version](.node-version)
 - npm (workspaces)
-- PostgreSQL (backend), plus credentials for Stripe, Firebase, AWS S3, OpenAI, Google/Apple sign-in, SMTP
+- PostgreSQL (backend), plus credentials for Stripe, Firebase, AWS S3, Google/Apple sign-in, SMTP
 - For mobile builds: Xcode/CocoaPods (iOS) and Android SDK/Gradle
 
 ## Setup
