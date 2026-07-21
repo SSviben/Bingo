@@ -2,6 +2,29 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-21 — Add public account/data-deletion page (Google Play Data safety fix)
+
+**Workflow:** 1 (new capability). **Apps:** web.
+
+Google Play rejected the update twice under the **User Data – Account Deletion Requirement**: the
+account-deletion and data-deletion links entered in the Play Console Data safety form were broken
+(the marketing site had no such page). The app already deletes accounts in-app
+(`DELETE /api/user/me`, Profile → Delete Account) and the privacy policy mentions deletion, but
+Google requires a **publicly reachable web page** for the request.
+
+- **Added** `apps/web/src/pages/delete-account.astro` — public `/delete-account` page documenting the
+  in-app delete steps, the email-request fallback (`support@healthbingo.com.au`, 30-day action
+  window), the live-hosted-challenge block, and what data is deleted vs. retained. Prose styled to
+  match `privacy.astro`.
+- **Added** `Delete Account` → `/delete-account` to `FOOTER_LINKS` in `apps/web/src/config/site.ts`
+  so the page is linked site-wide.
+- **Docs:** updated `docs/modules/web.md` pages table.
+- **Verified:** `astro check` clean (24 files, 0 errors).
+- **Action required (manual, outside the repo):** in Play Console → App content → Data safety, set
+  **both** the account-deletion URL and the data-deletion URL to
+  `https://www.healthbingo.com.au/delete-account` (must match `SITE.url`), then resubmit. The page
+  must be live on the deployed site before resubmitting.
+
 ## 2026-07-21 — Remove the admin-chat feature (toolbox / OpenAI) end-to-end
 
 **Workflow:** 2 (feature removal). **Apps:** backend, admin.

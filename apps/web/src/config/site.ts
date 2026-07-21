@@ -39,4 +39,5 @@ export const FOOTER_LINKS = [
   { label: 'Community Guidelines', href: '/community-guidelines' },
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms', href: '/terms' },
+  { label: 'Delete Account', href: '/delete-account' },
 ] as const;
