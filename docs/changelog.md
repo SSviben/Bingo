@@ -2,6 +2,23 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-22 — Fix Heroku release-phase migration failure (`sequelize-cli: not found`)
+
+**Workflow:** 2 (bug fix). **Apps:** backend.
+
+A Heroku `release` phase failed with `sh: 1: sequelize-cli: not found` (exit 127) running
+`npm run db:migrate`. Root cause (known-issue #12): `sequelize-cli` was a backend **devDependency**,
+and Heroku prunes devDeps after build, so the release migration could only run on apps that had the
+`NPM_CONFIG_INCLUDE=dev` config var set — this app didn't.
+
+- **Moved** `sequelize-cli` (`^6.6.2`) from `devDependencies` to `dependencies` in
+  `apps/backend/package.json` — the sanctioned permanent fix. Release migrations no longer depend on
+  `NPM_CONFIG_INCLUDE=dev`.
+- **Synced** the root `package-lock.json`.
+- **Docs:** marked known-issue #12's devDep item RESOLVED; removed the now-obsolete
+  `NPM_CONFIG_INCLUDE=dev` requirement from `docs/deployment.md` (config-var list, Heroku note, and
+  first-time checklist).
+
 ## 2026-07-21 — Add public account/data-deletion page (Google Play Data safety fix)
 
 **Workflow:** 1 (new capability). **Apps:** web.

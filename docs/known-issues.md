@@ -153,10 +153,12 @@ they block a *green* pipeline and a clean deploy.
 - **Legacy `apps/admin/Procfile`.** Contains `web: npm start` from when admin was Heroku-hosted. Admin
   now deploys to **Cloudflare Pages**, so this file is dead. Left in place to avoid out-of-scope
   deletion — remove it (and drop admin's `serve`/`start` Heroku assumption) in a cleanup pass.
-- **Heroku release migrations need devDeps.** The root `Procfile` `release:` phase runs
-  `sequelize-cli`, a backend **devDependency**. Heroku prunes devDeps after build, so each Heroku app
-  must set `NPM_CONFIG_INCLUDE=dev` (documented in `docs/deployment.md`). Alternative future fix: move
-  `sequelize-cli` to backend `dependencies`.
+- **Heroku release migrations need devDeps — RESOLVED 2026-07-22.** The root `Procfile` `release:`
+  phase runs `sequelize-cli`. It used to be a backend **devDependency**, so Heroku pruned it after
+  build and the release migration failed with `sh: 1: sequelize-cli: not found` (exit 127) on any app
+  missing the `NPM_CONFIG_INCLUDE=dev` mitigation. Fixed permanently by moving `sequelize-cli` into
+  backend `dependencies` — release migrations no longer depend on that config var. `NPM_CONFIG_INCLUDE=dev`
+  is no longer required for migrations to run (harmless if left set).
 - **Mobile CI/CD end-to-end — GREEN 2026-07-17.** The full Fastlane pipeline now builds, signs, and
   **auto-submits both apps on a clean automated CI run** (no manual intervention): iOS → TestFlight
   and Android → Google Play internal testing. All previously-missing credentials are now provisioned:

@@ -229,15 +229,16 @@ not admin/web.
 1. Buildpack: `heroku/nodejs`.
 2. Add-on: Heroku Postgres (provides `DATABASE_URL`; the backend's `src/database/config.js` reads it
   and enables SSL in `production`).
-3. Config vars: `NODE_ENV=production`, `NPM_CONFIG_INCLUDE=dev`, plus the backend's app secrets
+3. Config vars: `NODE_ENV=production`, plus the backend's app secrets
   (Stripe, Firebase, JWT, Apple, etc. — see `apps/backend/.env.example`).
   - **`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`** must all be set —
     the admin credential (`env.firebaseServiceAccount`) is built from these three env vars in
     `config/env.ts`; no key file is shipped or read. Copy the values from the service-account JSON;
     in `FIREBASE_PRIVATE_KEY` keep the literal `\n` escapes (they are converted back to newlines at runtime).
-  - `**NPM_CONFIG_INCLUDE=dev` is required:** the `release` phase runs `sequelize-cli`, which is a
-  backend **devDependency**. Without this var Heroku prunes devDeps after build and the release
-  migration fails. See `docs/known-issues.md`.
+  - **Migrations no longer need `NPM_CONFIG_INCLUDE=dev`:** the `release` phase runs `sequelize-cli`,
+  which is now a backend **dependency** (moved out of devDependencies on 2026-07-22 to survive
+  Heroku's post-build devDep pruning). Setting the var is harmless but unnecessary. See
+  `docs/known-issues.md`.
 4. Because the backend uses npm workspaces, Heroku installs and builds from the **repo root** (do
   not set a subdirectory); the `Procfile` and `heroku-postbuild` target the backend workspace.
 
@@ -273,7 +274,7 @@ project.
 2. Create `dev` and `prod` branches from `main`.
 3. Add the mobile secrets (table above) under repo **Settings → Secrets and variables → Actions**.
 4. Create the two Heroku apps + Postgres add-ons; wire GitHub auto-deploy (`main`→stage,
-  `prod`→production); set config vars incl. `NPM_CONFIG_INCLUDE=dev`.
+  `prod`→production); set config vars (`NODE_ENV=production` + app secrets).
 5. Create the four Cloudflare Pages projects with the build settings above and per-env variables.
 6. Author `apps/mobile/fastlane/{Fastfile,Appfile}` with the four lanes the workflow calls.
 7. Clear the backend lint debt so the CI gate goes green.
