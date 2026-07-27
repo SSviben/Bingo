@@ -1,5 +1,5 @@
 import moment from 'moment-timezone';
-import { DEFAULT_TIMEZONE } from '../constants';
+import { DEFAULT_TIMEZONE } from '../config';
 import { DAYS_OF_WEEK, getDayOfWeekIndex, formatCountdown } from '@healthbingo/utils';
 
 // Pure day/countdown helpers now come from the shared package (single source of truth).

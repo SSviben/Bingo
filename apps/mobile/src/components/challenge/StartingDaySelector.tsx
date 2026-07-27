@@ -2,7 +2,7 @@ import moment from 'moment-timezone';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { DEFAULT_TIMEZONE } from '../../constants';
+import { DEFAULT_TIMEZONE } from '../../config';
 import { COLORS, FONTS } from '../../theme';
 
 interface Props {

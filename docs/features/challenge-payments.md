@@ -41,7 +41,7 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
 - **Backend** (`constants/plan.ts`) re-exports `PaymentPlans` unchanged and rebuilds the product IDs
   by layering `APPLE_IAP_PREMIUM_ID` / `APPLE_IAP_PRO_ID` / `APPLE_IAP_UPGRADE_ID` env overrides on
   the package defaults (so deployments can point at different App Store Connect products).
-- **Mobile** (`constants/config.ts`) imports the same canonical strings (no env layer) and re-exposes
+- **Mobile** (`config/config.ts`) imports the same canonical strings (no env layer) and re-exposes
   them as `APPLE_IAP_PRODUCT_IDS` / `APPLE_IAP_UPGRADE_PRODUCT_ID` for its IAP service.
 
 ## Implementation files
@@ -49,7 +49,7 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
 - Backend: `controllers/payment.controller.ts` (`verifyApplePayment`), `routes/payment.route.ts`,
   `schemas/payment.schema.ts` (`verifyApplePaymentSchema`), `services/appleIap.service.ts`,
   `services/challengeActivation.service.ts`, `services/stripe.service.ts`, `constants/plan.ts` (env-override shim).
-- Mobile: `services/iap.service.ts`, `services/payment.service.ts`, `constants/config.ts`,
+- Mobile: `services/iap.service.ts`, `services/payment.service.ts`, `config/config.ts`,
   `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/UpgradeToProModal.tsx`.
 
 ## Config

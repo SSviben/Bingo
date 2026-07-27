@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../constants/config';
+import { API_BASE_URL } from '../config';
 import { useAuthStore } from '../store/auth.store';
 import { parseJsonSafe } from './parse-json';
 

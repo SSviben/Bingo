@@ -1,0 +1,81 @@
+# Feature: Mobile environments (dev / stage / prod)
+
+How `apps/mobile` selects its Firebase project, backend URL, and third-party keys per build.
+
+## Behavior
+
+One switch, `APP_ENV ∈ {dev, stage, prod}`, drives every environment-varying value:
+
+| Env | Firebase project | Backend | Where it's used |
+|---|---|---|---|
+| **dev** | old `health-bingo-a4f88` (current) | stage backend | local `npm run mobile:*` — the committed default |
+| **stage** | HealthBingo Stage | stage backend | Fastlane `beta` → TestFlight / Play internal |
+| **prod** | HealthBingo Production | prod backend | Fastlane `release` → App Store / Play production |
+
+The environment is chosen at **build time** by copying that env's files into the active build
+locations. There are no product flavors, schemes, or bundle-id suffixes — stage and prod share the
+store bundle id (`com.healthbingo.app` / `com.healthbingo`) because TestFlight and the App Store are
+the same app record, and can only differ by baked-in config. See
+`docs/decisions/0005-mobile-env-config.md`.
+
+## Files
+
+### `apps/mobile/env/<env>/` — source of truth (all committed)
+Three folders `dev/`, `stage/`, `prod/`, each with:
+- `google-services.json` — Android Firebase config (copied to `android/app/google-services.json`).
+- `GoogleService-Info.plist` — iOS Firebase config (copied to `ios/GoogleService-Info.plist`).
+- `app.json` — JS env values: `apiBaseUrl`, `stripePublishableKey`, `googleWebClientId`,
+  `googleIosClientId`.
+
+`dev/*` = the current committed values (old project). `stage/*` and `prod/*` ship with `REPLACE_ME_*`
+placeholders (correct `package_name`/`BUNDLE_ID`, everything else to be filled from the real Firebase
+projects). Client Firebase config files are safe to commit — they ship inside the app binary; this is
+unrelated to the backend service-account key (`docs/known-issues.md` #6). `env/README.md` documents
+the folder.
+
+### `apps/mobile/scripts/set-env.mjs` — the switch
+Node ESM script, no dependencies. Resolves the mobile root from `import.meta.url`, so its target paths
+are independent of the caller's cwd.
+- **Input:** `process.argv[2]`, validated against `['dev','stage','prod']` (usage error + exit 1 otherwise).
+- **Logic:** `copyFileSync` `env/<env>/google-services.json` → `android/app/google-services.json` and
+  `env/<env>/GoogleService-Info.plist` → `ios/GoogleService-Info.plist`; parse `env/<env>/app.json`;
+  `writeFileSync` a generated `src/config/env.generated.ts` exporting `APP_ENV`, `API_BASE_URL`,
+  `STRIPE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`.
+- **Side effects:** overwrites the two active Firebase files + `env.generated.ts`; prints the active env.
+
+### `apps/mobile/src/config/env.generated.ts` — generated, committed
+Written by `set-env.mjs`. Header comment marks it auto-generated. Committed with **dev** values so a
+fresh checkout / local build needs no extra step; CI regenerates it per lane (an ephemeral working-tree
+change, never committed from CI).
+
+### `apps/mobile/src/config/config.ts` — consumer-facing constants
+Re-exports `APP_ENV`, `API_BASE_URL`, `STRIPE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`,
+`GOOGLE_IOS_CLIENT_ID` from `./env.generated` (same export names as before). Env-invariant constants
+stay inline: `STRIPE_MERCHANT_IDENTIFIER`, `APPLE_SERVICE_ID`, `APPLE_REDIRECT_URI`,
+`APPLE_IAP_PRODUCT_IDS`, `APPLE_IAP_UPGRADE_PRODUCT_ID`, `DEFAULT_TIMEZONE`. Barrel
+`src/config/index.ts` re-exports it; every consumer imports config symbols from `../config` (the
+`src/constants` barrel no longer re-exports config).
+
+### `apps/mobile/package.json` — scripts
+`env:dev` / `env:stage` / `env:prod` → `node scripts/set-env.mjs <env>`.
+
+### `apps/mobile/fastlane/Fastfile` — release wiring
+Both platforms' shared `build_and_upload` private lane runs `sh("node", "../scripts/set-env.mjs",
+options[:env])` as its first step. `beta` lanes pass `env: "stage"`; `release` lanes pass `env: "prod"`
+(iOS `upload_action` and Android `track` are passed alongside). `mobile.yml` already maps
+`prod` branch / manual `release` → `release` lane, else → `beta`, so no workflow change was needed.
+
+## Edge cases
+- **In-place file overwrite needs no native project change:** the iOS plist is referenced by a fixed
+  relative path in `project.pbxproj`, and Android's `google-services.json` is read from a fixed path
+  by the google-services Gradle plugin — swapping the file contents is sufficient.
+- **Placeholder stage/prod:** until the `REPLACE_ME_*` files are replaced, a stage/prod build compiles
+  but Firebase/Google-sign-in won't function — expected, and the real files are a release prerequisite.
+- **Windows line endings:** `set-env dev` may leave the active Firebase files flagged `M` by
+  `git status` on Windows (autocrlf), but `git diff` shows no content change — the committed blob is
+  byte-identical.
+
+## Verify
+`node scripts/set-env.mjs stage` → `git diff` shows the two Firebase files swap and
+`env.generated.ts` holds stage values; `node scripts/set-env.mjs dev` restores dev (no content diff).
+`npx tsc --noEmit` adds no new errors over the `docs/known-issues.md` baseline.

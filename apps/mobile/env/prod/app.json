@@ -1,0 +1,6 @@
+{
+  "apiBaseUrl": "https://api.healthbingo.com.au",
+  "stripePublishableKey": "pk_live_51RplwcDwTOdSRKoDG7zzhJyVD0p3t7msjsHjTpHXJGbsGW7o2D4kzcC7ISNzWTzLgYkQ9jfGEwDLQoeV4HZjIuh900tE0zHxNj",
+  "googleWebClientId": "838580427533-q3qpek9spm9k94vdosb64d1te905ads0.apps.googleusercontent.com",
+  "googleIosClientId": "838580427533-sid0r3mudl6adk3umrq00ug6det0sip3.apps.googleusercontent.com"
+}

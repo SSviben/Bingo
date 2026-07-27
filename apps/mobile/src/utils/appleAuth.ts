@@ -3,7 +3,7 @@ import {
   appleAuthAndroid,
 } from '@invertase/react-native-apple-authentication';
 import { Platform } from 'react-native';
-import { APPLE_REDIRECT_URI, APPLE_SERVICE_ID } from '../constants';
+import { APPLE_REDIRECT_URI, APPLE_SERVICE_ID } from '../config';
 
 export interface AppleCredential {
   identityToken: string;

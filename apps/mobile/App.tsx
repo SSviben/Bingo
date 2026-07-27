@@ -9,7 +9,7 @@ import React from 'react';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { STRIPE_PUBLISHABLE_KEY } from './src/constants/config';
+import { STRIPE_PUBLISHABLE_KEY } from './src/config';
 import { useChallengeUpdates, useFCM, useNotificationHandler } from './src/hooks';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ToastProvider } from './src/provider';

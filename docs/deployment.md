@@ -76,6 +76,11 @@ contract:
   - `fastlane android beta` / `fastlane android release`
   - `fastlane ios beta` / `fastlane ios release`
 
+Each `build_and_upload` lane first runs `node ../scripts/set-env.mjs <env>` (`beta` → `stage`,
+`release` → `prod`) to bake in that environment's Firebase config + backend/keys before building —
+so a TestFlight/Play-internal build ships **stage** and an App-Store/Play-production build ships
+**prod**, even though both share the store bundle id. See `docs/features/mobile-environments.md`.
+
 ### Required GitHub secrets (mobile)
 
 

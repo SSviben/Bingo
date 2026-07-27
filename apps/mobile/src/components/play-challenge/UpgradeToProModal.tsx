@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
-import { APPLE_IAP_UPGRADE_PRODUCT_ID } from '../../constants';
+import { APPLE_IAP_UPGRADE_PRODUCT_ID } from '../../config';
 import { useToast } from '../../hooks';
 
 import {

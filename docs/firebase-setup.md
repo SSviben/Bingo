@@ -100,8 +100,9 @@ values clearly separated. Never mix a stage value into a prod deploy or vice ver
 3. Download **`GoogleService-Info.plist`**.
 
 > These per-project config files are what switch the mobile app between stage and prod Firebase.
-> See the **multi-environment mobile config** note below — the repo currently ships a **single**
-> committed copy of each, so wiring both environments into the app is a separate task.
+> Drop the downloaded **stage** files into `apps/mobile/env/stage/` and the **prod** files into
+> `apps/mobile/env/prod/` (replacing the `REPLACE_ME_*` placeholders), and set each env's
+> `app.json` values. The build-time env switch (below) copies the right pair into place per lane.
 
 ### 4. Enable iOS push (APNs key)
 FCM can't deliver to iOS without an Apple **APNs authentication key**:
@@ -139,20 +140,32 @@ directly and **is** subject to them). Do not leave it world-readable/writable in
 
 ---
 
-## Multi-environment mobile config (important caveat)
+## Multi-environment mobile config (implemented)
 
-`apps/mobile` currently commits **one** `google-services.json` (`android/app/`) and **one**
-`GoogleService-Info.plist` (`ios/`), pointing at the *existing* Firebase project. Pointing the app
-at **stage vs production** Firebase per build is **not yet wired up** and is a separate task:
+`apps/mobile` selects its Firebase project (and backend/keys) per build via a **build-time config
+swap** keyed on `APP_ENV ∈ {dev, stage, prod}` — see `docs/features/mobile-environments.md` for the
+full mechanism. Source of truth is `apps/mobile/env/<env>/`:
 
-- **Android:** use `productFlavors` (e.g. `stage`/`prod`), each with its own
-  `android/app/src/<flavor>/google-services.json`.
-- **iOS:** use separate schemes/configurations, each bundling the matching `GoogleService-Info.plist`
-  (e.g. via a build-phase script that copies the right file).
+```
+apps/mobile/env/{dev,stage,prod}/
+  google-services.json      # → android/app/google-services.json
+  GoogleService-Info.plist  # → ios/GoogleService-Info.plist
+  app.json                  # apiBaseUrl, stripePublishableKey, googleWebClientId, googleIosClientId
+```
 
-Until that's done, the mobile app talks to whichever single Firebase project its committed files
-belong to, regardless of which backend environment it hits. Track this before shipping real users to
-production. `[UNKNOWN — needs verification: decide flavor/scheme names and update the Fastlane lanes.]`
+`apps/mobile/scripts/set-env.mjs <env>` copies the chosen env's Firebase files into the active build
+locations and regenerates `src/config/env.generated.ts`. The committed default is **dev** (the old
+`health-bingo-a4f88` project) so local builds are unchanged. Fastlane runs the script per lane:
+`beta` → **stage** (TestFlight / Play internal), `release` → **prod** (App Store / Play production).
+
+**Why a config swap and not flavors/schemes:** TestFlight and the App Store are the *same* app record,
+so stage and prod must share the store bundle id (`com.healthbingo.app` / `com.healthbingo`) — they
+can only differ by baked-in config, not by applicationId. See `docs/decisions/0005-mobile-env-config.md`.
+
+**To finish wiring stage/prod:** replace the `REPLACE_ME_*` placeholders in `env/stage/` and
+`env/prod/` with the real downloaded files + values from the Stage / Production Firebase projects
+(client Firebase config files are safe to commit — they ship in the app binary). Run
+`npm run env:stage` / `npm run env:prod` and confirm the swap before releasing.
 
 ## Relationship to the leaked key (`docs/known-issues.md` #6)
 

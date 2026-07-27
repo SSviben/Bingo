@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../constants/config';
+import { API_BASE_URL } from '../config';
 import { parseJsonSafe } from '../utils';
 
 export const signInService = async (email: string, password: string) => {

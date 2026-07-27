@@ -7,7 +7,10 @@
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "env:dev": "node scripts/set-env.mjs dev",
+    "env:stage": "node scripts/set-env.mjs stage",
+    "env:prod": "node scripts/set-env.mjs prod"
   },
   "dependencies": {
     "@healthbingo/domain": "file:../../packages/domain",

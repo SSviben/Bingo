@@ -110,6 +110,15 @@ and use camelCase client shapes — treat the domain package as the source of tr
 ## Native config
 - Android: `android/` (Gradle; `google-services.json`, signing keystores committed).
 - iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
+- **Environments (dev/stage/prod):** `env/<env>/` holds each env's `google-services.json`,
+  `GoogleService-Info.plist`, and `app.json` (JS values: `apiBaseUrl`, `stripePublishableKey`,
+  `googleWebClientId`, `googleIosClientId`). `scripts/set-env.mjs <env>` copies the Firebase files
+  into the active build locations (in place — no Xcode/Gradle change) and regenerates
+  `src/config/env.generated.ts`, from which `src/config/config.ts` re-exports `API_BASE_URL`,
+  `STRIPE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `APP_ENV` (via the
+  `src/config/` barrel; consumers import config symbols from `../config`). Committed
+  default is **dev**; `npm run env:{dev,stage,prod}` switch it; Fastlane runs it per lane
+  (`beta`→stage, `release`→prod). See `docs/features/mobile-environments.md`.
 - `metro.config.js`, `babel.config.js`, `react-native.config.js`, `app.json`, `Gemfile`.
 - Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, `react-native-iap`,
   image-picker, `react-native-sound` (pinned `0.11.2`), vector-icons.
@@ -160,7 +169,7 @@ After changing `res/raw/`, rebuild: `cd android && ./gradlew clean && cd .. && n
   (`file:../../packages/domain`) and `@healthbingo/utils` (`file:../../packages/utils`).
   `src/utils/date.utils.ts` re-exports the pure day/countdown helpers from `@healthbingo/utils`.
   `src/constants/awards.ts` derives its `AWARDS` array from the package's award maps (adding only the
-  mobile-only `icon`/`color`), and `src/constants/config.ts` sources the Apple IAP product IDs from
+  mobile-only `icon`/`color`), and `src/config/config.ts` sources the Apple IAP product IDs from
   the package — both so the mobile app never re-declares domain data that lives in `@healthbingo/domain`.
   Because `file:` deps are copied at install time, **re-run `npm run mobile:install` after changing
   a shared package** (the package's `prepare` step rebuilds its `dist`). See `docs/modules/packages.md`.

@@ -12,10 +12,8 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { CustomButton } from '../../components/common';
 import { DashboardHeader } from '../../components/dashboard';
-import {
-  APPLE_IAP_PRODUCT_IDS,
-  SCREEN_NAMES,
-} from '../../constants';
+import { APPLE_IAP_PRODUCT_IDS } from '../../config';
+import { SCREEN_NAMES } from '../../constants';
 import { usePlans, useToast } from '../../hooks';
 import {
   completePurchase,

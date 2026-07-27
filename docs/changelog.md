@@ -2,6 +2,36 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-22 — Mobile multi-environment config (dev / stage / prod)
+
+**Workflow:** 1 (new capability). **Apps:** mobile.
+
+`apps/mobile` had no environment system — hardcoded backend/keys and a single committed Firebase
+config pointing at the old `health-bingo-a4f88` project. Added a build-time config swap keyed on
+`APP_ENV`, so TestFlight/Play-internal builds ship **stage** and App-Store/Play-production builds ship
+**prod**, while **dev is unchanged**. Stage and prod share the store bundle id (they can't differ by
+flavor — same store app record), so config is swapped in place rather than via flavors/schemes.
+
+- **New:** `apps/mobile/env/{dev,stage,prod}/{google-services.json,GoogleService-Info.plist,app.json}`
+  (dev = current values; stage/prod = `REPLACE_ME_*` placeholders + `env/README.md`);
+  `apps/mobile/scripts/set-env.mjs`; generated `apps/mobile/src/config/env.generated.ts` + barrel
+  `src/config/index.ts`.
+- **Moved:** `config.ts` + `env.generated.ts` from `src/constants/` to a new `src/config/` folder
+  (+ barrel `src/config/index.ts`); `config.ts` re-exports the env-varying values from `./env.generated`
+  (same export names). All consumers now import config symbols from `../config` (mixed imports in
+  `SignIn.tsx` / `PayChallenge.tsx` were split), and `src/constants/index.ts` no longer re-exports
+  config — config is fully out of `constants`.
+- **Modified:** `package.json` gains `env:{dev,stage,prod}` scripts; `Fastfile`'s `build_and_upload`
+  lanes run `set-env` first (`beta`→stage, `release`→prod).
+- **No native change:** the iOS plist / Android `google-services.json` are read from fixed paths, so an
+  in-place file swap suffices. No `mobile.yml` change.
+- **Verified:** `set-env stage`/`dev` swap correctly; `tsc --noEmit` adds no new errors over baseline.
+- **Docs:** rewrote the "multi-environment mobile config" section of `firebase-setup.md`; added
+  `set-env` note to `deployment.md`; expanded `modules/mobile.md` Native config; new
+  `features/mobile-environments.md` + `decisions/0005-mobile-env-config.md`; Document Map updated.
+- **Prerequisite:** drop the real Stage/Prod Firebase files + prod backend/Stripe/Google values into
+  `env/stage` and `env/prod` before releasing.
+
 ## 2026-07-22 — Fix Heroku release-phase migration failure (`sequelize-cli: not found`)
 
 **Workflow:** 2 (bug fix). **Apps:** backend.

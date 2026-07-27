@@ -13,7 +13,8 @@ import {
   GoogleSignInButton,
 } from '../../components/auth';
 import { CustomButton, Input } from '../../components/common';
-import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID, SCREEN_NAMES } from '../../constants';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '../../config';
+import { SCREEN_NAMES } from '../../constants';
 import { useAuth, useToast } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
 import { AuthStackParamList } from '../../types';

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "838580427533",
+    "firebase_url": "https://healthbingo-production-default-rtdb.firebaseio.com",
+    "project_id": "healthbingo-production",
+    "storage_bucket": "healthbingo-production.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:838580427533:android:83e95ec1ec343581feee44",
+        "android_client_info": {
+          "package_name": "com.healthbingo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "838580427533-q3qpek9spm9k94vdosb64d1te905ads0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIPbc-5eepl7Lj0dDI6jINJHLi8n5pvIc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "838580427533-q3qpek9spm9k94vdosb64d1te905ads0.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "838580427533-sid0r3mudl6adk3umrq00ug6det0sip3.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.healthbingo.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
