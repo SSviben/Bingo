@@ -13,12 +13,7 @@
           "package_name": "com.healthbingo"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "820428742986-k61onjrhpimb4vq298sf5eivioho7d3b.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
           "current_key": "AIzaSyAPcsBq77TSJGqFhI4mJl4xXtWnzdm7QTM"
@@ -26,19 +21,7 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "820428742986-k61onjrhpimb4vq298sf5eivioho7d3b.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "820428742986-cvoblp2ov0p7p733sp8qtpgjhi3ob4q4.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.healthbingo.app"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
