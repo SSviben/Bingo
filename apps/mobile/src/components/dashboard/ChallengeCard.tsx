@@ -58,23 +58,6 @@ export const ChallengeCard: React.FC<Props> = ({
     return null;
   };
 
-  const formatDayName = (day: string | undefined): string => {
-    if (!day) return 'Mon';
-    const dayMap: Record<string, string> = {
-      monday: 'Mon',
-      tuesday: 'Tue',
-      wednesday: 'Wed',
-      thursday: 'Thu',
-      friday: 'Fri',
-      saturday: 'Sat',
-      sunday: 'Sun',
-    };
-    return (
-      dayMap[day.toLowerCase()] ||
-      day.charAt(0).toUpperCase() + day.slice(1).substring(0, 2)
-    );
-  };
-
   const getStatusText = () => {
     if (status === 'pending' && startingDayOfWeek) {
       const startDate = getNextOccurrenceOfDay(startingDayOfWeek);

@@ -17,7 +17,6 @@ import {
   launchCamera,
   launchImageLibrary,
 } from 'react-native-image-picker';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { ProfileIcon, UserIntroductionModal } from '../../components/common';
 import { useMessages, useToast } from '../../hooks';
@@ -43,7 +42,6 @@ export const ChatScreen: React.FC = () => {
   const { updateLastSeen } = useLastSeenStore();
   const listRef = useRef<FlatList>(null);
   const inputRef = useRef<TextInput>(null);
-  const insets = useSafeAreaInsets();
 
   const myId = user?.id;
 
@@ -52,7 +50,7 @@ export const ChatScreen: React.FC = () => {
 
   useEffect(() => {
     updateLastSeen(challengeId || '');
-  }, []);
+  }, [challengeId, updateLastSeen]);
 
   const keyExtractor = useCallback((item: any) => item.id, []);
 
@@ -151,7 +149,7 @@ export const ChatScreen: React.FC = () => {
         </View>
       );
     },
-    [myId, user]
+    [myId]
   );
 
   const onEndReached = useCallback(() => {

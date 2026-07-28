@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getImageUrl, removeImage, updateProfile, uploadImage } from '../services/user.service';
 import { useAuthStore } from '../store/auth.store';
 
@@ -25,7 +25,7 @@ export const useUser = () => {
     }
   }, [user]);
 
-  const saveProfile = async () => {
+  const saveProfile = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -57,9 +57,9 @@ export const useUser = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [firstName, lastName, displayName, country, timezone, setUser]);
 
-  const uploadAvatar = async (imageUri: string) => {
+  const uploadAvatar = useCallback(async (imageUri: string) => {
     try {
       setLoading(true);
       setError(null);
@@ -78,9 +78,9 @@ export const useUser = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, setUser]);
 
-  const removeAvatar = async () => {
+  const removeAvatar = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -100,9 +100,9 @@ export const useUser = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, setUser]);
 
-  const refreshImageUrl = async (): Promise<string | null> => {
+  const refreshImageUrl = useCallback(async (): Promise<string | null> => {
     try {
       const { imageUrl } = await getImageUrl();
 
@@ -116,9 +116,9 @@ export const useUser = () => {
     } catch (err) {
       return null;
     }
-  };
+  }, [user, setUser]);
 
-  const clearError = () => setError(null);
+  const clearError = useCallback(() => setError(null), []);
 
   return useMemo(
     () => ({
@@ -147,6 +147,7 @@ export const useUser = () => {
       clearError,
     }),
     [
+      user,
       image,
       firstName,
       lastName,

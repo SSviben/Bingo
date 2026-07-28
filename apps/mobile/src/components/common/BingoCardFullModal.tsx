@@ -56,7 +56,7 @@ export const BingoCardFullModal: React.FC<BingoCardFullModalProps> = ({
         }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   return (
     <RNModal

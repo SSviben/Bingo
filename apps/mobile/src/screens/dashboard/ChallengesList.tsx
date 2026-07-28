@@ -49,7 +49,7 @@ export const ChallengesListScreen: React.FC = () => {
 
   useEffect(() => {
     fetchChallenges();
-  }, []);
+  }, [fetchChallenges]);
 
   useEffect(() => {
     if (!hasHydrated || loading) return;
@@ -70,6 +70,9 @@ export const ChallengesListScreen: React.FC = () => {
     hasAutoNavigated = true;
     setLastChallengeId(null);
     setReadyToRender(true);
+    // Runs only when hydration/loading settles. Depending on lastChallengeId would
+    // re-fire and null it out right after a card tap sets it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasHydrated, loading]);
 
   const renderCompletedCard = (challenge: any) => {

@@ -14,7 +14,6 @@ interface ModalProps {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
-  showBackdrop?: boolean;
   widthPercentage?: number;
 }
 
@@ -22,7 +21,6 @@ export const Modal: React.FC<ModalProps> = ({
   visible,
   onClose,
   children,
-  showBackdrop = true,
   widthPercentage = 85,
 }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -59,7 +57,7 @@ export const Modal: React.FC<ModalProps> = ({
         }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   if (!visible) return null;
 

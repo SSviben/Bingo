@@ -48,7 +48,7 @@ export const BoardSavedConfirmationModal: React.FC<
         }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   if (!visible) return null;
 

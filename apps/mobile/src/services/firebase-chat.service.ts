@@ -142,7 +142,7 @@ export const subscribeToChallengeUpdate = (
       const updateData = snapshot.val();
       onUpdate(updateData || {});
     }
-  }, (error) => {
+  }, () => {
     // Continue even if there's an error
   });
 

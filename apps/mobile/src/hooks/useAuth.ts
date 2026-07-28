@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   deleteAccount as deleteAccountService,
   sendVerificationCodeService,
@@ -36,7 +36,7 @@ export const useAuth = () => {
     reset: resetAuth,
   } = useAuthStore();
 
-  const logout = () => {
+  const logout = useCallback(() => {
     resetAuth();
     useCardsStore.getState().reset();
     useCategoriesStore.getState().reset();
@@ -46,9 +46,9 @@ export const useAuth = () => {
     useLastChallengeStore.getState().reset();
     useLastSeenStore.getState().reset();
     usePlansStore.getState().reset();
-  };
+  }, [resetAuth]);
 
-  const deleteAccount = async () => {
+  const deleteAccount = useCallback(async () => {
     try {
       setLoading(true);
       await deleteAccountService();
@@ -61,9 +61,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setError, logout]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string) => {
     try {
       setLoading(true);
       const { data } = await signInService(email, password);
@@ -97,9 +97,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setToken, setRefreshToken, setUser, setAuthenticated, setError]);
 
-  const signInWithGoogle = async (idToken: string) => {
+  const signInWithGoogle = useCallback(async (idToken: string) => {
     try {
       setLoading(true);
       const { data } = await signInWithGoogleService(idToken);
@@ -125,9 +125,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setToken, setRefreshToken, setUser, setAuthenticated, setError]);
 
-  const signInWithApple = async (
+  const signInWithApple = useCallback(async (
     identityToken: string,
     fullName?: { givenName?: string | null; familyName?: string | null } | null,
     email?: string | null
@@ -161,9 +161,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setToken, setRefreshToken, setUser, setAuthenticated, setError]);
 
-  const signUp = async (
+  const signUp = useCallback(async (
     firstName: string,
     lastName: string,
     email: string,
@@ -184,9 +184,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setError]);
 
-  const sendVerificationCode = async (email: string, type: string) => {
+  const sendVerificationCode = useCallback(async (email: string, type: string) => {
     try {
       setLoading(true);
       await sendVerificationCodeService(email, type);
@@ -198,9 +198,9 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setError]);
 
-  const verifyCode = async (
+  const verifyCode = useCallback(async (
     email: string,
     code: string,
     type: string,
@@ -229,7 +229,7 @@ export const useAuth = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setLoading, setUser, setToken, setRefreshToken, setAuthenticated, setError]);
 
   return useMemo(
     () => ({

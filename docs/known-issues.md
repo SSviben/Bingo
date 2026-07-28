@@ -277,6 +277,27 @@ they block a *green* pipeline and a clean deploy.
   `code_sign_identity: "Apple Distribution"` and the team ID — scoped to `build_configurations:
   ["Release"]` only, so local Debug-config development signing is untouched.
 
+### 13. Mobile `npm test` fails on the scaffold test (blocks `Mobile / validate`) — 2026-07-29
+The `Mobile / validate` CI job runs `npm run lint` then `npm test -- --ci`. **Lint is now clean**
+(0 errors — see `docs/changelog.md` 2026-07-29), but the **Test step still fails**, so the job is
+red for a second, unrelated reason.
+
+`__tests__/App.test.tsx` is the untouched React Native scaffold test: it renders the whole `<App />`.
+`App.tsx` imports `@stripe/stripe-react-native`, whose module init constructs a
+`new NativeEventEmitter()` over a native module that does not exist under Jest, throwing
+`Invariant Violation: 'new NativeEventEmitter()' requires a non-null argument`. The failure happens
+at import time (`App.tsx:9`), before any app code runs. `jest.config.js` is a bare
+`preset: 'react-native'` with **no `setupFiles`/`setupFilesAfterEach`**, so nothing mocks the native
+modules (`@stripe/stripe-react-native`, Firebase, Google/Apple sign-in, `react-native-iap`,
+`react-native-sound`, …) that `App.tsx` transitively loads.
+
+Pre-existing since the initial port (`d7a544e`); it is not a regression from the lint pass. Two ways
+out, both a Workflow 1 task (pick one and record it):
+- Add a `jest.setup.js` with `jest.mock(...)` for the native modules and wire it via `setupFiles` —
+  keeps a real smoke test.
+- Replace the whole-`App` render with tests over pure units (hooks/services/utils) that don't drag in
+  native modules; delete the scaffold test.
+
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
 resolved, and note the resolution in `docs/changelog.md`.

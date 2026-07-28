@@ -51,7 +51,7 @@ const initialState: AuthState = {
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    (set, get) => ({
+    set => ({
       ...initialState,
 
       setToken: (token: string | null) => {

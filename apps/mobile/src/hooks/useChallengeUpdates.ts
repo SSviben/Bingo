@@ -44,10 +44,11 @@ export const useChallengeUpdates = () => {
     };
 
     const challenges = challengesRef.current;
+    const subscriptions = subscriptionsRef.current;
 
     // Subscribe to challenges we haven't seen yet.
     challenges.forEach(({ id }) => {
-      if (subscriptionsRef.current.has(id)) return;
+      if (subscriptions.has(id)) return;
 
       // Firebase onValue fires once immediately with the current snapshot.
       // Drop that first call — we only want to react to genuine updates.
@@ -56,21 +57,21 @@ export const useChallengeUpdates = () => {
         if (initialFire) { initialFire = false; return; }
         scheduleFetch();
       });
-      subscriptionsRef.current.set(id, unsubscribe);
+      subscriptions.set(id, unsubscribe);
     });
 
     // Unsubscribe listeners for challenges that are no longer active.
     const activeIds = new Set(challenges.map(c => c.id));
-    subscriptionsRef.current.forEach((unsubscribe, id) => {
+    subscriptions.forEach((unsubscribe, id) => {
       if (!activeIds.has(id)) {
         unsubscribe();
-        subscriptionsRef.current.delete(id);
+        subscriptions.delete(id);
       }
     });
 
     return () => {
-      subscriptionsRef.current.forEach(unsubscribe => unsubscribe());
-      subscriptionsRef.current.clear();
+      subscriptions.forEach(unsubscribe => unsubscribe());
+      subscriptions.clear();
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = null;
     };

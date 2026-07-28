@@ -68,8 +68,12 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 
 ## Hooks (`src/hooks`)
 Compose services + stores (barrel `index.ts`). Key ones:
-- `useAuth` — sign-in/up flows over `auth.service` + `auth.store`.
-- `useBingoData` (224) / `useBingoProgress` / `useBoardSetup` — load a challenge's board, mark/unmark cells, and drive setup mode.
+- `useAuth` (266) — sign-in/up flows over `auth.service` + `auth.store`. Every action is a
+  `useCallback`, so the `useMemo` on the returned object actually holds a stable identity; the same
+  applies to `useUser` (172).
+- `useBingoData` (238) / `useBingoProgress` / `useBoardSetup` — load a challenge's board, mark/unmark cells, and drive setup mode.
+  `useBoardSetup` takes `refreshDataSilent` (not `refreshData`); `useWhatsNextTutorial` takes no
+  `shouldShow` — the calling screen gates on it directly.
 - `useMessages` / `useUnreadMessages` — chat (REST + realtime subscribe) and unread badge via `lastSeen.store`.
 - `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.

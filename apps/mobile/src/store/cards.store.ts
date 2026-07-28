@@ -24,7 +24,7 @@ const initialState: CardsState = {
   error: null,
 };
 
-export const useCardsStore = create<CardsStore>()((set, get) => ({
+export const useCardsStore = create<CardsStore>()(set => ({
   ...initialState,
 
   setCards: (categoryId: string, cards: BingoCard[]) =>

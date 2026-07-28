@@ -32,7 +32,7 @@ const initialState: CategoriesState = {
   error: null,
 };
 
-export const useCategoriesStore = create<CategoriesStore>()((set, get) => ({
+export const useCategoriesStore = create<CategoriesStore>()(set => ({
   ...initialState,
 
   setCategories: (categories: ChallengeCategory[]) => set({ categories }),

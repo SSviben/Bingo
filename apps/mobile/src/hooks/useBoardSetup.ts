@@ -7,7 +7,6 @@ interface UseBoardSetupProps {
   selectedWeek: number;
   bingoCardsData: BingoCard[];
   setBingoCardsData: React.Dispatch<React.SetStateAction<BingoCard[]>>;
-  refreshData: () => Promise<void>;
   refreshDataSilent: () => Promise<string | null | undefined>;
 }
 
@@ -15,7 +14,6 @@ export const useBoardSetup = ({
   selectedWeek,
   bingoCardsData,
   setBingoCardsData,
-  refreshData,
   refreshDataSilent,
 }: UseBoardSetupProps) => {
   const { selectedChallenge } = useChallengesStore();

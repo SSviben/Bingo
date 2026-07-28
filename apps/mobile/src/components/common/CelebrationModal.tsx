@@ -60,7 +60,7 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
         }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   return (
     <RNModal

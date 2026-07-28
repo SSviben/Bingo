@@ -9,14 +9,12 @@ interface UseWhatsNextTutorialProps {
     React.ElementRef<typeof TouchableOpacity>
   >;
   chatTabRef?: React.RefObject<React.ElementRef<typeof TouchableOpacity>>;
-  shouldShow: boolean;
 }
 
 export const useWhatsNextTutorial = ({
   weekTabBarRef,
   invitePlayersTabRef,
   chatTabRef,
-  shouldShow,
 }: UseWhatsNextTutorialProps) => {
   const { selectedChallenge } = useChallengesStore();
   const [showTutorial, setShowTutorial] = useState(false);

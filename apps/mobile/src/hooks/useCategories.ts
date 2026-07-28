@@ -8,11 +8,11 @@ export const useCategories = () => {
     if (categories === null || categories.length === 0) {
       await fetchCategories();
     }
-  }, [fetchCategories]);
+  }, [categories, fetchCategories]);
 
   useEffect(() => {
     loadCategories();
-  }, []);
+  }, [loadCategories]);
 
   return { categories, loading, error, loadCategories, fetchCategories };
 };

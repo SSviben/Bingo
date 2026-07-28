@@ -34,22 +34,25 @@ export function ToastProvider({
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<ToastOptions | null>(null); // for smooth replace
 
-  const clearTimer = () => {
+  const clearTimer = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
-  };
-
-  const startTimer = (duration: number) => {
-    clearTimer();
-    timeoutRef.current = setTimeout(() => hide(), duration);
-  };
+  }, []);
 
   const hide = useCallback(() => {
     clearTimer();
     setVisible(false);
-  }, []);
+  }, [clearTimer]);
+
+  const startTimer = useCallback(
+    (duration: number) => {
+      clearTimer();
+      timeoutRef.current = setTimeout(() => hide(), duration);
+    },
+    [clearTimer, hide]
+  );
 
   const show = useCallback(
     (input: ToastOptions | string) => {
@@ -74,7 +77,7 @@ export function ToastProvider({
       setVisible(true);
       startTimer(withDefaults.duration!);
     },
-    [visible]
+    [visible, clearTimer, startTimer]
   );
 
   const onHidden = useCallback(() => {
@@ -87,7 +90,7 @@ export function ToastProvider({
     } else {
       setOpts(null);
     }
-  }, [visible]);
+  }, [startTimer]);
 
   const value = useMemo<ToastAPI>(
     () => ({ show, hide, isVisible: visible }),

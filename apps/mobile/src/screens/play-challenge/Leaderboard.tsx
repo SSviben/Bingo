@@ -41,14 +41,12 @@ const WeekSection = ({
   currentWeek,
   selectedWeek,
   setSelectedWeek,
-  isWeightLossChallenge,
 }: {
   measureType: MeasureType;
   leaderboardData: LeaderboardEntry[];
   currentWeek: number;
   selectedWeek: number;
   setSelectedWeek: (week: number) => void;
-  isWeightLossChallenge: boolean;
 }) => {
   const goToPreviousWeek = () => {
     if (selectedWeek > 1) {
@@ -286,7 +284,6 @@ export const LeaderboardScreen: React.FC = () => {
               currentWeek={selectedChallenge?.current_week || 1}
               selectedWeek={selectedWeek}
               setSelectedWeek={setSelectedWeek}
-              isWeightLossChallenge={isWeightLossChallenge}
             />
           )}
           {measureType === 'points' && (

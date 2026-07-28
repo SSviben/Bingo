@@ -54,6 +54,9 @@ export const ProfileScreen: React.FC = () => {
     } else {
       setMode('view');
     }
+    // Picks the initial mode once on mount. Depending on user would reset the
+    // mode out from under an in-progress edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const goToDashboard = () => {

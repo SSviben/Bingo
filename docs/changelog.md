@@ -2,6 +2,59 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-07-29 — Clear all 55 mobile ESLint errors (unblocks `Mobile / validate` lint step)
+
+**Workflow:** 2 (bug fix). **Apps:** mobile.
+
+`npm run lint` inside `apps/mobile` failed CI with **55 errors / 113 warnings**. (The root
+Turbo `npm run lint` was already clean — it only covers backend/admin/web; `apps/mobile` is not a
+workspace member and lints separately.) Now **0 errors / 112 warnings**; `eslint` exits 0, since
+warnings don't fail the run. Warnings (`curly`, `quotes`, `no-inline-styles`, …) were deliberately
+left alone to keep the diff scoped to what breaks CI.
+
+- **Config:** `apps/mobile/.eslintrc.js` adds `env: { es2021: true }` — `index.js` uses `globalThis`
+  (ES2020, supported by Hermes) and the `@react-native` preset didn't declare it.
+- **Dead code removed** (each verified to have no live consumer first): `Modal`'s `showBackdrop` prop
+  (no caller); `WelcomeModal`'s `onClose` prop (its one caller passed `() => {}`);
+  `ChallengeCard.formatDayName`; `ProfileIcon`'s never-set `uploading` state and its
+  `getImageSource`/`useMemo` double-indirection; `useBoardSetup`'s `refreshData` prop (dead through
+  the whole chain — destructured in `Bingo.tsx`, passed down, never read); `useWhatsNextTutorial`'s
+  `shouldShow` prop (the screen does the gating itself); `WeekSection`'s `isWeightLossChallenge`
+  prop; `Chat`'s unused `insets`; unused `get` params in four Zustand stores.
+- **`react-hooks/rules-of-hooks`** in `PlayChallengeNavigator`: the HOC returned an anonymous
+  `(props) => …`, which the rule can't recognize as a component. Named it
+  `WithPlayChallengeLayout` and returned it — behavior identical.
+- **`react-hooks/exhaustive-deps` (37 errors)** — resolved case by case, not by blanket dep-adding:
+  - Stable `useRef(new Animated.Value(…)).current` handles added to deps in six modals — a no-op.
+  - `useAuth` (8) and `useUser` (5): the functions were recreated every render, so the `useMemo`
+    wrapping each hook's return value **never actually memoized**. Wrapped each in `useCallback`;
+    the memo now works as intended.
+  - `toast.provider`: `clearTimer`/`startTimer` were unmemoized and `startTimer` called `hide()`
+    before its declaration. Reordered to `clearTimer` → `hide` → `startTimer`, all `useCallback`.
+  - `useChallengeUpdates`: copied `subscriptionsRef.current` into a local at effect start and used
+    it in the cleanup (the ref is a never-reassigned `Map`, so this is equivalent).
+  - `useBingoData`: added the missing `selectedChallenge` primitives to both callbacks (fixes a
+    real stale-closure — `status`/`category_id` changes didn't refresh them); dropped the
+    `if (showWelcomeModal)` guard around `setShowWelcomeModal(false)` (React bails on a same-value
+    set, so behavior is unchanged and the dep disappears); narrowed a `!selectedChallenge` check to
+    `!selectedChallenge?.id`, which is already a dep.
+  - `useCards`/`useCategories`: added the real deps after confirming they terminate — a **failed**
+    fetch leaves the data reference untouched, so the guarded effect can't loop.
+  - `InviteModal`: added `getPlanById`, which also fixes `isAtLimit` staying stale at 0 when the
+    memo ran before plans loaded.
+  - Removed `user` as an unnecessary dep in `useMessages.send` and `Chat.renderItem` (unused in
+    both); `user` then became an unused binding in `useMessages` and was dropped.
+- **Two effects kept their dep arrays**, with a one-line `eslint-disable-next-line` stating why —
+  adding the deps would have caused real regressions:
+  - `ChallengesList` auto-navigation: depending on `lastChallengeId` would re-fire the effect right
+    after a card tap sets it and null it back out, breaking last-challenge resume.
+  - `Profile` initial-mode effect: depending on `user` would reset `mode` out from under an
+    in-progress edit.
+- **Verified:** `npx eslint .` → 0 errors. `npx tsc --noEmit` → the same **7 pre-existing** baseline
+  errors as before (known-issues #1), none introduced.
+- **Not fixed (pre-existing, separate):** `npm test` still fails — see new known-issue #13. The
+  `Mobile / validate` job stays red until that is addressed.
+
 ## 2026-07-22 — Mobile multi-environment config (dev / stage / prod)
 
 **Workflow:** 1 (new capability). **Apps:** mobile.

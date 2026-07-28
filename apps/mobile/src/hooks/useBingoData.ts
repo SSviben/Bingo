@@ -107,16 +107,22 @@ export const useBingoData = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedChallenge?.id, selectedWeek, isSetupMode, isFocused]);
+  }, [
+    selectedChallenge?.id,
+    selectedChallenge?.category_id,
+    selectedChallenge?.status,
+    selectedWeek,
+    isSetupMode,
+    isFocused,
+    currentWeek,
+  ]);
 
   useEffect(() => {
-    if (showWelcomeModal) {
-      setShowWelcomeModal(false);
-    }
+    setShowWelcomeModal(false);
   }, [selectedWeek]);
 
   useEffect(() => {
-    if (!selectedChallenge || showWelcomeModal || !isFocused) {
+    if (!selectedChallenge?.id || showWelcomeModal || !isFocused) {
       return;
     }
     getData();
@@ -209,7 +215,15 @@ export const useBingoData = ({
       console.log(error);
       return null;
     }
-  }, [selectedChallenge?.id, selectedWeek, isSetupMode, isFocused]);
+  }, [
+    selectedChallenge?.id,
+    selectedChallenge?.category_id,
+    selectedChallenge?.status,
+    selectedWeek,
+    isSetupMode,
+    isFocused,
+    currentWeek,
+  ]);
 
   return {
     loading,

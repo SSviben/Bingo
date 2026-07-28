@@ -35,7 +35,7 @@ const initialState: PlansState = {
   error: null,
 };
 
-export const usePlansStore = create<PlansStore>()((set, get) => ({
+export const usePlansStore = create<PlansStore>()(set => ({
   ...initialState,
 
   setPlans: (plans: SubscriptionPlan[]) => set({ plans }),

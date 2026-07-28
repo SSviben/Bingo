@@ -10,7 +10,7 @@ import { ChallengeStackParamList } from '../types/navigation.type';
 const Stack = createNativeStackNavigator<ChallengeStackParamList>();
 
 export const LayoutWrapper = (Component: React.ComponentType<any>) => {
-  return (props: any) => {
+  const WithPlayChallengeLayout = (props: any) => {
     const { selectedChallenge } = useChallengesStore();
     const title = selectedChallenge?.title || 'Bingo';
 
@@ -33,6 +33,8 @@ export const LayoutWrapper = (Component: React.ComponentType<any>) => {
       </View>
     );
   };
+
+  return WithPlayChallengeLayout;
 };
 
 // Defined outside component so the component type reference is stable across re-renders.

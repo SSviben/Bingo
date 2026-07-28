@@ -14,7 +14,7 @@ export const DashboardNavigator = () => {
     if (hasHydrated) {
       refreshUser();
     }
-  }, [hasHydrated]);
+  }, [hasHydrated, refreshUser]);
 
   const initialRouteName = useMemo(() => {
     if (user) {

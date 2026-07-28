@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addMessage, getMessages } from '../services/chat.service';
 import { subscribeToNewMessages } from '../services/firebase-chat.service';
 import { useLastSeenStore } from '../store';
-import { useAuthStore } from '../store/auth.store';
 import { ChatMessage } from '../types/chat.type';
 
 type UseMessagesOptions = {
@@ -28,7 +27,6 @@ export const useMessages = ({
   const loadPageRef = useRef<
     ((nextPage: number, replace?: boolean) => Promise<void>) | null
   >(null);
-  const { user } = useAuthStore();
   const { updateLastSeen } = useLastSeenStore();
 
   const loadPage = useCallback(
@@ -134,7 +132,7 @@ export const useMessages = ({
         setSending(false);
       }
     },
-    [challengeId, user]
+    [challengeId]
   );
 
   return useMemo(

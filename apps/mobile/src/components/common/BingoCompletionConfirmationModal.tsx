@@ -66,7 +66,7 @@ export const BingoCompletionConfirmationModal: React.FC<
           }),
         ]).start();
       }
-    }, [visible]);
+    }, [visible, fadeAnim, scaleAnim]);
 
     return (
       <RNModal

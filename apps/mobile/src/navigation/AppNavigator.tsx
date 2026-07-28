@@ -40,7 +40,12 @@ export const AppNavigator = () => {
       return SCREEN_NAMES.DASHBOARD;
     }
     return SCREEN_NAMES.AUTH;
-  }, [hasWelcomeHydrated, hasAuthHydrated]);
+  }, [
+    hasWelcomeHydrated,
+    hasAuthHydrated,
+    completedWelcomeScreen,
+    isAuthenticated,
+  ]);
 
   useEffect(() => {
     if (

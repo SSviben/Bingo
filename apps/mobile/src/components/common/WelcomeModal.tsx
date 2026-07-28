@@ -5,7 +5,6 @@ import { CustomButton } from '../common/Button';
 
 interface WelcomeModalProps {
   visible: boolean;
-  onClose: () => void;
   onLetsGo: () => void;
   title?: string;
   subtitle?: string;
@@ -14,7 +13,6 @@ interface WelcomeModalProps {
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   visible,
-  onClose,
   onLetsGo,
   title = 'Welcome aboard!',
   subtitle = "A new week, a fresh start - let's go!",
@@ -54,7 +52,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim, scaleAnim]);
 
   if (!visible) return null;
 

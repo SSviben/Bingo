@@ -61,7 +61,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
     () =>
       participants.length + candidates.length >=
       (getPlanById(selectedChallenge?.plan as string)?.maxParticipants || 0),
-    [participants, candidates, selectedChallenge?.plan]
+    [participants, candidates, selectedChallenge?.plan, getPlanById]
   );
 
   const addEmail = async () => {

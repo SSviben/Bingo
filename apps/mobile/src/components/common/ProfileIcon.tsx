@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -33,7 +33,6 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
   editable = false,
   onUpload,
 }) => {
-  const [uploading, setUploading] = useState(false);
   const [currentImage, setCurrentImage] = useState<
     string | ImageSourcePropType | null | undefined
   >(image);
@@ -91,7 +90,7 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
   };
 
   const handleImagePicker = () => {
-    if (!editable || !onUpload || uploading) return;
+    if (!editable || !onUpload) return;
 
     Alert.alert(
       'Select Photo',
@@ -135,7 +134,7 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
     );
   };
 
-  const handleImageError = async (error: NativeSyntheticEvent<ImageErrorEventData>) => {
+  const handleImageError = async (_error: NativeSyntheticEvent<ImageErrorEventData>) => {
     if (hasTriedRefresh || !currentImage) {
       setCurrentImage(null);
       return;
@@ -155,7 +154,7 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
     }
   };
 
-  const getImageSource = useCallback(() => {
+  const imageSource = useMemo(() => {
     if (!currentImage) {
       return null;
     }
@@ -164,8 +163,6 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
     }
     return currentImage;
   }, [currentImage]);
-
-  const imageSource = useMemo(() => getImageSource(), [currentImage]);
 
   return (
     <View
@@ -177,7 +174,7 @@ export const ProfileIcon: React.FC<ProfileIconProps> = ({
     >
       <TouchableOpacity
         onPress={handleImagePicker}
-        disabled={!editable || uploading}
+        disabled={!editable}
       >
         {imageSource ? (
           <Image

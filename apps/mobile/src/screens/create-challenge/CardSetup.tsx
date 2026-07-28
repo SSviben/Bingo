@@ -53,7 +53,7 @@ export const CardSetup: React.FC = () => {
         }))
       );
     }
-  }, [cards]);
+  }, [cards, setBingoCards]);
 
   useEffect(() => {
     if (

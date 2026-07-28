@@ -8,7 +8,7 @@ export const useCards = (categoryId: string) => {
     if (cards[categoryId] === undefined || cards[categoryId] === null) {
       fetchCards(categoryId as string);
     }
-  }, [categoryId]);
+  }, [categoryId, cards, fetchCards]);
 
   return { cards: cards[categoryId], loading, error, fetchCards };
 };

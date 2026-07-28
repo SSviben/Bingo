@@ -83,7 +83,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
     setBingoCardsData,
     showWelcomeModal,
     setShowWelcomeModal,
-    refreshData,
     refreshDataSilent,
     currentWeekStatus,
   } = useBingoData({ selectedWeek, isSetupMode });
@@ -103,7 +102,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
     selectedWeek,
     bingoCardsData,
     setBingoCardsData,
-    refreshData,
     refreshDataSilent,
   });
 
@@ -191,14 +189,19 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
     weekTabBarRef,
     invitePlayersTabRef,
     chatTabRef,
-    shouldShow: shouldShowTutorialValue,
   });
 
   useEffect(() => {
     setShowCelebrationModal(false);
     setShowConfirmationModal(false);
     setBoardSavedWeek(null);
-  }, [selectedWeek, selectedChallenge?.id, setShowConfirmationModal]);
+  }, [
+    selectedWeek,
+    selectedChallenge?.id,
+    setShowConfirmationModal,
+    setShowCelebrationModal,
+    setBoardSavedWeek,
+  ]);
 
   useEffect(() => {
     if (
@@ -310,7 +313,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
 
         <WelcomeModal
           visible={showWelcomeModal && !isFinished && !isFinishedWeek}
-          onClose={() => { }}
           onLetsGo={handleLetsGo}
           title="Welcome aboard!"
           subtitle="A new week, a fresh start - let's go!"
