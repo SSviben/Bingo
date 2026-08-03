@@ -94,7 +94,7 @@ Challenge.init(
       unique: true,
     },
     payment_intent_id: {
-      type: DataTypes.UUID,
+      type: DataTypes.STRING,
       allowNull: true,
     },
     promo_code: {

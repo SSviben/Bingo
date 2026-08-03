@@ -298,6 +298,38 @@ out, both a Workflow 1 task (pick one and record it):
 - Replace the whole-`App` render with tests over pure units (hooks/services/utils) that don't drag in
   native modules; delete the scaffold test.
 
+### 14. Stage/prod schema drift — the stage DB has un-migrated hand patches — 2026-08-04
+Discovered while diagnosing the prod paid-plan publish failure (issue #15, resolved). Both databases
+report the **same** `SequelizeMeta` state (through `030`), yet their schemas differ:
+
+| | `challenges.payment_intent_id` |
+|---|---|
+| stage (`backend-stage`) | `character varying` |
+| prod (`backend-prod`) | `uuid` |
+
+Migration `022` creates the column as `UUID`, so `character varying` on stage can only have come from
+a manual `ALTER TABLE` that was never written as a migration. Prod's database was created 2026-07-21
+purely from migrations and therefore got the (broken) declared type.
+
+**Why it matters:** stage is not a faithful rehearsal of prod. A bug can be invisible on stage and
+fatal in production — which is exactly what happened here, and it cost a long investigation because
+the two environments run identical code and identical migration state. `payment_intent_id` is the one
+divergence found so far; **nobody has diffed the rest of the schema**, so assume there are others.
+
+**Next step (Workflow 3):** dump both schemas and diff them, e.g.
+`heroku pg:psql -a <app> -c "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY 1,2"`
+for each, then fold every real divergence into a migration. Until that is done, treat "it works on
+stage" as weak evidence for anything schema-related.
+
+### 15. Prod paid-plan challenge creation failed (`22P02`) — RESOLVED 2026-08-04
+`POST /api/challenge` returned 500 for **premium** and **pro** plans in production while free plans
+succeeded and all plans worked against stage. Root cause: migration `022` declared
+`challenges.payment_intent_id` as `Sequelize.UUID`, but the value written at
+`challenge.controller.ts:278` is a Stripe payment intent id (`pi_3U0Oms…`), which Postgres rejects
+with `invalid input syntax for type uuid`. Free plans never set the field, so they were unaffected.
+Fixed by migration `031` (column → `VARCHAR(255)`) plus `DataTypes.STRING` on the model. See
+`docs/changelog.md` 2026-08-04. The drift that hid it from stage is issue #14.
+
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when
 resolved, and note the resolution in `docs/changelog.md`.

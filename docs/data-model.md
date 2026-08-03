@@ -73,7 +73,7 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `image` | STRING | yes | | |
 | `category_id` | UUID | no | | FK → `challenge_categories.id` (CASCADE) |
 | `invitation_code` | STRING | yes | | **unique** |
-| `payment_intent_id` | UUID | yes | | Stripe intent id |
+| `payment_intent_id` | STRING | yes | | Stripe intent id (`pi_…`) — **must not be UUID**, see migration `031` |
 | `promo_code` | STRING | yes | | |
 | `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
 

@@ -2,6 +2,46 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — Fix prod paid-plan challenge creation (`payment_intent_id` typed UUID)
+
+**Workflow:** 2 (bug fix). **Apps:** backend, mobile.
+
+Publishing a **premium** or **pro** challenge from the production Android app failed with
+"Failed to publish challenge". Free plans worked, and every plan worked against stage.
+
+**Root cause.** Migration `022` declared `challenges.payment_intent_id` as `Sequelize.UUID`. The
+value written at `challenge.controller.ts:278` is a Stripe payment intent id (`pi_3U0Oms…`), not a
+UUID, so Postgres rejected the insert with `22P02 invalid input syntax for type uuid`. Free plans
+leave `paymentIntent` undefined ([`:250`]) and omit the field, which is why only paid plans broke.
+Verified end to end against the live prod database: the column was `uuid`, the cast of a real Stripe
+id from the Stripe dashboard failed with that exact error, and `challenges` held 0 rows.
+
+Stage was unaffected because its column is `character varying` — a hand-applied `ALTER TABLE` that
+was never captured as a migration, despite both databases sitting at the same `SequelizeMeta` state.
+Recorded as `known-issues.md` #14; the wider schema has **not** been diffed yet.
+
+- **`migrations/031-fix-payment-intent-id-type.js` (new)** — `ALTER COLUMN … TYPE VARCHAR(255)
+  USING payment_intent_id::text`. Lossless (existing values are `NULL` or UUID-shaped) and a no-op
+  on stage. `down` nulls non-UUID values before casting back, since the reverse is not total.
+- **`models/Challenge.ts`** — `payment_intent_id`: `DataTypes.UUID` → `DataTypes.STRING`, matching
+  `payments.stripe_payment_id` / `payments.payment_intent`, which were always `STRING`.
+- **`middleware/errorHandler.ts`** — 5xx now `console.error`s method, URL, message, and stack. The
+  response body is still the sanitized `"Internal Server Error"`, so nothing new leaks to clients.
+  Previously a 500 produced *only* a morgan access line, so the cause was unrecoverable from
+  `heroku logs` — this is what made the bug expensive to find.
+- **`mobile/services/challenge.service.ts`** — the error path read `body.message`, but the backend
+  shape is `{ error: { message } }`, so it never matched. Now reads `data.message` then
+  `error.message`, matching `apiFetch`.
+- **`mobile/screens/create-challenge/InviteParticipants.tsx`** — surfaces the server message instead
+  of a fixed string, falling back to "Failed to publish challenge" for the opaque 500 body. Real 4xx
+  messages (e.g. the free-plan custom-cards 403) now reach the user.
+
+**Docs:** `data-model.md` column type corrected; `known-issues.md` #14 (drift) and #15 (this bug,
+resolved) added.
+
+**Not done:** the migration is written but **not deployed** — it applies on the next release to
+`prod` (Heroku runs `db:migrate` in the release phase). The stage/prod schema diff (#14) is open.
+
 ## 2026-07-29 — Clear all 55 mobile ESLint errors (unblocks `Mobile / validate` lint step)
 
 **Workflow:** 2 (bug fix). **Apps:** mobile.

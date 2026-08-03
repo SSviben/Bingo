@@ -44,8 +44,8 @@ module.exports = {
     // Remove only the seeded admin and user accounts by email and role
     await queryInterface.bulkDelete('users', {
       [Sequelize.Op.or]: [
-        { email: 'seniordev55@gmail.com', role: 'admin' },
-        { email: 'supervenus204@gmail.com', role: 'user' },
+        { email: 'seniordev55@gmail.com', role: 'user' },
+        { email: 'qalab1991@gmail.com', role: 'admin' },
       ],
     });
   },

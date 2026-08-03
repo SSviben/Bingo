@@ -149,7 +149,12 @@ export const InviteParticipants: React.FC = () => {
         challenge: data,
       });
     } catch (error) {
-      showToast('Failed to publish challenge');
+      const message = error instanceof Error ? error.message : '';
+      showToast(
+        message && message !== 'Internal Server Error'
+          ? message
+          : 'Failed to publish challenge'
+      );
     } finally {
       setPublishing(false);
     }

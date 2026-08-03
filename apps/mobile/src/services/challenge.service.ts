@@ -26,9 +26,11 @@ export const createChallenge = async (challenge: any) => {
   });
 
   if (!response.ok) {
-    const body = await parseJsonSafe(response);
+    const { data, error } = await parseJsonSafe(response);
     const message =
-      (body && (body.message as string)) || 'Failed to create challenge';
+      (data && (data.message as string)) ||
+      (error && (error.message as string)) ||
+      'Failed to create challenge';
     throw new Error(message);
   }
 

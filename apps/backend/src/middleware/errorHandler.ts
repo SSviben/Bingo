@@ -10,7 +10,7 @@ interface ValidationErrorDetail {
 
 export function errorHandler(
   error: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
@@ -35,6 +35,12 @@ export function errorHandler(
   // Handle other errors
   const statusCode = (error as AppError).statusCode || 500;
   const message = error.message || 'Internal Server Error';
+
+  // The 5xx response body is sanitized below, so this is the only record of the cause.
+  if (statusCode >= 500) {
+    console.error(`[${statusCode}] ${req.method} ${req.originalUrl} — ${message}`);
+    console.error(error.stack);
+  }
 
   if (env.nodeEnv === 'development') {
     res.status(statusCode).json({
