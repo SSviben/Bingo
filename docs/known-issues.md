@@ -322,28 +322,35 @@ out, both a Workflow 1 task (pick one and record it):
 - Replace the whole-`App` render with tests over pure units (hooks/services/utils) that don't drag in
   native modules; delete the scaffold test.
 
-### 14. Stage/prod schema drift — the stage DB has un-migrated hand patches — 2026-08-04
-Discovered while diagnosing the prod paid-plan publish failure (issue #15, resolved). Both databases
-report the **same** `SequelizeMeta` state (through `030`), yet their schemas differ:
+### 14. Stage/prod schema drift — RESOLVED 2026-08-04 (full diff found zero divergences)
+Discovered while diagnosing the prod paid-plan publish failure (issue #15). `challenges.payment_intent_id`
+was `character varying` on stage but `uuid` on prod, despite identical `SequelizeMeta` state — so stage
+was not a faithful rehearsal of prod, and the entry warned that **nobody had diffed the rest**.
 
-| | `challenges.payment_intent_id` |
-|---|---|
-| stage (`backend-stage`) | `character varying` |
-| prod (`backend-prod`) | `uuid` |
+**Resolved 2026-08-04 — both databases were dumped and diffed in full. There are no divergences.**
 
-Migration `022` creates the column as `UUID`, so `character varying` on stage can only have come from
-a manual `ALTER TABLE` that was never written as a migration. Prod's database was created 2026-07-21
-purely from migrations and therefore got the (broken) declared type.
+| Compared | Count | Differences |
+|---|---|---|
+| Tables | 15 | — |
+| Columns (type, length, nullability, default) | 174 | **0** |
+| Constraints (PK / FK / unique / check) | 43 | **0** |
+| Indexes | 45 | **0** |
 
-**Why it matters:** stage is not a faithful rehearsal of prod. A bug can be invisible on stage and
-fatal in production — which is exactly what happened here, and it cost a long investigation because
-the two environments run identical code and identical migration state. `payment_intent_id` is the one
-divergence found so far; **nobody has diffed the rest of the schema**, so assume there are others.
+`challenges.payment_intent_id` is `character varying(255)` on **both**. The two schemas converged
+independently: stage's un-migrated hand patch had made it `varchar`, and migration `031` (issue #15's
+fix) moved prod from `uuid` to `VARCHAR(255)`. Same destination by different routes. The entry's
+"assume there are others" warning is empirically false — there were none.
 
-**Next step (Workflow 3):** dump both schemas and diff them, e.g.
-`heroku pg:psql -a <app> -c "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY 1,2"`
-for each, then fold every real divergence into a migration. Until that is done, treat "it works on
-stage" as weak evidence for anything schema-related.
+**The one remaining difference is migration state, not schema:** stage's `SequelizeMeta` is missing
+`031`. That is not drift; it is because **stage has not deployed the code containing it** — see #16,
+which this diff uncovered. `031` is safe when it eventually runs on stage: its `up` is
+`ALTER COLUMN payment_intent_id TYPE VARCHAR(255) USING payment_intent_id::text` against a column that
+is already `varchar(255)`, i.e. a harmless rewrite.
+
+**Method, if this ever needs repeating:** local `psql` is not installed, so `heroku pg:psql` is
+unavailable. Pull `DATABASE_URL` per app (`heroku config:get DATABASE_URL -a <app>`) and query
+`information_schema.columns`, `information_schema.table_constraints` + `key_column_usage`, and
+`pg_indexes` through the `pg` driver, emitting sorted lines per object for a plain text diff.
 
 ### 15. Prod paid-plan challenge creation failed (`22P02`) — RESOLVED 2026-08-04
 `POST /api/challenge` returned 500 for **premium** and **pro** plans in production while free plans
@@ -353,6 +360,33 @@ succeeded and all plans worked against stage. Root cause: migration `022` declar
 with `invalid input syntax for type uuid`. Free plans never set the field, so they were unaffected.
 Fixed by migration `031` (column → `VARCHAR(255)`) plus `DataTypes.STRING` on the model. See
 `docs/changelog.md` 2026-08-04. The drift that hid it from stage is issue #14.
+
+### 16. `backend-stage` has not auto-deployed since 2026-07-27 — 2026-08-04
+Found while resolving #14. `docs/deployment.md` states the backend auto-deploys to stage on push to
+`main`. **It is not happening.**
+
+| | Last code deploy | Commit |
+|---|---|---|
+| `backend-stage` | v152, **2026-07-27** | `a51571d` |
+| `backend-prod` | v45, **2026-08-04** | `8909667b` |
+
+Three commits sit on `origin/main` undeployed to stage — `cef7717`, `ee2afc5`, and `0d90948` (the
+migration-`031` fix itself, which is why stage's `SequelizeMeta` stops at `030`). Every stage release
+after v152 is a config-var change, not a deploy.
+
+**Why it matters:** production is running **newer** code than stage, inverting the documented
+dev → `main`/stage → `prod`/production flow. Stage is not a stale rehearsal of prod — it is not a
+rehearsal at all, because it is running different code. This is a strictly worse version of what #14
+was originally worried about, and it silently invalidates any "it works on stage" claim.
+
+**Diagnosis:** the release history shows **no failed releases** — there are no deploy attempts at all
+after v152. That points at the Heroku GitHub integration being disconnected or auto-deploy toggled
+off, rather than builds failing. The binding is not inspectable from the CLI.
+
+**Next step (ops):** check the **Deploy** tab of `backend-stage` in the Heroku dashboard, reconnect
+GitHub / re-enable automatic deploys from `main`, then deploy `main` once by hand to catch stage up.
+`031` will record itself on that release and the two databases will match completely, migration state
+included.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

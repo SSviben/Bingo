@@ -28,6 +28,11 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 | `apps/mobile`  | Google Play / App Store | Play internal + TestFlight | Play production + App Store | GitHub Actions → Fastlane — **manual dispatch only**   |
 
 
+> ⚠️ **`backend-stage` auto-deploy is not currently working** (verified 2026-08-04). Its last code
+> deploy was v152 / `a51571d` on 2026-07-27, while `origin/main` has moved on three commits and
+> `backend-prod` deployed later than stage. The "auto-deploy on branch push" row above describes the
+> intended configuration, not present reality. See `docs/known-issues.md` #16.
+
 **Topology decision:** separate targets per env (isolated stage and production). See
 `docs/decisions/0003-cicd-and-deployment.md`.
 

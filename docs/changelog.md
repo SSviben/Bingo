@@ -2,6 +2,43 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — Stage/prod schemas diffed: zero drift, but stage is 8 days behind on deploys
+
+**Workflow:** 3 (audit + doc sync). **Apps:** docs only. **No code changes.** All DB access read-only.
+
+`known-issues.md` #14 claimed stage and prod schemas had diverged and warned that nobody had checked
+how far. Both databases were dumped and diffed in full — **there are no divergences.**
+
+| Compared | Count | Differences |
+|---|---|---|
+| Tables | 15 | — |
+| Columns (type, length, nullability, default) | 174 | **0** |
+| Constraints (PK / FK / unique / check) | 43 | **0** |
+| Indexes | 45 | **0** |
+
+`challenges.payment_intent_id` — the original symptom — is `character varying(255)` on both. The
+schemas converged independently: stage's un-migrated hand patch had already made it `varchar`, and
+migration `031` (#15's fix) moved prod off `uuid`. Same destination, different routes. #14's
+"assume there are others" warning was empirically false.
+
+**What the diff actually uncovered (new #16).** The single remaining difference was migration state:
+stage's `SequelizeMeta` stops at `030`, missing `031`. That is not drift — **stage has not deployed
+code since 2026-07-27** (v152, `a51571d`), while prod deployed `8909667b` on 2026-08-04. Three commits
+sit on `origin/main` undeployed to stage, including `031` itself. Every stage release after v152 is a
+config-var change. So **production is running newer code than stage**, inverting the documented
+dev → stage → production flow — a strictly worse version of what #14 was worried about, since stage
+now invalidates "it works on stage" for *any* change, not just schema-related ones. No failed releases
+appear in the history (no deploy attempts at all), pointing at the GitHub integration being
+disconnected rather than builds failing. Ops fix, not a code fix.
+
+**Method note, recorded in #14** for repeatability: local `psql` is not installed so `heroku pg:psql`
+is unavailable. Pull `DATABASE_URL` per app and query `information_schema.columns`,
+`table_constraints` + `key_column_usage`, and `pg_indexes` through the `pg` driver, emitting sorted
+per-object lines for a plain text diff.
+
+Docs synced: `docs/known-issues.md` (#14 rewritten as resolved with the diff evidence; new #16 for the
+deploy gap), `docs/deployment.md` (stage auto-deploy flagged as currently not functioning).
+
 ## 2026-08-04 — `/api/test/*` job triggers no longer mounted in production
 
 **Workflow:** 2 (bug fix — security). **Apps:** backend.
