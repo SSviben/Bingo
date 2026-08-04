@@ -33,10 +33,27 @@ per-package. The **configs** are shared where it makes sense: `@healthbingo/tsco
 and `@healthbingo/eslint-config` (`./node` legacy for backend, `./react` flat for admin); mobile stays
 on the React Native presets. Align the remaining versions opportunistically on upgrade.
 
-### 4. Unguarded test-trigger endpoints
+### 4. Unguarded test-trigger endpoints — RESOLVED 2026-08-04
 `POST /api/test/advance-to-next-week`, `/api/test/send-notification-for-weigh-in`, and
-`/api/test/calculate-points` invoke scheduled jobs directly and appear unauthenticated in
-`routes/index.ts`. Confirm they are disabled or guarded in production.
+`/api/test/calculate-points` invoke scheduled jobs directly, across **every** matching challenge, with
+no authentication — and `routes/index.ts` mounted them unconditionally, production included.
+
+**Resolved 2026-08-04.** They moved to `routes/test.route.ts`, mounted only when the module-local
+`testRoutesEnabled` in `routes/index.ts` is true — an **allowlist** over the raw variable:
+`['development','stage'].includes(process.env['NODE_ENV'] ?? '')`. It deliberately does not read
+`env.nodeEnv`, whose `|| 'development'` fallback would make an unset var fail *open*; `?? ''` maps both
+unset and empty to `''`, outside the allowlist. Verified against the compiled router:
+`development`/`stage` → mounted; `production`, `staging`, `PRODUCTION`, `''` → not mounted, and the
+gate expression returns `false` for unset.
+`backend-prod` runs `NODE_ENV=production`; `backend-stage` runs `NODE_ENV=stage` — the value the boot
+log already reports as the running mode. See `docs/changelog.md` 2026-08-04 and `docs/api.md`.
+
+**By design, not a residual:** the endpoints stay **unauthenticated on dev/stage** — a deliberate
+choice to keep them usable for QA (forcing a week advance beats waiting seven days). Anyone who can
+reach the stage URL can therefore advance every challenge's week, recalculate points, or push a
+notification to every stage tester. If that access ever needs narrowing, a shared-secret header
+(`x-test-token` against a `TEST_ROUTES_TOKEN` config var) was the proposed mechanism. Documented in
+`docs/api.md`; not an open issue.
 
 ### 5. Docs intentionally not ported
 The source repo's `docs/` (root knowledge base), `apps/backend/docs/` (API/schema/dev notes:

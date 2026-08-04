@@ -105,7 +105,9 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `notification.ts` | `sendNotificationForWeighIn`, `sendAutoRolloverReminder`, `sendChallengeCompletionMessage` | Weigh-in + auto-rollover reminders (scheduled); the completion message is invoked outside the scheduler. |
 
 Three jobs are also exposed as manual triggers — `POST /api/test/advance-to-next-week`,
-`/api/test/send-notification-for-weigh-in`, `/api/test/calculate-points` (unguarded — known-issues #4).
+`/api/test/send-notification-for-weigh-in`, `/api/test/calculate-points`. They live in
+`routes/test.route.ts` and are mounted **only when `NODE_ENV ∈ {development, stage}`**; production
+never mounts them. They stay unauthenticated where mounted — see `docs/known-issues.md` #4.
 
 ## Middleware (`src/middleware`)
 | File | Exports | Logic |
@@ -142,8 +144,16 @@ the Sequelize instance. Documented columns/relationships: see `docs/data-model.m
 `schemas/index.ts`; applied through `requestValidator` in the route files.
 
 ## Routes (`src/routes`)
-`routes/index.ts` mounts each domain router under `/api/*` and defines the unguarded `/test/*` job
-triggers. `challenge.route/` is a directory: `index.ts` registers the top-level challenge routes plus
+`routes/index.ts` mounts each domain router under `/api/*`, defines `/health`, and mounts
+`test.route.ts` at `/test` only when its module-local `testRoutesEnabled` is true:
+`['development','stage'].includes(process.env['NODE_ENV'] ?? '')`. It reads `process.env` directly
+rather than `env.nodeEnv` because that field's `|| 'development'` fallback would make an **unset**
+`NODE_ENV` fail *open*; `?? ''` maps both unset and empty to `''`, which is outside the allowlist.
+This is the one place outside `config/env.ts` that touches `process.env`. The bare `import '../config'`
+at the top exists solely for its side effect — it guarantees `dotenv.config()` has populated
+`process.env` before the flag is evaluated at module load. `test.route.ts` wraps the three job triggers
+with a local `runJob` helper that awaits the job and returns `{ status:'OK', timestamp }`.
+`challenge.route/` is a directory: `index.ts` registers the top-level challenge routes plus
 nested `admin`, `bingoTask`, `measure`, `message`, `participant`, `progress` sub-routers (broad
 `:challenge_id` patterns registered last). Auth routes live in `auth.routes.ts`. Admin-only routes are
 gated with `requireUserRole([Role.ADMIN])`.

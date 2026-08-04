@@ -1,33 +1,27 @@
 import { Router } from 'express';
-import advanceToNextWeek from '../jobs/advanceToNextWeek';
-import { sendNotificationForWeighIn } from '../jobs/notification';
-import { calculatePoints } from '../jobs/pointCalculator';
+import '../config';
 import authRoutes from './auth.routes';
 import bingoCardRoutes from './bingoCard.route';
 import challengeRoutes from './challenge.route';
 import challengeCategoryRoutes from './challengeCategory.route';
 import paymentRoutes from './payment.route';
 import promoRoutes from './promo.route';
+import testRoutes from './test.route';
 import userRoutes from './user.route';
 
 const router = Router();
+
+// Allowlist over the raw value: an unset or unrecognised NODE_ENV must mount nothing.
+const testRoutesEnabled = ['development', 'stage'].includes(process.env['NODE_ENV'] ?? '');
 
 // Health check
 router.get('/health', (_req, res) => {
   res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
 });
-router.post('/test/advance-to-next-week', async (_req, res) => {
-  await advanceToNextWeek();
-  res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
-});
-router.post('/test/send-notification-for-weigh-in', async (_req, res) => {
-  await sendNotificationForWeighIn();
-  res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
-});
-router.post('/test/calculate-points', async (_req, res) => {
-  await calculatePoints();
-  res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
-});
+
+if (testRoutesEnabled) {
+  router.use('/test', testRoutes);
+}
 
 // Auth routes
 router.use('/auth', authRoutes);

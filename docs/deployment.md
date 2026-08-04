@@ -282,8 +282,18 @@ not admin/web.
 1. Buildpack: `heroku/nodejs`.
 2. Add-on: Heroku Postgres (provides `DATABASE_URL`; the backend's `src/database/config.js` reads it
   and enables SSL in `production`).
-3. Config vars: `NODE_ENV=production`, plus the backend's app secrets
-  (Stripe, Firebase, JWT, Apple, etc. — see `apps/backend/.env.example`).
+3. Config vars: **`NODE_ENV`** — `stage` on the stage app, `production` on the prod app — plus the
+  backend's app secrets (Stripe, Firebase, JWT, Apple, etc. — see `apps/backend/.env.example`).
+  - **`NODE_ENV=stage` is deliberate, not a typo.** It is what keeps `/api/test/*` mounted on stage
+    and off in production (`routes/index.ts`, `docs/api.md`). `src/database/config.js` already has a
+    matching `stage` key with the same SSL options as `production`, so `sequelize-cli` release
+    migrations behave identically. Nothing in the codebase branches on `NODE_ENV === 'production'` —
+    the three runtime checks all compare against `'development'` — so stage keeps prod's behaviour
+    (Postgres SSL on, error stacks sanitised).
+  - **Side effect:** Heroku prunes devDependencies only when `NODE_ENV=production`, so the stage slug
+    retains them and is slightly larger. Harmless today (every backend devDependency is build-time
+    only), but it means a runtime dependency mistakenly placed in `devDependencies` would work on
+    stage and fail in production. Set `NPM_CONFIG_OMIT=dev` on stage if that ever needs closing.
   - **`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`** must all be set —
     the admin credential (`env.firebaseServiceAccount`) is built from these three env vars in
     `config/env.ts`; no key file is shipped or read. Copy the values from the service-account JSON;

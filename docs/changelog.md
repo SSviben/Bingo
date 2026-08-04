@@ -2,6 +2,63 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — `/api/test/*` job triggers no longer mounted in production
+
+**Workflow:** 2 (bug fix — security). **Apps:** backend.
+
+`known-issues.md` #4: three unauthenticated endpoints invoking scheduled jobs — `advance-to-next-week`,
+`send-notification-for-weigh-in`, `calculate-points` — were mounted unconditionally, production
+included. Each runs across **every** matching challenge, so an anonymous `curl` could advance every
+challenge's week, rewrite the leaderboard, or push a notification to every participant.
+
+- **New `routes/test.route.ts`** — the three handlers moved out of `routes/index.ts`, which had them
+  inlined while every other domain already had its own `*.route.ts`. A local `runJob` helper replaces
+  the triplicated `await job(); res.status(200).json({ status:'OK', timestamp })` body. Behaviour is
+  unchanged, including the absence of try/catch (see below).
+- **`routes/index.ts`** — mounts `/test` only when the module-local
+  `testRoutesEnabled = ['development','stage'].includes(process.env['NODE_ENV'] ?? '')`. Three job
+  imports dropped. It reads `process.env` rather than `env.nodeEnv` because that field's
+  `|| 'development'` fallback makes an unset `NODE_ENV` fail **open**; `?? ''` maps unset and empty to
+  the same out-of-allowlist value. `env.nodeEnv` keeps its fallback, so Postgres SSL and error-handler
+  behaviour are untouched. The bare `import '../config'` is a side-effect import guaranteeing
+  `dotenv.config()` runs before the flag is evaluated — proven redundant today (the transitive chain
+  through `auth.routes` already loads config) but kept so the ordering dependency is visible rather
+  than accidental; if it broke, local dev would silently stop mounting the routes.
+- **`config/env.ts` and `index.ts`** — unchanged. Both briefly carried this feature and were reverted:
+  a `testRoutesEnabled` field in `env.ts` (single consumer — the flag belongs at its use site), and a
+  boot log line in `index.ts` announcing the mount state (the existing `Server running on port … in
+  <nodeEnv> mode` line already prints the gate's only input, so it restated a derivable fact).
+  `git diff` on both is now empty.
+
+**Why `NODE_ENV` and not a new `APP_ENV`.** A dedicated var was proposed first and rejected: the repo
+*already* had a `stage` key in `src/database/config.js` (same SSL options as `production`), which
+`sequelize-cli` selects by `NODE_ENV` — so `NODE_ENV=stage` was half-built, and adding `APP_ENV` would
+have created a second environment vocabulary beside it. Verified that no runtime check compares against
+`'production'`: `database/index.ts:4` and `errorHandler.ts:45` both test `=== 'development'`, so stage
+keeps prod's behaviour (Postgres SSL on, stacks sanitised). Ops: `NODE_ENV=stage` on `backend-stage`,
+`NODE_ENV=production` on `backend-prod` (both set).
+
+**Allowlist, not denylist** — `includes(...)` rather than `!== 'production'`, so an unrecognised value
+fails closed. Verified against the compiled config: `development`/`stage` → mounted; `production`,
+`staging`, `PRODUCTION`, `''`, and **unset** → not mounted.
+
+The first cut of this gate read `env.nodeEnv` and so failed **open** on an unset `NODE_ENV` (that
+field's `|| 'development'` fallback). Caught during verification and fixed by moving the flag into
+`config/env.ts` and evaluating it against the raw variable — which also removed the last advantage the
+rejected `APP_ENV` design had, leaving no residual.
+
+**By design, not a gap:** the endpoints stay unauthenticated on dev/stage — deliberate, so QA can force
+a week advance instead of waiting seven days. A shared-secret header was offered and declined for this
+pass. Recorded in `docs/api.md` as behaviour, not in `known-issues.md` as debt.
+
+**Not changed (pre-existing, out of scope):** the handlers have no try/catch, and Express 4 does not
+catch async rejections — a throwing job leaves the request hanging rather than returning 500. Carried
+over verbatim from the original code.
+
+`npx tsc --noEmit` clean. Docs synced: `docs/api.md`, `docs/modules/backend.md` (jobs table + Routes
+section), `docs/deployment.md` (config-var step now specifies `NODE_ENV` per app, with the devDep-pruning
+side effect), `docs/known-issues.md` (#4 rewritten).
+
 ## 2026-08-04 — Leaked Firebase key neutralized: `health-bingo-a4f88` project deleted
 
 **Workflow:** 3 (doc sync). **Apps:** docs + `apps/mobile/env/README.md`. **No source changes.**

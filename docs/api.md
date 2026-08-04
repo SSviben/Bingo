@@ -27,12 +27,18 @@ behavior is in `docs/features/*.md`.
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/health` | none | Liveness → `{ status:'OK', timestamp }`. |
-| POST | `/api/test/advance-to-next-week` | **none (unguarded)** | Runs the `advanceToNextWeek` job. |
-| POST | `/api/test/send-notification-for-weigh-in` | **none (unguarded)** | Runs the weigh-in reminder job. |
-| POST | `/api/test/calculate-points` | **none (unguarded)** | Runs the points-calculation job. |
+| POST | `/api/test/advance-to-next-week` | **none** — dev/stage only | Runs the `advanceToNextWeek` job. |
+| POST | `/api/test/send-notification-for-weigh-in` | **none** — dev/stage only | Runs the weigh-in reminder job. |
+| POST | `/api/test/calculate-points` | **none** — dev/stage only | Runs the points-calculation job. |
 
-> The `/api/test/*` endpoints invoke scheduled jobs directly and are **unauthenticated** — flagged in
-> `docs/known-issues.md` #4. Guard or disable in production.
+> **`/api/test/*` is not mounted in production** (since 2026-08-04). They mount only when
+> `NODE_ENV ∈ {development, stage}` — an **allowlist** over the raw variable, so any unrecognised,
+> empty, or **unset** value leaves them off. `backend-prod` runs `NODE_ENV=production`;
+> `backend-stage` runs `NODE_ENV=stage` — which the boot log reports as the running mode.
+>
+> Where they *are* mounted they remain **unauthenticated**, and each invokes a scheduled job across
+> **every** matching challenge — advancing weeks, recalculating points, or pushing notifications to all
+> participants. Treat stage access accordingly. See `docs/known-issues.md` #4.
 
 ## `/api/auth` (`auth.routes.ts`) — all public
 | Method | Path | Controller |
