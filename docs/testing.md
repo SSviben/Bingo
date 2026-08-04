@@ -11,7 +11,7 @@
   **never passed in this repo's history**, because `App.tsx` pulls in native modules that throw under
   Jest with no `setupFiles` to mock them. Keeping it would have meant mocking six-plus native modules
   in perpetuity to assert only that the import graph does not throw. It was also blocking every
-  `backend-stage` deploy — see `docs/known-issues.md` #13 and #16.
+  `backend-stage` deploy — see `docs/known-issues.md` #16.
 - **`apps/backend`** has no test script (only `check` = `tsc --noEmit`) and **no test files**.
 - **`apps/admin`** has lint but no test script or tests.
 - **`apps/web`** has `astro check` (type/diagnostics) but no unit tests.

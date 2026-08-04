@@ -34,8 +34,8 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 > the **backend** from deploying. Mobile *deploys* are manual-dispatch and never involved — but
 > `mobile.yml`'s `validate` job still runs on `pull_request`, and because the promotion PR is
 > `head=main → base=prod`, its checks attach to `main`'s HEAD. This silently stalled stage from
-> 2026-07-27 to 2026-08-04 (root cause: the failing mobile jest test, `known-issues.md` #13, fixed
-> 2026-08-05). **A blocked deploy leaves no failed release in the activity feed**, so nothing signals
+> 2026-07-27 to 2026-08-04 (root cause: a failing mobile jest scaffold test, deleted 2026-08-05 —
+> see `docs/changelog.md`). **A blocked deploy leaves no failed release in the activity feed**, so nothing signals
 > that stage has stopped tracking `main`. See `docs/known-issues.md` #16.
 
 **Topology decision:** separate targets per env (isolated stage and production). See
@@ -70,9 +70,8 @@ Node 24.
 `npm run check` fan-out — the previously separate post-build admin typecheck step has been removed.
 - Purely advisory to the hosts — it does not deploy. Its role is to keep `main`/`prod` green before
 the host auto-deploys them.
-- **Known blocker:** `npm run lint` currently fails on **36 pre-existing backend errors** (28
-auto-fixable). The gate is intentionally blocking, so CI stays red until that debt is cleared —
-see `docs/known-issues.md`.
+- **Currently green:** `npm run lint` reports **0 errors** (13 backend warnings, all
+`no-explicit-any`). The gate is intentionally blocking on errors, so keep it at zero.
 
 ### `.github/workflows/mobile.yml` — mobile build & release
 
@@ -139,6 +138,45 @@ Each `build_and_upload` lane first runs `node ../scripts/set-env.mjs <env>` (`be
 so a TestFlight/Play-internal build ships **stage** and an App-Store/Play-production build ships
 **prod**, even though both share the store bundle id. See `docs/features/mobile-environments.md`.
 
+#### Fastlane & install-order rules — do not regress these
+
+Each rule below was a CI failure that cost a debugging cycle. They describe how the workflow and
+Fastfile are deliberately built, not open issues.
+
+- **Both native jobs run `npm ci` twice, root first.** `apps/mobile` consumes
+  `@healthbingo/domain` / `@healthbingo/utils` via `file:../../packages/*`. Packing a `file:`
+  dependency runs its `prepare` script (`tsc -p tsconfig.json`), which resolves `tsc` by walking **up**
+  parent directories. A fresh checkout that goes straight into `apps/mobile`'s isolated `npm ci` has no
+  `tsc` anywhere upward and fails `tsc: command not found` (exit 127) — deterministically, on every OS
+  and runner. The root-level `npm ci` (`working-directory: .`) hoists `typescript` into the repo root's
+  `node_modules/.bin` first. Keep both steps, in that order, in `android` and `ios` alike.
+- **Relative paths in the Fastfile follow two different resolution rules.** Plain Ruby `File.*` calls
+  resolve against `fastlane/` — fastlane sets `Dir.pwd` there when a lane runs — so they need `../` to
+  reach `apps/mobile` (e.g. `../android/app/upload-keystore.jks`). Fastlane's own **actions**
+  (`gradle`, `build_app`, `increment_build_number`, `match`) already resolve against the project root
+  (`apps/mobile/`) internally, so their `project_dir:` / `xcodeproj:` / `workspace:` /
+  `output_directory:` values must stay un-prefixed (`android`, `ios/...`). Prefixing both is the trap:
+  fixing one breaks the other.
+- **Android `versionCode` is computed in CI, never committed.** Play requires a strictly increasing
+  `versionCode` across **every** track, not just the one being uploaded to, so a hardcoded value fails
+  on all subsequent uploads. The `android` lane queries `google_play_track_version_codes` for
+  `internal` **and** `production`, takes the max against the committed value, and rewrites
+  `build.gradle`'s `versionCode` line in the CI checkout only — mirroring how `increment_build_number`
+  edits the iOS project file. `versionName` is untouched (Play doesn't enforce uniqueness on it), so
+  bumping it stays a product decision.
+- **The `ios` lane repoints code signing before `build_app`.** `ios/HealthBingo.xcodeproj`'s Release
+  config is `CODE_SIGN_STYLE = Manual` with a stale hardcoded `PROVISIONING_PROFILE_SPECIFIER`
+  (`healthbingo0325`) left from manual development. `build_app`'s `export_options` only affects the
+  export step — the **archive** signs with whatever the `.pbxproj` says. So the lane calls
+  `update_code_signing_settings` between `increment_build_number` and `build_app`, repointing at
+  `ENV["sigh_com.healthbingo.app_appstore_profile-name"]` (the var `match` itself sets) with
+  `code_sign_identity: "Apple Distribution"`, scoped to `build_configurations: ["Release"]` so local
+  Debug signing is untouched.
+- **Ruby is set up differently per job.** The `android` job (ubuntu) uses `ruby/setup-ruby@v1`; the
+  `ios` job uses a plain `bundle install` against the runner's rbenv Ruby. `ruby/setup-ruby@v1` is
+  **not** usable on the self-hosted Mac — its macOS support hardcodes `/Users/runner`, which does not
+  exist there, so it fails `EACCES: permission denied, mkdir '/Users/runner'`.
+
 ### Required GitHub secrets (mobile)
 
 
@@ -198,9 +236,15 @@ labels at registration time (matching whatever `runs-on` actually requests).
    xcode-select --install
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    brew install rbenv ruby-build
-   rbenv install 3.2.2   # match ruby/setup-ruby's version in mobile.yml
+   rbenv install 3.2.2   # match the android job's ruby/setup-ruby version in mobile.yml
    rbenv global 3.2.2
    ```
+   The `ios` job runs a plain `bundle install` against this rbenv Ruby (it cannot use
+   `ruby/setup-ruby@v1` — see the Fastlane rules above). On a machine that has already built the app
+   locally, rbenv's environment is usually in place and the launchd runner finds it with no extra
+   `PATH` setup. On a **from-scratch** rebuild, if the non-interactive runner process reports
+   `command not found`, add `eval "$(rbenv init -)"` to a file non-interactive shells source —
+   `~/.zshenv`, which loads for both interactive and non-interactive shells, not just `~/.zshrc`.
 3. **A dedicated, non-admin `ci` user** to run the runner service and builds — do not run CI under
   your personal login. **Enable automatic login for this user specifically** (System Settings →
   Users & Groups → Login Options) and disable sleep (System Settings → Lock Screen / Energy) — see
@@ -308,6 +352,12 @@ not admin/web.
     the admin credential (`env.firebaseServiceAccount`) is built from these three env vars in
     `config/env.ts`; no key file is shipped or read. Copy the values from the service-account JSON;
     in `FIREBASE_PRIVATE_KEY` keep the literal `\n` escapes (they are converted back to newlines at runtime).
+  - **Changing Firebase projects means four vars, not one.** `FIREBASE_DATABASE_URL` must be updated
+    alongside the three above — and its **region can change**: the retired `health-bingo-a4f88`
+    project was on `asia-southeast1.firebasedatabase.app`, while `healthbingo-stage` /
+    `healthbingo-production` are on the default `firebaseio.com`. If only the private key is rotated,
+    `firebase-admin` fails to initialize and **chat + push die silently**. Verify all four on both
+    `backend-stage` and `backend-prod`. See `docs/firebase-setup.md`.
   - **Migrations no longer need `NPM_CONFIG_INCLUDE=dev`:** the `release` phase runs `sequelize-cli`,
   which is now a backend **dependency** (moved out of devDependencies on 2026-07-22 to survive
   Heroku's post-build devDep pruning). Setting the var is harmless but unnecessary. See
@@ -350,5 +400,5 @@ project.
   `prod`→production); set config vars (`NODE_ENV=production` + app secrets).
 5. Create the four Cloudflare Pages projects with the build settings above and per-env variables.
 6. Author `apps/mobile/fastlane/{Fastfile,Appfile}` with the four lanes the workflow calls.
-7. Clear the backend lint debt so the CI gate goes green.
+7. Confirm the CI gate is green (`npm run lint` + `npm run check` from the root).
 

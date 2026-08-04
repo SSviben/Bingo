@@ -107,7 +107,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 Three jobs are also exposed as manual triggers — `POST /api/test/advance-to-next-week`,
 `/api/test/send-notification-for-weigh-in`, `/api/test/calculate-points`. They live in
 `routes/test.route.ts` and are mounted **only when `NODE_ENV ∈ {development, stage}`**; production
-never mounts them. They stay unauthenticated where mounted — see `docs/known-issues.md` #4.
+never mounts them. They stay unauthenticated where mounted — see `docs/api.md`.
 
 ## Middleware (`src/middleware`)
 | File | Exports | Logic |

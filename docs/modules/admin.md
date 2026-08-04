@@ -84,7 +84,7 @@ management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, 
   `start` (`serve` on `dist`). `check` participates in the root Turbo `check` fan-out.
 - `Procfile` (`web: npm start`) is **legacy** — admin deploys to **Cloudflare Pages** (host-native
   Git integration), not Heroku, so the Procfile is a dead artifact from the old Heroku setup. See
-  `docs/deployment.md` and `docs/known-issues.md` #12 (slated for removal in a cleanup pass).
+  `docs/deployment.md` and `docs/known-issues.md` #12c (slated for removal in a cleanup pass).
 
 ## Depends on
 `apps/backend` REST API (runtime); `@healthbingo/domain` (currently only loosely — see drift note).

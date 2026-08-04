@@ -38,7 +38,9 @@ behavior is in `docs/features/*.md`.
 >
 > Where they *are* mounted they remain **unauthenticated**, and each invokes a scheduled job across
 > **every** matching challenge — advancing weeks, recalculating points, or pushing notifications to all
-> participants. Treat stage access accordingly. See `docs/known-issues.md` #4.
+> participants. This is deliberate, so QA can force a week advance instead of waiting seven days;
+> treat stage access accordingly. If it ever needs narrowing, the proposed mechanism is a
+> shared-secret header (`x-test-token` against a `TEST_ROUTES_TOKEN` config var).
 
 ## `/api/auth` (`auth.routes.ts`) — all public
 | Method | Path | Controller |
