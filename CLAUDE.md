@@ -30,6 +30,9 @@ healthbingo/
 > `package-lock.json` and is installed/run separately. Root convenience scripts:
 > `npm run mobile:install`, `npm run mobile:start`, `npm run mobile:android`,
 > `npm run mobile:ios`. Do **not** add `apps/mobile` to the `workspaces` array.
+> Store releases are manual-only and also run from the root:
+> `npm run mobile:release:{testflight,play-internal,appstore,play-production}` — see
+> `docs/deployment.md`.
 
 Run everything else from the root: `npm install` (installs backend/admin/web),
 then `npm run dev` / `npm run build` / `npm run lint` / `npm run check` (Turbo-orchestrated).

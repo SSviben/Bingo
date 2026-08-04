@@ -17,8 +17,9 @@ build-time-limited runner class GitHub offers.
 - **`android` job → `ubuntu-latest`** (GitHub-hosted). Android has no macOS dependency; keeping
   it off the Mac VDS frees that machine for iOS builds only and keeps Android builds on cheap,
   disposable infrastructure.
-- The self-hosted runner only ever runs jobs gated to `push`/`workflow_dispatch`
-  (`.github/workflows/mobile.yml`'s existing `if: github.event_name != 'pull_request'`) — it never
+- The self-hosted runner only ever runs jobs gated to `workflow_dispatch` (as of 2026-08-04 the
+  `ios` job's `if` requires `github.event_name == 'workflow_dispatch'` — stricter than the earlier
+  `!= 'pull_request'`, since the push trigger is gone entirely) — it never
   executes `pull_request`-triggered workflow content, including from forks. This is a hard
   requirement: a self-hosted runner executing arbitrary PR content is a code-exec risk to a
   physical/persistent machine, unlike a GitHub-hosted runner which is destroyed after each job.

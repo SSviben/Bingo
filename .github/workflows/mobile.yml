@@ -5,21 +5,20 @@ on:
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/mobile.yml'
-  push:
-    branches: [main, prod]
-    paths:
-      - 'apps/mobile/**'
-      - '.github/workflows/mobile.yml'
   workflow_dispatch:
     inputs:
-      track:
-        description: 'Release track (beta = internal/TestFlight, release = production/App Store)'
+      target:
+        description: 'Where to ship'
         type: choice
-        options: [beta, release]
-        default: beta
+        options:
+          - ios-testflight
+          - android-internal
+          - ios-appstore
+          - android-production
+        default: ios-testflight
 
 concurrency:
-  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  group: mobile-${{ github.ref }}-${{ inputs.target || 'pr' }}
   cancel-in-progress: false
 
 defaults:
@@ -44,11 +43,13 @@ jobs:
         run: npm test -- --ci
 
   android:
-    name: Android (${{ github.ref == 'refs/heads/prod' && 'production' || 'internal' }})
-    if: github.event_name != 'pull_request'
+    name: Android (${{ inputs.target == 'android-production' && 'Play production' || 'Play internal' }})
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.target == 'android-internal' || inputs.target == 'android-production')
     runs-on: ubuntu-latest
     env:
-      LANE: ${{ (github.ref == 'refs/heads/prod' || github.event.inputs.track == 'release') && 'release' || 'beta' }}
+      LANE: ${{ inputs.target == 'android-production' && 'release' || 'beta' }}
       GOOGLE_PLAY_JSON_KEY_BASE64: ${{ secrets.GOOGLE_PLAY_JSON_KEY_BASE64 }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -77,12 +78,14 @@ jobs:
         run: bundle exec fastlane android $LANE
 
   ios:
-    name: iOS (${{ github.ref == 'refs/heads/prod' && 'App Store' || 'TestFlight' }})
+    name: iOS (${{ inputs.target == 'ios-appstore' && 'App Store' || 'TestFlight' }})
     # Self-hosted Mac VDS runner — see docs/deployment.md.
-    if: github.event_name != 'pull_request'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.target == 'ios-testflight' || inputs.target == 'ios-appstore')
     runs-on: [self-hosted, macOS]
     env:
-      LANE: ${{ (github.ref == 'refs/heads/prod' || github.event.inputs.track == 'release') && 'release' || 'beta' }}
+      LANE: ${{ inputs.target == 'ios-appstore' && 'release' || 'beta' }}
       APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
       APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}

@@ -11,6 +11,9 @@ How the four apps are validated and shipped across the three environments.
 | **stage**      | Testers (QA, internal, TestFlight). | `main`     | Yes — on merge to `main`.          |
 | **production** | Real users.                         | `prod`     | Yes — on merge to `prod`.          |
 
+"Deploys automatically" covers **backend / web / admin only**. `apps/mobile` never ships on a push —
+store releases are always triggered by hand (see *Mobile releases* below).
+
 
 Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge to `prod` (ships **production**).
 
@@ -22,7 +25,7 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 | `apps/backend` | Heroku                  | Heroku app (stage)         | Heroku app (prod)           | Heroku GitHub integration, auto-deploy on branch push  |
 | `apps/web`     | Cloudflare Pages        | Pages project (stage)      | Pages project (prod)        | Cloudflare Git integration, auto-deploy on branch push |
 | `apps/admin`   | Cloudflare Pages        | Pages project (stage)      | Pages project (prod)        | Cloudflare Git integration, auto-deploy on branch push |
-| `apps/mobile`  | Google Play / App Store | Play internal + TestFlight | Play production + App Store | GitHub Actions → Fastlane                              |
+| `apps/mobile`  | Google Play / App Store | Play internal + TestFlight | Play production + App Store | GitHub Actions → Fastlane — **manual dispatch only**   |
 
 
 **Topology decision:** separate targets per env (isolated stage and production). See
@@ -31,7 +34,8 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 **Division of responsibility:** for backend/web/admin, the actual deploy is driven by the host's
 **native Git integration** (configured in each provider's dashboard, not in this repo). GitHub
 Actions only **validates** (lint / typecheck / build) to gate merges. For mobile, GitHub Actions +
-Fastlane **is** the deploy mechanism (stores have no Git integration).
+Fastlane **is** the deploy mechanism (stores have no Git integration) — but unlike the other three,
+it is **never triggered by a push**; a human dispatches it and picks the store target.
 
 **Node version:** pinned in `.node-version` (currently `24.13.1`, Node 24 LTS), the single source of
 truth read by Cloudflare Pages, local asdf/nvm, and both CI workflows (`node-version-file`). It must
@@ -63,13 +67,57 @@ see `docs/known-issues.md`.
 ### `.github/workflows/mobile.yml` — mobile build & release
 
 - **Triggers:**
-  - `pull_request` touching `apps/mobile/`** → `validate` job (lint + jest).
-  - `push` to `main`/`prod` touching `apps/mobile/**` → `android` + `ios` deploy jobs.
-  - `workflow_dispatch` with a `track` input (`beta`/`release`) for manual releases.
-- **Lane selection:** `prod` (or manual `release`) → Fastlane `release` lane (Play production /
-App Store); otherwise → `beta` lane (Play internal / TestFlight).
-- **Path filter rationale:** mobile store builds run only when `apps/mobile/`** changes, to avoid
-burning build numbers on backend/web-only merges. Use `workflow_dispatch` to force a build.
+  - `pull_request` touching `apps/mobile/**` → `validate` job (lint + jest) on `ubuntu-latest`. This
+  is the **only** automatic mobile job; it never uploads to a store or touches the Mac runner.
+  - `workflow_dispatch` with a required `target` input — the **only** way a store build ever runs.
+  There is deliberately **no `push` trigger**: merging to `main`/`prod` ships backend/web/admin but
+  never the app, so build numbers and store review slots are only consumed on purpose.
+
+#### Mobile releases — the four dispatch targets
+
+Exactly one platform job runs per dispatch; the other is skipped by its `if`.
+
+
+| `target`             | Job runs  | Fastlane lane   | Baked env | Lands in                   |
+| -------------------- | --------- | --------------- | --------- | -------------------------- |
+| `ios-testflight`     | `ios`     | `ios beta`      | `stage`   | TestFlight                 |
+| `android-internal`   | `android` | `android beta`  | `stage`   | Play internal testing      |
+| `ios-appstore`       | `ios`     | `ios release`   | `prod`    | App Store (not submitted)  |
+| `android-production` | `android` | `android release` | `prod`  | Play production            |
+
+
+**From the repo root — one npm script per destination** (root `package.json`; each is a thin wrapper
+over `gh workflow run`, so the [GitHub CLI](https://cli.github.com) must be installed and
+`gh auth login`-ed with `workflow` scope):
+
+
+| Script                                   | Wraps                                                          |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `npm run mobile:release:testflight`      | `gh workflow run mobile.yml --ref main -f target=ios-testflight`   |
+| `npm run mobile:release:play-internal`   | `gh workflow run mobile.yml --ref main -f target=android-internal` |
+| `npm run mobile:release:appstore`        | `gh workflow run mobile.yml --ref prod -f target=ios-appstore`     |
+| `npm run mobile:release:play-production` | `gh workflow run mobile.yml --ref prod -f target=android-production` |
+
+
+The scripts hard-code the **conventional** ref for each target (`main` for the two stage/testing
+targets, `prod` for the two production ones). To release a different ref, call `gh` directly with
+`--ref <branch>` and the same `-f target=…` — see the pairing note below.
+
+`gh workflow run` prints only a queue confirmation, not a run URL; follow the run with
+`gh run watch` or `gh run list --workflow=mobile.yml`.
+
+From the GitHub UI instead: **Actions → Mobile → Run workflow** → pick the branch, pick `target`.
+
+**`--ref` picks the code; `target` picks the config and the store — they are independent.** The lane
+alone decides which `env/<env>/` files get baked in (`beta` → stage, `release` → prod), so dispatching
+a production target from `main` would ship `main`'s code with prod config. Nothing enforces the
+pairing; use `--ref prod` for the two production targets. The two App-Store-side uploads are
+**not** auto-submitted for review (`submit_for_review: false`, `automatic_release: false`) — the
+release is still promoted by hand in App Store Connect.
+
+- **Concurrency:** keyed on ref + target (`cancel-in-progress: false`), so an iOS and an Android
+dispatch on the same ref run in parallel instead of queueing behind each other, while a repeat
+dispatch of the *same* target queues.
 - The workflow **calls** Fastlane lanes; it does **not** define them. The Fastlane setup
 (`apps/mobile/fastlane/Fastfile` + `Appfile`, signing) is authored separately. Expected lane
 contract:

@@ -159,9 +159,10 @@ they block a *green* pipeline and a clean deploy.
   missing the `NPM_CONFIG_INCLUDE=dev` mitigation. Fixed permanently by moving `sequelize-cli` into
   backend `dependencies` — release migrations no longer depend on that config var. `NPM_CONFIG_INCLUDE=dev`
   is no longer required for migrations to run (harmless if left set).
-- **Mobile CI/CD end-to-end — GREEN 2026-07-17.** The full Fastlane pipeline now builds, signs, and
-  **auto-submits both apps on a clean automated CI run** (no manual intervention): iOS → TestFlight
-  and Android → Google Play internal testing. All previously-missing credentials are now provisioned:
+- **Mobile CI/CD end-to-end — GREEN 2026-07-17.** The full Fastlane pipeline builds, signs, and
+  submits both apps with no manual intervention *inside* the run: iOS → TestFlight and Android →
+  Google Play internal testing. (As of 2026-08-04 the run itself is **started by hand** — the push
+  trigger was removed; see `docs/deployment.md`.) All previously-missing credentials are provisioned:
   the Apple **`APP_STORE_CONNECT_API_KEY_ID`/`_API_ISSUER_ID`/`_API_KEY_BASE64`** key was generated,
   and all five Android secrets (`GOOGLE_PLAY_JSON_KEY_BASE64`, `ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) are set with Android

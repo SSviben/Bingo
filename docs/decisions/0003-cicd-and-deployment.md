@@ -1,6 +1,6 @@
 # 0003 — CI/CD pipeline and deployment topology
 
-- **Status:** Accepted
+- **Status:** Accepted — *amended 2026-08-04 (mobile trigger, see below)*
 - **Date:** 2026-07-09
 
 ## Context
@@ -22,6 +22,14 @@ which have no Git integration and require Fastlane.
   mechanism. `main` ships to Play internal + TestFlight (`beta` lane); `prod` ships to Play
   production + App Store (`release` lane). The workflow calls Fastlane lanes; the Fastfile is
   authored separately.
+  > **Amendment 2026-08-04 — mobile is no longer push-triggered.** The branch→store mapping above
+  > was replaced by an explicit manual `workflow_dispatch` with a `target` input
+  > (`ios-testflight` · `android-internal` · `ios-appstore` · `android-production`), each selecting
+  > one platform job and its lane. Rationale: unlike backend/web/admin, a store upload is
+  > irreversible per build number and consumes a review slot, and the two platforms are routinely
+  > released on different cadences — so every mobile merge auto-firing two store uploads was the
+  > wrong default. The lane↔env binding (`beta`→stage, `release`→prod) is unchanged. Everything
+  > else in this ADR still holds.
 - **Separate targets per environment:** two Heroku apps and four Cloudflare Pages projects
   (web/admin × stage/prod), so stage and production are fully isolated. `dev` has no hosted target.
 - **Branch → env mapping:** merge to `main` = deploy stage; merge to `prod` = deploy production;

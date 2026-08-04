@@ -21,7 +21,11 @@
     "mobile:start": "npm --prefix apps/mobile start",
     "mobile:android": "npm --prefix apps/mobile run android",
     "mobile:ios": "npm --prefix apps/mobile run ios",
-    "mobile:install": "npm --prefix apps/mobile install"
+    "mobile:install": "npm --prefix apps/mobile install",
+    "mobile:release:testflight": "gh workflow run mobile.yml --ref main -f target=ios-testflight",
+    "mobile:release:play-internal": "gh workflow run mobile.yml --ref main -f target=android-internal",
+    "mobile:release:appstore": "gh workflow run mobile.yml --ref prod -f target=ios-appstore",
+    "mobile:release:play-production": "gh workflow run mobile.yml --ref prod -f target=android-production"
   },
   "devDependencies": {
     "turbo": "^2.5.0"

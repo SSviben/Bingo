@@ -2,6 +2,53 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
+
+**Workflow:** 2 (behaviour change). **Apps:** CI only (`.github/workflows/mobile.yml`).
+
+Mobile store builds fired automatically on any push to `main`/`prod` touching `apps/mobile/**`, and
+both platforms went out together. Now nothing ships without someone asking for it, by name.
+
+- **`.github/workflows/mobile.yml`** — removed the `push` trigger entirely. Replaced the
+  `workflow_dispatch` `track` input (`beta`/`release`, which fanned out to both platforms) with a
+  required `target` choice of the four real destinations:
+
+  | `target` | Job | Lane | Env | Lands in |
+  |---|---|---|---|---|
+  | `ios-testflight` | `ios` | `ios beta` | stage | TestFlight |
+  | `android-internal` | `android` | `android beta` | stage | Play internal testing |
+  | `ios-appstore` | `ios` | `ios release` | prod | App Store |
+  | `android-production` | `android` | `android release` | prod | Play production |
+
+  Each deploy job's `if` now names its own targets, so **exactly one platform runs per dispatch**
+  (previously a dispatch always ran both). The guard also tightened from
+  `github.event_name != 'pull_request'` to `== 'workflow_dispatch'` — same protection for the
+  self-hosted Mac runner, stated positively now that push is gone.
+- **Concurrency group** re-keyed from `${{ github.workflow }}-${{ github.ref }}` to
+  `${{ github.ref }}-${{ inputs.target || 'pr' }}`, so an iOS and an Android release on the same ref
+  run in parallel rather than serialising; a repeat of the *same* target still queues.
+- **Root `package.json`** — four release scripts so a dispatch is one command from the repo root,
+  with the conventional ref baked in: `mobile:release:testflight` and `mobile:release:play-internal`
+  (`--ref main`), `mobile:release:appstore` and `mobile:release:play-production` (`--ref prod`).
+  Each is a thin `gh workflow run mobile.yml --ref <branch> -f target=<target>` wrapper — they add
+  no logic, so releasing a non-conventional ref still means calling `gh` directly. Requires the
+  GitHub CLI, authenticated with `workflow` scope.
+- **Unchanged:** the `pull_request` `validate` job (lint + jest, `ubuntu-latest`) stays automatic —
+  it is the only mobile job that still self-triggers, and it never uploads anything. Fastlane lanes,
+  the Fastfile, and all twelve mobile secrets are untouched.
+
+**Footgun worth knowing:** `--ref` picks the code, `target` picks the config — they are independent
+and nothing enforces the pairing. The lane alone drives `set-env.mjs`, so `ios-appstore` dispatched
+from `main` would ship `main`'s code with **prod** config. Run production targets with `--ref prod`.
+Left unenforced deliberately (hotfix-from-a-branch is a legitimate need); documented in
+`docs/deployment.md` and `docs/features/mobile-environments.md`.
+
+Docs synced: `docs/deployment.md` (new *Mobile releases* section with the target table and `gh`
+commands), `docs/architecture.md`, `docs/features/mobile-environments.md`, `docs/known-issues.md`
+(#12 no longer claims a fully automatic run), `docs/decisions/0003-cicd-and-deployment.md`
+(dated amendment — the branch→store mapping it recorded is superseded),
+`docs/decisions/0004-self-hosted-macos-runner.md` (runner gating), `README.md`.
+
 ## 2026-08-04 — Fixed-length promo codes + mobile auto-validation
 
 **Workflow:** 2 (bug fix + behaviour change). **Apps:** backend, mobile, `packages/domain`.

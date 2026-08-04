@@ -62,8 +62,11 @@ stay inline: `STRIPE_MERCHANT_IDENTIFIER`, `APPLE_SERVICE_ID`, `APPLE_REDIRECT_U
 ### `apps/mobile/fastlane/Fastfile` — release wiring
 Both platforms' shared `build_and_upload` private lane runs `sh("node", "../scripts/set-env.mjs",
 options[:env])` as its first step. `beta` lanes pass `env: "stage"`; `release` lanes pass `env: "prod"`
-(iOS `upload_action` and Android `track` are passed alongside). `mobile.yml` already maps
-`prod` branch / manual `release` → `release` lane, else → `beta`, so no workflow change was needed.
+(iOS `upload_action` and Android `track` are passed alongside). `mobile.yml` maps its manual
+`target` input to the lane — `ios-appstore`/`android-production` → `release`, `ios-testflight`/
+`android-internal` → `beta` — so **the dispatch target, not the branch, decides which env is baked
+in**. Dispatching a production target from `main` would ship `main`'s code with prod config; run the
+production targets with `--ref prod`. See `docs/deployment.md`.
 
 ## Edge cases
 - **In-place file overwrite needs no native project change:** the iOS plist is referenced by a fixed

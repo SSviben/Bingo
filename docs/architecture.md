@@ -101,7 +101,8 @@ Three environments map to three branches: **dev** (`dev`, local only), **stage**
   integration (separate targets per env). GitHub Actions (`.github/workflows/ci.yml`) only validates
   (lint / typecheck / build) to gate merges; it does not deploy these.
 - **mobile → Google Play / App Store via GitHub Actions + Fastlane** (`.github/workflows/mobile.yml`):
-  `main` → Play internal + TestFlight, `prod` → Play production + App Store.
+  **manual `workflow_dispatch` only** — no push trigger. One `target` input picks the store:
+  `ios-testflight`, `android-internal`, `ios-appstore`, `android-production`.
 
 Repo-side deploy artifacts: root `Procfile` + `heroku-postbuild` (backend on Heroku). Everything
 else is dashboard-configured. Full detail in `docs/deployment.md`; rationale in

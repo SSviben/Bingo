@@ -73,11 +73,21 @@ Three environments map to three branches: **dev** (`dev`, local only), **stage**
 |---|---|---|
 | backend | Heroku (stage + prod apps) | Native GitHub auto-deploy on branch push |
 | web / admin | Cloudflare Pages (per-env projects) | Native Git integration on branch push |
-| mobile | Google Play / App Store | GitHub Actions → Fastlane (`main`→internal/TestFlight, `prod`→production/App Store) |
+| mobile | Google Play / App Store | GitHub Actions → Fastlane — **manual only**, never on push |
 
-GitHub Actions (`.github/workflows/ci.yml`) validates every PR/push (lint · typecheck · build);
-`mobile.yml` builds and releases the app. Setup, host config, and required secrets are in
-[docs/deployment.md](docs/deployment.md).
+GitHub Actions (`.github/workflows/ci.yml`) validates every PR/push (lint · typecheck · build).
+`mobile.yml` builds and releases the app, and runs **only when you dispatch it** with a store target.
+One root script per destination (each wraps `gh workflow run`, so the [GitHub CLI](https://cli.github.com)
+must be installed and authenticated):
+
+```
+npm run mobile:release:testflight        # TestFlight            (main → stage config)
+npm run mobile:release:play-internal     # Play internal testing (main → stage config)
+npm run mobile:release:appstore          # App Store production  (prod → prod config)
+npm run mobile:release:play-production   # Play production       (prod → prod config)
+```
+
+Setup, host config, and required secrets are in [docs/deployment.md](docs/deployment.md).
 
 ## Status
 Ported from the previous multi-repo `bingo` project on 2026-06-19; last synced with upstream
