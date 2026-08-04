@@ -1,5 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { AuthRequest, ChallengeStatus } from '../interfaces';
+import { AuthRequest, ChallengeStatus, PROMO_CODE_LENGTH } from '../interfaces';
 import {
   createPromo,
   decrementPromoUsage,
@@ -26,7 +26,7 @@ export const generatePromoCode = async (
       Date.now() + expiration_duration * 24 * 60 * 60 * 1000
     );
 
-    const promoCode = generateCode(16);
+    const promoCode = generateCode(PROMO_CODE_LENGTH);
 
     const promo = await createPromo({
       code: promoCode,

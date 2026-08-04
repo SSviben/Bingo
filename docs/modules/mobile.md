@@ -76,6 +76,10 @@ Compose services + stores (barrel `index.ts`). Key ones:
   `shouldShow` — the calling screen gates on it directly.
 - `useMessages` / `useUnreadMessages` — chat (REST + realtime subscribe) and unread badge via `lastSeen.store`.
 - `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
+- `usePromoCode` — promo input state shared by `PayChallenge` and `PaymentModal`: uppercases input,
+  auto-validates (400 ms debounce) once the value hits `PROMO_CODE_LENGTH`, clears the valid verdict
+  on any edit, and discards stale in-flight responses via a request-id ref. See
+  `docs/features/promo-codes.md`.
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
 - `useWhatsNextTutorial` — host tutorial stepper (over `hostTutorial.store`). `useToast` — toast API (see `provider/toast.provider`).
 
@@ -104,7 +108,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
 | `appleAuth.ts` | `requestAppleCredential`, `isAppleCancel(err)` | Sign in with Apple credential request + user-cancel detection. |
 
 ## Components (`src/components`) — grouped by domain
-- `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
+- `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `PromoCodeField` (promo input + tri-state validate button, paired with `usePromoCode`), `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
 - `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`.
 - `challenge/` — create-wizard field controls: `TitleInput`, `CategorySelector`, `DurationSelector`, `StartingDaySelector`, `BoardLayout`.
 - `create-challenge/` — `Header`, `Footer`, `PriceCard`.

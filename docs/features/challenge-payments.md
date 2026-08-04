@@ -3,6 +3,9 @@
 Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either via **Stripe**
 (card) or **Apple In-App Purchase** on iOS. Both paths converge on one server-side activation step.
 
+A third path bypasses both: redeeming a **promo code** activates a challenge for free — see
+`docs/features/promo-codes.md`.
+
 ## Behavior
 
 1. The mobile app fetches plans (`GET /api/payment/plans`) and lets the organizer pay.

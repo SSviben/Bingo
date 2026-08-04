@@ -1,27 +1,18 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { usePaymentSheet } from '@stripe/stripe-react-native';
-import React, { useState } from 'react';
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
-import { CustomButton } from '../../components/common';
+import React, { useCallback, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CustomButton, PromoCodeField } from '../../components/common';
 import { DashboardHeader } from '../../components/dashboard';
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { usePlans, useToast } from '../../hooks';
+import { usePlans, usePromoCode, useToast } from '../../hooks';
 import {
   completePurchase,
   confirmPayment,
   initIapConnection,
   payWithPromoCode,
   purchaseProduct,
-  validatePromoCode,
   verifyApplePayment,
 } from '../../services';
 import { COLORS, FONTS } from '../../theme';
@@ -36,37 +27,26 @@ export const PayChallenge: React.FC = () => {
   const route = useRoute<ChallengePublishedRouteProp>();
   const { challenge } = route.params;
   const { showToast } = useToast();
-  const [promoCode, setPromoCode] = useState('');
-  const [isValidatePromoCode, setIsValidatePromoCode] = useState(false);
-  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   const navigation = useNavigation();
   const { initPaymentSheet, presentPaymentSheet, loading } = usePaymentSheet();
   const { getPlanById } = usePlans();
 
+  const handleInvalidPromo = useCallback(
+    (message: string) => showToast(message, 'error'),
+    [showToast]
+  );
+
+  const {
+    promoCode,
+    setPromoCode,
+    isValid: isValidatePromoCode,
+    isValidating: isValidatingPromo,
+    validateNow,
+  } = usePromoCode({ onInvalid: handleInvalidPromo });
+
   const planDetails = getPlanById(challenge.plan as string);
-
-  const handleValidatePromo = async () => {
-    if (!promoCode.trim()) {
-      return;
-    }
-
-    try {
-      const result = await validatePromoCode(promoCode);
-
-      if (result.success) {
-        setIsValidatePromoCode(true);
-      } else {
-        setIsValidatePromoCode(false);
-      }
-    } catch (error) {
-      setIsValidatePromoCode(false);
-      console.error('Error validating promo code:', error);
-    } finally {
-      setIsValidatingPromo(false);
-    }
-  };
 
   const initializePaymentSheet = async () => {
     if (!challenge?.client_secret) {
@@ -261,33 +241,13 @@ export const PayChallenge: React.FC = () => {
         </View>
 
         {challenge?.status === 'unpaid' && (
-          <View style={styles.promoContainer}>
-            <Text style={styles.promoTitle}>Have a promo code?</Text>
-            <View style={styles.promoInputContainer}>
-              <TextInput
-                placeholder="Enter promo code"
-                value={promoCode}
-                onChangeText={setPromoCode}
-                style={styles.promoInput}
-              />
-              <CustomButton
-                onPress={handleValidatePromo}
-                disabled={isValidatingPromo || !promoCode.trim()}
-                loading={isValidatingPromo}
-                variant={isValidatePromoCode ? 'primary' : 'outline'}
-                buttonStyle={styles.validateButton}
-                icon={
-                  !isValidatingPromo ? (
-                    <Icon
-                      name={isValidatePromoCode ? 'check-circle' : 'check'}
-                      size={20}
-                      color={isValidatePromoCode ? '#FFFFFF' : '#22C55E'}
-                    />
-                  ) : undefined
-                }
-              />
-            </View>
-          </View>
+          <PromoCodeField
+            value={promoCode}
+            onChangeText={setPromoCode}
+            onValidate={validateNow}
+            isValid={isValidatePromoCode}
+            isValidating={isValidatingPromo}
+          />
         )}
 
         <View style={styles.buttonContainer}>
@@ -416,42 +376,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: 'left',
     lineHeight: 20,
-  },
-  promoContainer: {
-    marginBottom: 32,
-  },
-  promoTitle: {
-    fontSize: 16,
-    fontFamily: FONTS.family.poppinsMedium,
-    color: COLORS.text.primary,
-    marginBottom: 12,
-  },
-  promoInputContainer: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  promoInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.gray.lightMedium,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 14,
-    fontFamily: FONTS.family.poppinsRegular,
-  },
-  validateButton: {
-    width: 56,
-    height: 48,
-    minWidth: 56,
-    maxWidth: 56,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-    borderRadius: 8,
-    flexShrink: 0,
-    flexGrow: 0,
   },
   buttonContainer: {
     width: '100%',

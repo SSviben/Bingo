@@ -1,3 +1,5 @@
+export const PROMO_CODE_LENGTH = 12;
+
 export interface PromoAttributes {
   id: string;
   code: string;

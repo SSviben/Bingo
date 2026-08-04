@@ -2,6 +2,55 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — Fixed-length promo codes + mobile auto-validation
+
+**Workflow:** 2 (bug fix + behaviour change). **Apps:** backend, mobile, `packages/domain`.
+
+Promo codes were **variable length**, not the 16 characters the call site asked for.
+`generateCode` built codes from `Math.random().toString(36).substring(2, 2 + length)`; that base-36
+expansion is only ~11–13 characters and drops trailing zeros, so `generateCode(16)` returned **8–13**
+characters — 10 or 11 in 97% of 200k sampled runs. It was also seeded from `Math.random()`, which is
+predictable from prior outputs.
+
+- **`packages/domain/src/promo.ts`** — new `PROMO_CODE_LENGTH = 12`, the shared source of truth for
+  backend minting and the mobile length gate.
+- **`backend/utils/random.ts`** — `generateCode` now loops `crypto.randomInt` over a 32-symbol
+  alphabet (`2-9`, `A-Z` minus `I`/`O`) and returns **exactly** `length` characters. Verified: 200k
+  samples, one distinct length. 12 chars × 32 symbols = 60 bits. This also fixed invitation codes
+  (8) and email verification codes (6), which shared the same helper. `shuffleArray` is untouched.
+- **`backend/controllers/promo.controller.ts`** — `generateCode(16)` → `generateCode(PROMO_CODE_LENGTH)`.
+- **`mobile/hooks/usePromoCode.ts` (new)** — owns promo-input state for both redemption screens.
+  Auto-fires validation (400 ms debounce) once the input reaches `PROMO_CODE_LENGTH`; uppercases
+  input; clears the valid verdict on **any** edit; discards stale in-flight responses via a
+  request-id ref so a late response cannot re-light the check on a code the user has since changed.
+- **`mobile/components/common/PromoCodeField.tsx` (new)** — the promo input + tri-state button
+  (idle `check` / spinner while validating / filled `check-circle` when valid), extracted from the
+  two screens that duplicated it verbatim. Adds `autoCapitalize="characters"`, `autoCorrect={false}`,
+  `maxLength` — the backend lookup is case-sensitive, so edge normalisation is what makes
+  auto-validation fire reliably.
+- **`mobile/screens/create-challenge/PayChallenge.tsx`**, **`mobile/components/play-challenge/PaymentModal.tsx`** —
+  both now consume the hook + field. Removed ~60 lines of duplicated JSX and ~70 of duplicated
+  styles; `PayChallenge` drops from 472 to ~390 lines.
+
+Two latent bugs fell out of this: `PayChallenge.handleValidatePromo` never set
+`isValidatingPromo = true`, so its spinner could never appear; and in both screens a validated code
+kept its green check and `$0.00` price after the user edited the field, so "Apply Promo & Pay" fired
+with a code the UI had already misrepresented (the server rejected it, but only after the attempt).
+
+Legacy codes (8–13 chars, base-36) remain valid — lookup is exact-match with no length constraint.
+Only auto-validation is length-gated, so those are redeemed via the validate button. Not addressed:
+`decrementPromoUsage` is a non-atomic read-then-write, and a `promos.code` unique-index collision
+would surface as a 500 with no retry (negligible at 60 bits). Both are recorded in the new feature doc.
+
+**Docs:** new `docs/features/promo-codes.md` (file-level depth for the generator, hook, and field);
+updated `modules/backend.md`, `modules/mobile.md`, `modules/packages.md`, `api.md`, `data-model.md`,
+`features/challenge-payments.md`, and the `CLAUDE.md` Document Map is unchanged (the `docs/features/*`
+glob already covers the new file).
+
+**Verification:** `@healthbingo/domain` build clean; backend `tsc --noEmit` clean; mobile
+`tsc --noEmit` reports the same **7 pre-existing** baseline errors and no new ones; eslint clean on
+all new/changed mobile files.
+
 ## 2026-08-04 — Fix prod paid-plan challenge creation (`payment_intent_id` typed UUID)
 
 **Workflow:** 2 (bug fix). **Apps:** backend, mobile.

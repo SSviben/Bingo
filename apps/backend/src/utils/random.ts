@@ -1,3 +1,7 @@
+import { randomInt } from 'crypto';
+
+const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
 export const shuffleArray = (array: string[]) => {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -7,8 +11,9 @@ export const shuffleArray = (array: string[]) => {
 };
 
 export const generateCode = (length: number = 8) => {
-  return Math.random()
-    .toString(36)
-    .substring(2, 2 + length)
-    .toUpperCase();
+  let code = '';
+  for (let i = 0; i < length; i++) {
+    code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  }
+  return code;
 };

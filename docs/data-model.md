@@ -172,7 +172,7 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `id` | UUID | no | UUIDV4 | PK |
-| `code` | STRING | no | | **unique** |
+| `code` | STRING | no | | **unique**. Newly minted codes are exactly `PROMO_CODE_LENGTH` (12) chars from a 32-symbol unambiguous alphabet; codes minted before 2026-08-04 are 8–13 chars and still valid (no length constraint is enforced). See `docs/features/promo-codes.md`. |
 | `expiration_date` | DATE | no | `null` | quirk: `allowNull:false` **with** `defaultValue:null` |
 | `usage_limit` | INTEGER | no | `0` | |
 | `deleted` | BOOLEAN | no | `false` | soft delete |

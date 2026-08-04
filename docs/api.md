@@ -62,9 +62,11 @@ behavior is in `docs/features/*.md`.
 | DELETE | `/:id` | admin | `deleteUserById` |
 
 ## `/api/promo` (`promo.route.ts`)
+Code format and the mobile redemption flow: `docs/features/promo-codes.md`.
+
 | Method | Path | Auth | Controller |
 |---|---|---|---|
-| POST | `/` | admin | `generatePromoCode` |
+| POST | `/` | admin | `generatePromoCode` — server-generated code, `PROMO_CODE_LENGTH` (12) chars |
 | POST | `/validate` | user | `validatePromoCodeController` |
 | POST | `/pay` | user | `payWithPromoCode` |
 | GET | `/` | admin | `getPromos` |

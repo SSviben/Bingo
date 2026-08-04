@@ -126,7 +126,7 @@ Three jobs are also exposed as manual triggers — `POST /api/test/advance-to-ne
 | `date.ts` | `getDayOfWeek(offset)`, `getTodayDayOfWeek()` — `DayOfWeek` from a day offset (server-local). |
 | `ranking.ts` | `buildTopRanking(...)` — leaderboard ordering. |
 | `promo.ts` | `validatePromoCode(...)` — promo validity + usage checks. |
-| `random.ts` | `shuffleArray(array)` (board card ordering), `generateCode(length=8)` (invitation/promo codes). |
+| `random.ts` | `shuffleArray(array)` (board card ordering, `Math.random`); `generateCode(length=8)` — **exactly `length` chars** drawn with `crypto.randomInt` from the 32-symbol `CODE_ALPHABET` (`2-9`, `A-Z` minus `I`/`O`). Used for promo codes (`PROMO_CODE_LENGTH`=12), invitation codes (8), verification codes (6). See `docs/features/promo-codes.md`. |
 | `displayName.ts` | `generateUniqueDisplayName(...)` — collision-free display name. |
 
 ## Database models (`src/database/models`)

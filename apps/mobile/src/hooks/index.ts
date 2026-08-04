@@ -10,6 +10,7 @@ export * from './useLeaderboard';
 export * from './useMessages';
 export * from './useNotificationHandler';
 export * from './usePlans';
+export * from './usePromoCode';
 export * from './useToast';
 export * from './useUnreadMessages';
 export * from './useUser';
