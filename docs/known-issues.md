@@ -18,37 +18,23 @@ The committed Firebase admin service-account key is **fully resolved**: the enti
 inert, and GCP never reuses project IDs. Purging it from history is optional hygiene, not a security
 action. The backend reads no key file — `config/env.ts` assembles the credential from env vars.
 
-### 12a. Mac VDS is a single point of failure for iOS releases
-No redundant self-hosted runner exists. If the Mac VDS goes offline, iOS TestFlight/App Store
-deploys queue and stall silently — no monitoring or alerting is wired up. See `docs/deployment.md`.
+### 12a. No monitoring or alerting on deploys and releases
+Deploys are currently healthy; this is about the **absence of a signal if one stops**. Two known
+blind spots, both silent by design:
 
-### 16. `backend-stage` auto-deploy is coupled to mobile CI
-Stage stopped auto-deploying for 8 days (2026-07-27 → 2026-08-04) and nobody noticed, because
-**a blocked deploy leaves no failed release in Heroku's activity feed**. Stage was deployed by hand
-and is caught up; the root cause (a failing mobile jest test) was fixed 2026-08-05, so auto-deploy
-should resume. **Confirm a release actually fires on the next merge to `main`.**
+- **iOS releases.** No redundant self-hosted runner exists. If the Mac VDS goes offline, TestFlight /
+  App Store deploys queue and stall with no alert.
+- **Backend auto-deploy.** Nothing verifies `backend-stage`'s deployed SHA still matches
+  `origin/main` (or `backend-prod` against `prod`). A blocked or failed Heroku deploy leaves no
+  failed release in the activity feed — the absence of a release is the only symptom, which is why a
+  2026 stall went 8 days unnoticed.
 
-The mechanism is still live and worth a deliberate decision: `backend-stage` has *"Wait for GitHub
-checks to pass before deploy"* ticked, and `mobile.yml`'s `validate` job still runs on
-`pull_request`. Because the promotion PR is `head=main → base=prod`, its checks attach to **`main`'s
-HEAD** — the exact commit `backend-stage` deploys. So **whenever a `main → prod` promotion PR
-includes `apps/mobile/**` changes, a red mobile `validate` blocks the backend from deploying to
-stage.** Native builds are not involved (they are `workflow_dispatch`-only). Options:
-
-- Scope Heroku's check-waiting to the `CI` workflow alone — cleanest, if the integration supports
-  per-workflow selection.
-- Accept mobile as a deploy gate on purpose, and treat a red mobile check as release-blocking.
-- Untick "Wait for GitHub checks to pass" — blunt, discards a guard that protects prod.
-
-Regardless of the choice, **add a check that stage's deployed SHA matches `origin/main`** — the
-silence is what made this cost eight days.
-
-**Diffing stage vs prod schemas, if needed again:** local `psql` is not installed, so
-`heroku pg:psql` is unavailable. Pull `DATABASE_URL` per app (`heroku config:get DATABASE_URL -a
-<app>`) and query `information_schema.columns`, `information_schema.table_constraints` +
-`key_column_usage`, and `pg_indexes` through the `pg` driver, emitting sorted per-object lines for a
-plain text diff. A full diff on 2026-08-04 found **zero divergences** across 15 tables / 174 columns
-/ 43 constraints / 45 indexes.
+Sketch for the backend half, if picked up: a scheduled GitHub Actions job comparing the deployed
+slug's `commit` (Heroku API `/apps/<app>/releases` → `/apps/<app>/slugs/<id>`) against the branch
+HEAD. Traps — `schedule` triggers only run from the **default branch**; `HEROKU_SLUG_COMMIT` is not a
+shortcut (needs `heroku labs:enable runtime-dyno-metadata`); allow a grace window so a deploy in
+flight isn't flagged; GitHub's scheduled-workflow failure notification only emails the workflow
+file's last committer, so wire a real alert. See `docs/deployment.md`.
 
 ## Tech debt
 
@@ -120,9 +106,11 @@ on a branch to confirm both build images resolve Node 24. See `docs/deployment.m
 - **Dead mobile function.** `apps/mobile/src/services/firebase-chat.service.ts`
   `writeMessageNotification` is exported but never called — the backend writes all RTDB stubs via its
   own `firebaseService.writeMessageNotification`. Remove the mobile copy.
-- **Inlined magic UUID.** The weight-loss category id `a35c47e9-…` is a named constant in
-  `challengeActivation.service` but **inlined** in `challenge.controller.createChallenge` and
-  `leaderboard.controller`. Centralize into one shared constant.
+- **Inlined magic UUID.** The weight-loss category id `a35c47e9-…` is a named constant
+  (`WEIGHT_LOSS_CATEGORY_ID`) in `challengeActivation.service` but **inlined in 6 places across 4
+  files**: `challenge.controller` (×2), `adminChallenge.controller` (×3), `leaderboard.controller`,
+  and `jobs/notification.ts`. Given the spread it belongs in `@healthbingo/domain`, not a
+  backend-local constant.
 - **Web: broken Open Graph image.** `apps/web/src/config/site.ts` sets
   `ogImage: '/og-default.png'`, but no such file exists in `apps/web/public/` — social-share previews
   404. Add the asset or repoint `SITE.ogImage`.

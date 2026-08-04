@@ -8,6 +8,26 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
+
+**Task:** bug fix. **Apps:** CI config + docs.
+
+Confirmed stage caught up (`backend-stage` is on `fdef069`, so auto-deploy resumed after the mobile
+jest fix), then removed the mechanism that stalled it. `mobile.yml`'s `pull_request` trigger is now
+scoped to `branches: [dev, main]` — mobile validation still runs on every PR that introduces mobile
+code, but the `main → prod` promotion PR no longer attaches a mobile check to `main`'s HEAD, which is
+the commit `backend-stage` deploys with check-waiting enabled.
+
+Heroku's *"Wait for GitHub checks to pass"* was **kept ticked** — it's the guard that stops a broken
+`main` reaching stage. The entry's suggested alternative (scoping check-waiting to the `CI` workflow)
+turned out not to exist: Heroku's integration has one global toggle, no per-workflow selection, so
+the fix had to be GitHub-side. That, and the `pull_request`-checks-attach-to-*head*-SHA rule behind
+the whole bug, now live in `deployment.md`; the stage↔prod schema-diff recipe was promoted there too.
+**#16 deleted — resolved.** Its one still-open remnant (no automated deploy-drift detection,
+deliberately deferred) folded into **#12a**, which already owned the same fact for the Mac VDS
+runner; #12a is now "no monitoring or alerting on deploys and releases". Also corrected #11's
+magic-UUID item: it's inlined in 6 places across 4 files, not 2.
+
 ## 2026-08-05 — Docs: compressed the history files + `CLAUDE.md`, added a compression rule
 
 **Task:** refactor / doc sync. **Apps:** docs only. **No code changes.**
@@ -82,7 +102,7 @@ empirically false.
 What the diff actually uncovered: stage's `SequelizeMeta` stopped at `030` because **stage had not
 deployed code since 2026-07-27** — production was running *newer* code than stage, inverting the
 documented flow and invalidating "it works on stage" for every change. Filed as #16 (root-caused the
-next day). The repeatable diff method is recorded in `known-issues.md` #16.
+next day). The repeatable diff method is recorded in `docs/deployment.md` (Heroku section).
 
 ## 2026-08-04 — `/api/test/*` job triggers no longer mounted in production
 

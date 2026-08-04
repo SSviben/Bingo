@@ -28,15 +28,24 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 | `apps/mobile`  | Google Play / App Store | Play internal + TestFlight | Play production + App Store | GitHub Actions → Fastlane — **manual dispatch only**   |
 
 
-> ⚠️ **Heroku's auto-deploy is gated on GitHub checks, and a `main → prod` promotion PR can put a
-> *mobile* check on `main`'s HEAD.** `backend-stage` has *Automatic deploys from `main`* enabled with
-> **"Wait for GitHub checks to pass before deploy"** ticked, so any red check on `main`'s HEAD stops
-> the **backend** from deploying. Mobile *deploys* are manual-dispatch and never involved — but
-> `mobile.yml`'s `validate` job still runs on `pull_request`, and because the promotion PR is
-> `head=main → base=prod`, its checks attach to `main`'s HEAD. This silently stalled stage from
-> 2026-07-27 to 2026-08-04 (root cause: a failing mobile jest scaffold test, deleted 2026-08-05 —
-> see `docs/changelog.md`). **A blocked deploy leaves no failed release in the activity feed**, so nothing signals
-> that stage has stopped tracking `main`. See `docs/known-issues.md` #16.
+> ⚠️ **Heroku's auto-deploy is gated on GitHub checks, so any check that lands on `main`'s HEAD can
+> block the backend from deploying to stage.** `backend-stage` has *Automatic deploys from `main`*
+> enabled with **"Wait for GitHub checks to pass before deploy"** ticked, and Heroku waits on **every**
+> check run on that commit — the integration offers a single global toggle, **not** per-workflow
+> selection. Two consequences worth holding onto:
+>
+> - **`pull_request` checks attach to the PR's *head* SHA.** The promotion PR is `head=main →
+>   base=prod`, so its checks land on `main`'s HEAD — the exact commit `backend-stage` deploys. This is
+>   why `mobile.yml` is scoped to `branches: [dev, main]`: it keeps mobile validation on the PRs that
+>   introduce mobile code while guaranteeing no mobile check can ever sit on `main`'s HEAD. A
+>   `dev → main` PR is safe by construction (its head is `dev`'s HEAD). **Do not add `prod` to that
+>   list, and do not give `mobile.yml` a `push` trigger.**
+> - **A blocked deploy leaves no failed release in Heroku's activity feed.** Nothing signals that stage
+>   has stopped tracking `main` — the absence of a release is the only symptom. This stalled stage for
+>   8 days (2026-07-27 → 2026-08-04) before anyone noticed. There is still **no automated drift
+>   detection** (`docs/known-issues.md` #12a), so confirm a release fires
+>   (`heroku releases -a backend-stage -n 5` — GitHub deploys are labelled `Deploy <short-sha>`) after
+>   any merge to `main` that you care about reaching stage.
 
 **Topology decision:** separate targets per env (isolated stage and production). See
 `docs/decisions/0003-cicd-and-deployment.md`.
@@ -364,6 +373,13 @@ not admin/web.
   `docs/known-issues.md`.
 4. Because the backend uses npm workspaces, Heroku installs and builds from the **repo root** (do
   not set a subdirectory); the `Procfile` and `heroku-postbuild` target the backend workspace.
+
+**Diffing stage vs production schemas.** Local `psql` is not installed, so `heroku pg:psql` is
+unavailable. Pull `DATABASE_URL` per app (`heroku config:get DATABASE_URL -a <app>`) and query
+`information_schema.columns`, `information_schema.table_constraints` + `key_column_usage`, and
+`pg_indexes` through the `pg` driver, emitting sorted per-object lines for a plain text diff. A full
+diff on 2026-08-04 found **zero divergences** across 15 tables / 174 columns / 43 constraints /
+45 indexes — so the two environments are known-aligned as of that date.
 
 ---
 
