@@ -3,5 +3,5 @@
 export const APP_ENV = 'dev' as const;
 export const API_BASE_URL = 'https://backend-stage-f729eeb1c4a3.herokuapp.com';
 export const STRIPE_PUBLISHABLE_KEY = 'pk_test_51RplwjRiaGz7dIMQNf4pKP7nYlatsXkTvglRahBsy0qPWv1YvncLsZzmogj2sPYfbDM7ivToYd57kNYH0DaR4Xp500KoW9TDuh';
-export const GOOGLE_WEB_CLIENT_ID = '178210706294-2otdnft4vm0cbfvkb1l92bef3av6v7un.apps.googleusercontent.com';
-export const GOOGLE_IOS_CLIENT_ID = '178210706294-nm0nm7bof1ov4ubfhgv845ur8olufdg2.apps.googleusercontent.com';
+export const GOOGLE_WEB_CLIENT_ID = '838580427533-q3qpek9spm9k94vdosb64d1te905ads0.apps.googleusercontent.com';
+export const GOOGLE_IOS_CLIENT_ID = '838580427533-sid0r3mudl6adk3umrq00ug6det0sip3.apps.googleusercontent.com';

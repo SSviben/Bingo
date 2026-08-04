@@ -2,6 +2,44 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-04 — Leaked Firebase key neutralized: `health-bingo-a4f88` project deleted
+
+**Workflow:** 3 (doc sync). **Apps:** docs + `apps/mobile/env/README.md`. **No source changes.**
+
+`docs/known-issues.md` #6 — the Firebase admin service-account private key committed in `d7a544e` and
+still recoverable from git history — is **closed**. The fix was not a key rotation: the entire
+**`health-bingo-a4f88` GCP/Firebase project was deleted**, and both backends moved to new projects
+(`healthbingo-stage` / `healthbingo-production`). The leaked blob is still reachable via
+`git show d7a544e:...`, but it now authenticates to nothing — the service account, its project, and
+every resource behind it are gone. GCP never reuses project IDs, so the old ID cannot be re-claimed.
+Purging the blob from history is optional hygiene now, not a security action.
+
+`npm run env:dev` was run to re-sync the mobile active build config, which was still committed
+pointing at the deleted project (`android/app/google-services.json`, `ios/GoogleService-Info.plist`,
+`src/config/env.generated.ts` — now on `healthbingo-stage`). Release builds were never affected
+(Fastlane runs `set-env.mjs` per lane), but a fresh clone would have built against a dead project.
+
+**Two things worth carrying forward:**
+- **Moving projects changes four backend config vars, not one.** `config/env.ts` assembles the
+  credential from `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` — plus
+  `FIREBASE_DATABASE_URL` alongside it. The RTDB **region** also changed (old
+  `asia-southeast1.firebasedatabase.app` → default `firebaseio.com`). Rotating only the private key
+  leaves `firebase-admin` unable to initialize, killing chat + push silently.
+- **`dev` is no longer a distinct Firebase project.** It now points at `healthbingo-stage`, the same
+  project as `stage`; it survives only as the *committed default* for a fresh clone.
+
+Docs synced: `docs/known-issues.md` (#6 rewritten as resolved, with the four-var deploy note),
+`docs/firebase-setup.md` (committed-default project corrected; the "Relationship to the leaked key"
+section closed; the stage/prod `REPLACE_ME_*` prerequisite marked done),
+`docs/features/mobile-environments.md` (dev row + the placeholder paragraph),
+`apps/mobile/env/README.md` (per-env project table replaces the "⚠️ placeholders" section; also fixed
+a stale path — it claimed `src/constants/env.generated.ts`, but `set-env.mjs:38` writes
+`src/config/env.generated.ts`), `docs/decisions/0005-mobile-env-config.md` (dated amendment — Context
+left intact as an accurate record of its date).
+
+**Still open, unrelated to this:** `docs/known-issues.md` #4 (unauthenticated `POST /api/test/*`
+endpoints, mounted unconditionally in production) is now the highest-severity open item.
+
 ## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
 
 **Workflow:** 2 (behaviour change). **Apps:** CI only (`.github/workflows/mobile.yml`).

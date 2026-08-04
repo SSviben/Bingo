@@ -54,22 +54,28 @@ earlier per-endpoint / per-column thinness is closed.
   `.gitignore`), so it will not be committed — but do not change that, and treat it as sensitive.
 - Mobile `google-services.json`, `GoogleService-Info.plist`, and signing keystores were carried over
   (they were committed in the source). Treat as sensitive; consider moving to secret management.
-- **Firebase admin service-account key — code path RESOLVED 2026-07-10 (env-var only).**
-  `apps/backend/src/config/*-firebase-adminsdk-*.json` is a Firebase **admin service-account private
-  key**. The backend **no longer reads any key file**: `config/env.ts` now assembles the credential
-  (`env.firebaseServiceAccount`) purely from env vars — `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`,
-  and `FIREBASE_PRIVATE_KEY`. The old file/inline resolution
-  (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, local `*-firebase-adminsdk-*.json`) is
-  **gone**. The pattern `apps/backend/src/config/*firebase-adminsdk*.json` remains gitignored.
-  **Resolved 2026-07-17:** the dead local `*-firebase-adminsdk-*.json` file has been **deleted** from
-  the working tree (verified: no longer present and not git-tracked).
-  **STILL LIVE — top priority (ops, not code):** the key was committed in history (added in `d7a544e`,
-  the initial port; removed from the tree in `de58bb9`) and is **still recoverable** via
-  `git show d7a544e:apps/backend/src/config/health-bingo-a4f88-firebase-adminsdk-fbsvc-2ea199d779.json`.
-  **As of 2026-07-17 it has NOT been rotated** (confirmed) — the exposed key is a **live credential**.
-  It **must be rotated/revoked in the Firebase console** (only action that neutralizes the exposure),
-  and ideally the blob purged from git history afterward. Set the three `FIREBASE_*` credential vars
-  as config vars on every backend deploy (see `docs/deployment.md`).
+- **Firebase admin service-account key — FULLY RESOLVED 2026-08-04 (project deleted).**
+  `apps/backend/src/config/*-firebase-adminsdk-*.json` was a Firebase **admin service-account private
+  key** committed in history (added in `d7a544e`, the initial port; removed from the tree in
+  `de58bb9`). It remained recoverable from git history and was therefore a live credential until
+  2026-08-04, when the entire **`health-bingo-a4f88` GCP/Firebase project was deleted** and the
+  backend moved onto new projects (`healthbingo-stage` / `healthbingo-production`).
+  **The exposure is neutralized:** the service account, its project, and everything it could
+  authenticate to no longer exist, so the blob still reachable via
+  `git show d7a544e:apps/backend/src/config/health-bingo-a4f88-firebase-adminsdk-fbsvc-2ea199d779.json`
+  is inert. GCP never reuses project IDs, so `health-bingo-a4f88` cannot be re-claimed by anyone.
+  Purging the blob from git history is now optional hygiene, **not** a security action.
+  **Code path (resolved 2026-07-10, unchanged):** the backend reads no key file — `config/env.ts`
+  assembles the credential (`env.firebaseServiceAccount`) purely from env vars. The old
+  file/inline resolution (`FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, local
+  `*-firebase-adminsdk-*.json`) is gone; the dead local key file was deleted from the tree
+  2026-07-17; the pattern `apps/backend/src/config/*firebase-adminsdk*.json` remains gitignored.
+  **Deploy note — four vars, not one.** Moving projects changes every Firebase config var, not just
+  the key: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, **and**
+  `FIREBASE_DATABASE_URL`. The RTDB URL also changed **region** — the old project was
+  `asia-southeast1.firebasedatabase.app`, the new ones are on the default `firebaseio.com`. If only
+  the private key is rotated, `firebase-admin` fails to initialize and chat + push die silently.
+  Verify all four on both `backend-stage` and `backend-prod` (see `docs/deployment.md`).
 
 ## Structural / tech-debt (from the 2026-07-01 structure review)
 

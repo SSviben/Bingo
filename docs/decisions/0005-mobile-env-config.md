@@ -43,7 +43,24 @@ so an in-place swap needs zero Xcode/Gradle restructuring.
 ## Consequences
 - Only one env is "active" in the working tree at a time; `npm run env:<env>` (and Fastlane) switch it.
   Committed default stays dev.
-- `env/stage` and `env/prod` ship as `REPLACE_ME_*` placeholders until the real Firebase files/values
-  are dropped in — a release prerequisite.
+- `env/stage` and `env/prod` shipped as `REPLACE_ME_*` placeholders until the real Firebase
+  files/values were dropped in — a release prerequisite. **Done 2026-08-04** (see amendment).
 - A distinct dev bundle id for side-by-side installs remains a possible future addition (would use a
   flavor/suffix for dev only, orthogonal to this decision).
+
+## Amendment — 2026-08-04: `dev` no longer points at `health-bingo-a4f88`
+
+The decision itself is unchanged; only the projects it selects between have moved.
+
+The `health-bingo-a4f88` Firebase/GCP project referenced in **Context** has been **deleted** (its
+committed service-account key was a live credential — `docs/known-issues.md` #6). Deleting it made the
+"keep dev unchanged" goal in Context obsolete: there was no longer an old project for dev to point at.
+
+- `env/dev/` now targets **`healthbingo-stage`**, the same project as `env/stage/`. Dev survives as the
+  *committed default* — the thing a fresh clone builds without running `set-env.mjs` — not as a
+  distinct Firebase project.
+- `env/stage/` → `healthbingo-stage`, `env/prod/` → `healthbingo-production`. All `REPLACE_ME_*`
+  sentinels are gone.
+- The RTDB region changed with the projects: old `asia-southeast1.firebasedatabase.app` → default
+  `firebaseio.com`. This affects the backend's `FIREBASE_DATABASE_URL` config var as well as these
+  client files.

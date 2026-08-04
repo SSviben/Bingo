@@ -154,22 +154,23 @@ apps/mobile/env/{dev,stage,prod}/
 ```
 
 `apps/mobile/scripts/set-env.mjs <env>` copies the chosen env's Firebase files into the active build
-locations and regenerates `src/config/env.generated.ts`. The committed default is **dev** (the old
-`health-bingo-a4f88` project) so local builds are unchanged. Fastlane runs the script per lane:
-`beta` → **stage** (TestFlight / Play internal), `release` → **prod** (App Store / Play production).
+locations and regenerates `src/config/env.generated.ts`. The committed default is **dev**, which
+points at the **`healthbingo-stage`** Firebase project, so local builds work with no extra step.
+Fastlane runs the script per lane: `beta` → **stage** (TestFlight / Play internal), `release` →
+**prod** (App Store / Play production).
 
 **Why a config swap and not flavors/schemes:** TestFlight and the App Store are the *same* app record,
 so stage and prod must share the store bundle id (`com.healthbingo.app` / `com.healthbingo`) — they
 can only differ by baked-in config, not by applicationId. See `docs/decisions/0005-mobile-env-config.md`.
 
-**To finish wiring stage/prod:** replace the `REPLACE_ME_*` placeholders in `env/stage/` and
-`env/prod/` with the real downloaded files + values from the Stage / Production Firebase projects
-(client Firebase config files are safe to commit — they ship in the app binary). Run
-`npm run env:stage` / `npm run env:prod` and confirm the swap before releasing.
+**Stage/prod wiring is complete (2026-08-04).** `env/stage/` and `env/prod/` hold the real downloaded
+files and values — no `REPLACE_ME_*` sentinels remain. Client Firebase config files are safe to commit;
+they ship inside the app binary.
 
 ## Relationship to the leaked key (`docs/known-issues.md` #6)
 
-The old project's service-account key (`health-bingo-a4f88`) was committed to git history and is a
-**live, compromised credential** until rotated. Standing up a **new** production Firebase project
-here is the clean fix: once production runs on the new project's key, the old project can be retired
-(or its key revoked), which fully neutralizes the exposure. Update #6 when that happens.
+**Closed 2026-08-04.** The old project's service-account key (`health-bingo-a4f88`) was committed to
+git history and was a live credential for as long as that project existed. The whole
+`health-bingo-a4f88` GCP/Firebase project has now been **deleted** and both backends run on the new
+projects, so the leaked key authenticates to nothing and the exposure is neutralized. GCP never reuses
+project IDs, so the old ID cannot be re-claimed.

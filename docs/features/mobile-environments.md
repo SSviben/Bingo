@@ -8,7 +8,7 @@ One switch, `APP_ENV ∈ {dev, stage, prod}`, drives every environment-varying v
 
 | Env | Firebase project | Backend | Where it's used |
 |---|---|---|---|
-| **dev** | old `health-bingo-a4f88` (current) | stage backend | local `npm run mobile:*` — the committed default |
+| **dev** | `healthbingo-stage` | stage backend | local `npm run mobile:*` — the committed default |
 | **stage** | HealthBingo Stage | stage backend | Fastlane `beta` → TestFlight / Play internal |
 | **prod** | HealthBingo Production | prod backend | Fastlane `release` → App Store / Play production |
 
@@ -27,11 +27,11 @@ Three folders `dev/`, `stage/`, `prod/`, each with:
 - `app.json` — JS env values: `apiBaseUrl`, `stripePublishableKey`, `googleWebClientId`,
   `googleIosClientId`.
 
-`dev/*` = the current committed values (old project). `stage/*` and `prod/*` ship with `REPLACE_ME_*`
-placeholders (correct `package_name`/`BUNDLE_ID`, everything else to be filled from the real Firebase
-projects). Client Firebase config files are safe to commit — they ship inside the app binary; this is
-unrelated to the backend service-account key (`docs/known-issues.md` #6). `env/README.md` documents
-the folder.
+All three folders hold real values as of 2026-08-04 — no `REPLACE_ME_*` placeholders remain. `dev/*`
+and `stage/*` both target the **`healthbingo-stage`** Firebase project (dev differs only in that it is
+the committed default for local builds); `prod/*` targets **`healthbingo-production`**. Client Firebase
+config files are safe to commit — they ship inside the app binary; this is unrelated to the backend
+service-account key (`docs/known-issues.md` #6). `env/README.md` documents the folder.
 
 ### `apps/mobile/scripts/set-env.mjs` — the switch
 Node ESM script, no dependencies. Resolves the mobile root from `import.meta.url`, so its target paths

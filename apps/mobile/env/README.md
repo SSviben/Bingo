@@ -6,15 +6,15 @@ Source of truth for the app's `dev` / `stage` / `prod` environments. Each subfol
 |---|---|
 | `google-services.json` | Android build (`android/app/google-services.json`) |
 | `GoogleService-Info.plist` | iOS build (`ios/GoogleService-Info.plist`) |
-| `app.json` | JS config — generates `src/constants/env.generated.ts` |
+| `app.json` | JS config — generates `src/config/env.generated.ts` |
 
 `app.json` keys: `apiBaseUrl`, `stripePublishableKey`, `googleWebClientId`, `googleIosClientId`.
 
 ## How the environment is selected
 
 `scripts/set-env.mjs <env>` copies the chosen env's files into the active build locations. The
-committed default is **dev** (the old `health-bingo-a4f88` Firebase project), so local dev builds work
-with no extra step. Fastlane runs the script per lane: `beta` → `stage`, `release` → `prod`.
+committed default is **dev**, which points at the `healthbingo-stage` Firebase project, so local dev
+builds work with no extra step. Fastlane runs the script per lane: `beta` → `stage`, `release` → `prod`.
 
 ```
 npm run env:dev     # restore the committed dev state
@@ -26,12 +26,17 @@ Stage = TestFlight / Play internal. Prod = App Store / Play production. Stage an
 store bundle id (`com.healthbingo.app` / package `com.healthbingo`) — they differ only by baked-in
 config, not by applicationId. See `docs/features/mobile-environments.md`.
 
-## ⚠️ `stage/` and `prod/` are placeholders
+## Which Firebase project each env targets
 
-Their `google-services.json`, `GoogleService-Info.plist`, and `app.json` contain `REPLACE_ME_*`
-sentinels. Replace them with the real files/values from the **HealthBingo Stage** and **HealthBingo
-Production** Firebase projects (download from Firebase console) and the prod backend URL + live Stripe
-key before shipping. The `package_name` / `BUNDLE_ID` are already correct — do not change them.
+| Env | Firebase project |
+|---|---|
+| `dev` | `healthbingo-stage` |
+| `stage` | `healthbingo-stage` |
+| `prod` | `healthbingo-production` |
+
+All three folders hold real values as of 2026-08-04 — the `REPLACE_ME_*` sentinels are gone, and the
+original `health-bingo-a4f88` project has been deleted. `dev` and `stage` deliberately share the stage
+project; `dev` exists as the committed default so a fresh clone builds without running `set-env.mjs`.
 
 These client Firebase config files are safe to commit (they ship inside the app binary); they are not
 the backend service-account key (see `docs/known-issues.md` #6).
