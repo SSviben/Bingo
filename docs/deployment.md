@@ -28,10 +28,15 @@ Flow of change: develop on `dev` → merge to `main` (ships **stage**) → merge
 | `apps/mobile`  | Google Play / App Store | Play internal + TestFlight | Play production + App Store | GitHub Actions → Fastlane — **manual dispatch only**   |
 
 
-> ⚠️ **`backend-stage` auto-deploy is not currently working** (verified 2026-08-04). Its last code
-> deploy was v152 / `a51571d` on 2026-07-27, while `origin/main` has moved on three commits and
-> `backend-prod` deployed later than stage. The "auto-deploy on branch push" row above describes the
-> intended configuration, not present reality. See `docs/known-issues.md` #16.
+> ⚠️ **Heroku's auto-deploy is gated on GitHub checks, and a `main → prod` promotion PR can put a
+> *mobile* check on `main`'s HEAD.** `backend-stage` has *Automatic deploys from `main`* enabled with
+> **"Wait for GitHub checks to pass before deploy"** ticked, so any red check on `main`'s HEAD stops
+> the **backend** from deploying. Mobile *deploys* are manual-dispatch and never involved — but
+> `mobile.yml`'s `validate` job still runs on `pull_request`, and because the promotion PR is
+> `head=main → base=prod`, its checks attach to `main`'s HEAD. This silently stalled stage from
+> 2026-07-27 to 2026-08-04 (root cause: the failing mobile jest test, `known-issues.md` #13, fixed
+> 2026-08-05). **A blocked deploy leaves no failed release in the activity feed**, so nothing signals
+> that stage has stopped tracking `main`. See `docs/known-issues.md` #16.
 
 **Topology decision:** separate targets per env (isolated stage and production). See
 `docs/decisions/0003-cicd-and-deployment.md`.

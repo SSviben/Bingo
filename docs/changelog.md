@@ -2,6 +2,57 @@
 
 One entry per session that touches code or documents. Newest first.
 
+## 2026-08-05 — Deleted the mobile scaffold test; it was blocking every `backend-stage` deploy
+
+**Workflow:** 2 (bug fix). **Apps:** mobile (+ docs).
+
+`known-issues.md` #13 — `Mobile / validate` red on the jest scaffold test — turned out to be the
+**root cause of #16** (stage not auto-deploying), not a separate CI-hygiene annoyance.
+
+**The chain:** `__tests__/App.test.tsx` fails → the `Lint & test` job in `mobile.yml` fails on every PR
+→ the merge commit on `main` inherits a failing check run → `backend-stage`'s *"Wait for GitHub checks
+to pass before deploy"* never sees green → the backend never deploys. Confirmed against
+`origin/main` HEAD `0d90948`: combined status `pending`, with `failure — Lint & test` among its check
+runs. An earlier guess in #16 (GitHub integration disconnected / auto-deploy off) was **wrong** —
+the Heroku Deploy tab shows automatic deploys from `main` enabled the whole time.
+
+- **Deleted `apps/mobile/__tests__/App.test.tsx`** (and the now-empty `__tests__/`). It was the
+  untouched `npx react-native init` scaffold: 13 lines, **zero assertions**, rendering `<App/>` and
+  asserting nothing. It had **never passed** since `d7a544e`.
+- **`apps/mobile/package.json`** — `test` is now `jest --passWithNoTests`. `jest.config.js` is kept as
+  the harness, so the script needs no further change when real tests arrive.
+
+**Why delete rather than mock.** #13 offered both routes. Mocking would mean maintaining stubs for
+six-plus native modules (`@stripe/stripe-react-native`, Firebase, Google/Apple sign-in,
+`react-native-iap`, `react-native-sound`, …) forever, to buy an assertion that `<App/>` does not throw
+on import — a signal that degrades as mocks drift from the real modules. It was also **the only test
+file in the repo**: backend (payments, auth, point calculation), admin, web, and `packages/*` have
+none. A whole-`App` smoke test is hard to justify as essential while `payment.controller.ts` has zero
+coverage.
+
+Verified: `npm test` → exit 0, `npm run lint` → 0 errors (112 pre-existing warnings), so
+`Mobile / validate` passes.
+
+**How a mobile check reached `main`'s HEAD at all** — worth stating, because mobile *deploys* are
+manual-dispatch and are not the gate. `mobile.yml`'s `validate` job still runs on `pull_request`
+(only the deploy jobs became `workflow_dispatch` in `9435c81`), and a `pull_request` attaches its check
+runs to the **PR head SHA**. The promotion PR is `head=main → base=prod` (PR #8), so its checks land on
+`main`'s HEAD — the exact commit `backend-stage` deploys. A normal `dev → main` PR has `head=dev` and
+never touches main; with no `push` trigger left on `mobile.yml`, the promotion PR is the *only* path by
+which a mobile check reaches `main`'s HEAD, and only when it carries `apps/mobile/**` changes (PR #8
+did, via `ee2afc5`).
+
+**Still open, deliberately not fixed here:** that coupling. Whenever a `main → prod` promotion includes
+mobile changes, a mobile `validate` failure blocks `backend-stage`. Native builds are *not* involved.
+Recorded in #16 as a decision to make, not a bug to patch blindly — along with the observation that a
+blocked deploy leaves **no failed release** in Heroku's activity feed, which is why this went unnoticed
+for eight days.
+
+Docs synced: `docs/testing.md` (current state rewritten — the repo now has zero test files; backend
+service layer named as where coverage should start), `docs/known-issues.md` (#13 resolved with the
+rationale; #16 root cause corrected), `docs/deployment.md` (the auto-deploy warning now names the
+check-gating mechanism rather than the wrong disconnected-integration guess).
+
 ## 2026-08-04 — Stage/prod schemas diffed: zero drift, but stage is 8 days behind on deploys
 
 **Workflow:** 3 (audit + doc sync). **Apps:** docs only. **No code changes.** All DB access read-only.

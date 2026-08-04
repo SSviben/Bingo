@@ -315,12 +315,28 @@ at import time (`App.tsx:9`), before any app code runs. `jest.config.js` is a ba
 modules (`@stripe/stripe-react-native`, Firebase, Google/Apple sign-in, `react-native-iap`,
 `react-native-sound`, …) that `App.tsx` transitively loads.
 
-Pre-existing since the initial port (`d7a544e`); it is not a regression from the lint pass. Two ways
-out, both a Workflow 1 task (pick one and record it):
-- Add a `jest.setup.js` with `jest.mock(...)` for the native modules and wire it via `setupFiles` —
-  keeps a real smoke test.
-- Replace the whole-`App` render with tests over pure units (hooks/services/utils) that don't drag in
-  native modules; delete the scaffold test.
+Pre-existing since the initial port (`d7a544e`); it was never a regression from the lint pass — the
+test has **never passed in this repo's history**.
+
+**RESOLVED 2026-08-05 — scaffold test deleted, `test` script now `jest --passWithNoTests`.**
+Of the two available routes (mock the native modules via `setupFiles`, or drop the whole-`App` render),
+the second was chosen deliberately:
+- The file was the untouched `npx react-native init` scaffold — 13 lines, **zero assertions**. It
+  rendered `<App />` and asserted nothing.
+- It was the **only test file in the entire repo**. `apps/backend` (payments, auth, point calculation),
+  `apps/admin`, `apps/web`, and `packages/*` have none.
+- Making it pass would mean mocking six-plus native modules (`@stripe/stripe-react-native`, Firebase,
+  Google/Apple sign-in, `react-native-iap`, `react-native-sound`, …) and maintaining them forever, to
+  buy an assertion that `<App/>` does not throw on import. Mocks drift, so that signal degrades toward
+  passing while the app is broken.
+
+`jest.config.js` is retained as the harness for future tests; `--passWithNoTests` keeps `npm test`
+green at exit 0 now and still works unchanged once real tests land. Verified: `npm test` → 0,
+`npm run lint` → 0 errors (112 warnings), so `Mobile / validate` passes.
+
+**This was the root cause of #16** — the failing `Lint & test` check blocked `backend-stage`
+auto-deploy. Real coverage is a separate Workflow 1 task; `docs/testing.md` names the backend service
+layer as where it should start.
 
 ### 14. Stage/prod schema drift — RESOLVED 2026-08-04 (full diff found zero divergences)
 Discovered while diagnosing the prod paid-plan publish failure (issue #15). `challenges.payment_intent_id`
@@ -374,19 +390,63 @@ Three commits sit on `origin/main` undeployed to stage — `cef7717`, `ee2afc5`,
 migration-`031` fix itself, which is why stage's `SequelizeMeta` stops at `030`). Every stage release
 after v152 is a config-var change, not a deploy.
 
-**Why it matters:** production is running **newer** code than stage, inverting the documented
-dev → `main`/stage → `prod`/production flow. Stage is not a stale rehearsal of prod — it is not a
-rehearsal at all, because it is running different code. This is a strictly worse version of what #14
-was originally worried about, and it silently invalidates any "it works on stage" claim.
+**Why it matters:** production was running **newer** code than stage, inverting the documented
+dev → `main`/stage → `prod`/production flow. Stage was not a stale rehearsal of prod — it was not a
+rehearsal at all, because it ran different code. That silently invalidates any "it works on stage"
+claim, for every change and not just schema-related ones.
 
-**Diagnosis:** the release history shows **no failed releases** — there are no deploy attempts at all
-after v152. That points at the Heroku GitHub integration being disconnected or auto-deploy toggled
-off, rather than builds failing. The binding is not inspectable from the CLI.
+**Root cause — confirmed 2026-08-05.** An earlier guess in this entry (GitHub integration
+disconnected / auto-deploy toggled off) was **wrong**. The Heroku Deploy tab shows *Automatic deploys
+from `main` are enabled*, with **"Wait for GitHub checks to pass before deploy" ticked**. The gate
+never opened because `main`'s HEAD carries a failing check:
 
-**Next step (ops):** check the **Deploy** tab of `backend-stage` in the Heroku dashboard, reconnect
-GitHub / re-enable automatic deploys from `main`, then deploy `main` once by hand to catch stage up.
-`031` will record itself on that release and the two databases will match completely, migration state
-included.
+```
+commit 0d90948 (origin/main HEAD)
+  combined status: pending      ← never "success", so Heroku never deploys
+  check runs:
+    failure    Lint & test              ← mobile.yml `validate` job = issue #13
+    cancelled  Lint, typecheck, build
+    success    Lint, typecheck, build ×3, iOS (TestFlight), Android (internal)
+```
+
+`Lint & test` is the `validate` job in `.github/workflows/mobile.yml` — the failing jest scaffold test
+of **#13**.
+
+**Why a mobile check ended up on `main`'s HEAD** (the non-obvious part — mobile *deploys* are
+manual-dispatch only, so they are not the gate):
+1. `mobile.yml`'s deploy jobs are `workflow_dispatch`, but its **`validate` job still runs on
+   `pull_request`** (paths-filtered to `apps/mobile/**`). It was never made manual.
+2. A `pull_request` event attaches its check runs to the **PR head SHA**.
+3. The promotion PR runs **`head=main` → `base=prod`** (PR #8). Its head branch *is* `main`, so those
+   checks land on `main`'s HEAD — exactly the commit `backend-stage` auto-deploys.
+4. `backend-stage` sees a failing check on that commit and never deploys.
+
+A normal `dev → main` PR has `head=dev`, so its checks land on dev's SHA and never gate stage. And
+since `mobile.yml` has **no `push` trigger** (removed in `9435c81`), merging to `main` produces no
+mobile check at all. **The `main → prod` promotion PR is the only path by which a mobile check reaches
+`main`'s HEAD** — and only when the promotion carries `apps/mobile/**` changes, which PR #8 did via
+`ee2afc5`.
+
+**Status:** stage was deployed by hand on 2026-08-04 (v155, `0d90948`) and is caught up — a full
+re-diff confirms stage and prod are now **identical in schema and migration state**, `031` included.
+**#13 was fixed 2026-08-05**, removing the recurring blocker, so auto-deploy should resume on the next
+merge to `main`. **Confirm on that first merge** that a release actually fires.
+
+**Still open — the coupling, stated precisely.** It is narrower than "mobile CI gates backend", but
+real: **whenever a `main → prod` promotion PR includes `apps/mobile/**` changes, mobile's `validate`
+job runs against `main`'s HEAD, and a failure there blocks `backend-stage` from deploying.** Mobile
+native builds are *not* involved — they are `workflow_dispatch`-only and never run on a PR. The
+failure mode is nasty because it is silent: a blocked deploy produces **no failed release** in Heroku's
+activity feed, so nothing signals that stage has stopped tracking `main`.
+
+Decide deliberately rather than patching blindly:
+- Scope Heroku's check-waiting to the `CI` workflow alone (keeps a real guard, drops the false
+  coupling) — the cleanest fix, if Heroku's integration supports per-workflow selection.
+- Accept mobile as a backend deploy gate on purpose, and treat a red mobile check as release-blocking.
+- Untick "Wait for GitHub checks to pass" — blunt, and discards a guard that genuinely protects prod.
+
+Regardless of choice, add a check that stage's deployed SHA matches `origin/main`, since the silence
+is what made this cost eight days.
 
 ## How to use this file
 Add new issues with full context (what, where, why it matters). Remove or update entries when

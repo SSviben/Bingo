@@ -1,15 +1,25 @@
 # Testing
 
-## Current state (as ported)
-- **`apps/mobile`** has a Jest setup (`jest.config.js`, `__tests__/`, `react-test-renderer`) and a
-  `test` script, but only the **default RN scaffold test** (`__tests__/App.test.tsx`) exists —
-  effectively no real coverage (verified 2026-07-01). **That one test currently fails** (verified
-  2026-07-29) — see `docs/known-issues.md` #13. `jest.config.js` is a bare
-  `preset: 'react-native'` with no `setupFiles`, so the native modules `App.tsx` pulls in are
-  unmocked and the render throws before reaching any app code.
+## Current state (verified 2026-08-05)
+
+**The repo has zero test files.** Type checking and linting are the only automated gates.
+
+- **`apps/mobile`** keeps its Jest harness (`jest.config.js`, `react-test-renderer`) and a `test`
+  script — now `jest --passWithNoTests`, so it exits 0 with no tests and needs no change once real
+  ones land. The former `__tests__/App.test.tsx` was **deleted 2026-08-05**: it was the untouched RN
+  scaffold test (13 lines, **zero assertions**, rendered `<App/>` and asserted nothing) and had
+  **never passed in this repo's history**, because `App.tsx` pulls in native modules that throw under
+  Jest with no `setupFiles` to mock them. Keeping it would have meant mocking six-plus native modules
+  in perpetuity to assert only that the import graph does not throw. It was also blocking every
+  `backend-stage` deploy — see `docs/known-issues.md` #13 and #16.
 - **`apps/backend`** has no test script (only `check` = `tsc --noEmit`) and **no test files**.
 - **`apps/admin`** has lint but no test script or tests.
 - **`apps/web`** has `astro check` (type/diagnostics) but no unit tests.
+
+> **Where coverage should start:** the backend service layer — payments, auth, and point calculation
+> carry the most behaviour and the most risk, and none of it is covered. That is a Workflow 1 task
+> (pick a framework, record it as an ADR). Restoring a mobile whole-`App` smoke test is **not** the
+> priority; it was deliberately declined as a weak signal with a high maintenance cost.
 
 ## Strategy (target)
 - **Type safety as the baseline gate:** every app must pass its `check`/typecheck before merge.
@@ -25,7 +35,7 @@
 |---|---|
 | All workspace apps (typecheck) | `npm run check` |
 | All workspace apps (lint) | `npm run lint` |
-| Mobile tests | `npm --prefix apps/mobile test` |
+| Mobile tests | `npm --prefix apps/mobile test` (currently a no-op — no test files) |
 
 ## Rules
 - Write tests only for documented behavior (see `CLAUDE.md`).
