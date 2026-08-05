@@ -81,4 +81,4 @@ production targets with `--ref prod`. See `docs/deployment.md`.
 ## Verify
 `node scripts/set-env.mjs stage` → `git diff` shows the two Firebase files swap and
 `env.generated.ts` holds stage values; `node scripts/set-env.mjs dev` restores dev (no content diff).
-`npx tsc --noEmit` adds no new errors over the `docs/known-issues.md` baseline.
+`npx tsc --noEmit` stays clean.

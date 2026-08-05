@@ -76,6 +76,8 @@ const initializeSounds = (callback?: () => void) => {
     return;
   }
 
+  const SoundLib = Sound;
+
   if (soundsInitialized || isInitializing) {
     callback?.();
     return;
@@ -111,9 +113,9 @@ const initializeSounds = (callback?: () => void) => {
     // Load task complete sounds
     taskCompletePaths.forEach(path => {
       const soundPath = getSoundPath(path);
-      const sound = new Sound(
+      const sound = new SoundLib(
         soundPath,
-        Platform.OS === 'ios' ? Sound.MAIN_BUNDLE : undefined,
+        Platform.OS === 'ios' ? SoundLib.MAIN_BUNDLE : undefined,
         error => {
           if (error) {
             if (__DEV__) {

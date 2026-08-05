@@ -7,7 +7,7 @@ import { COLORS, FONTS } from '../../theme';
 
 interface Props {
   startingDayOfWeek: string | null;
-  startImmediately: boolean;
+  startImmediately?: boolean;
   onChange: (day: string) => void;
 }
 
@@ -33,8 +33,11 @@ export const StartingDaySelector: React.FC<Props> = ({
   startImmediately,
   onChange,
 }) => {
-  const isScheduled = !startImmediately && startingDayOfWeek !== null;
-  const iconColor = startImmediately ? COLORS.primary.white : isScheduled ? COLORS.text.secondary : COLORS.primary.green;
+  const isImmediate =
+    startImmediately ??
+    (startingDayOfWeek === null || startingDayOfWeek === getSydneyTodayDayOfWeek());
+  const isScheduled = !isImmediate && startingDayOfWeek !== null;
+  const iconColor = isImmediate ? COLORS.primary.white : isScheduled ? COLORS.text.secondary : COLORS.primary.green;
   const mainLabel = isScheduled ? 'Scheduled Start Day' : 'Start Immediately';
   const subLabel = isScheduled
     ? `Challenge begins on ${capitalize(startingDayOfWeek as string)}`
@@ -48,17 +51,17 @@ export const StartingDaySelector: React.FC<Props> = ({
       </Text>
 
       <TouchableOpacity
-        style={[styles.immediateButton, startImmediately && styles.immediateButtonSelected]}
+        style={[styles.immediateButton, isImmediate && styles.immediateButtonSelected]}
         onPress={() => onChange(getSydneyTodayDayOfWeek())}
         activeOpacity={0.7}
       >
         <View style={styles.immediateRow}>
           <Icon name={isScheduled ? 'event' : 'bolt'} size={20} color={iconColor} style={styles.immediateIcon} />
           <View>
-            <Text style={[styles.immediateButtonText, startImmediately && styles.immediateButtonTextSelected]}>
+            <Text style={[styles.immediateButtonText, isImmediate && styles.immediateButtonTextSelected]}>
               {mainLabel}
             </Text>
-            <Text style={[styles.immediateButtonSub, startImmediately && styles.immediateButtonSubSelected]}>
+            <Text style={[styles.immediateButtonSub, isImmediate && styles.immediateButtonSubSelected]}>
               {subLabel}
             </Text>
           </View>
@@ -74,7 +77,7 @@ export const StartingDaySelector: React.FC<Props> = ({
       <Text style={styles.sectionLabel}>Schedule for a day</Text>
       <View style={styles.daysContainer}>
         {DAYS_OF_WEEK.map(day => {
-          const isSelected = !startImmediately && startingDayOfWeek === day.value;
+          const isSelected = !isImmediate && startingDayOfWeek === day.value;
           return (
             <TouchableOpacity
               key={day.value}

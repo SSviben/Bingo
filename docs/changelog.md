@@ -8,7 +8,26 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
-## 2026-08-05 — Cleanup + verification pass: closed #6, #12c, #12d
+## 2026-08-05 — Mobile typecheck clean and CI-enforced (#1); fixed a live edit-flow bug
+
+**Task:** bug fix. **Apps:** mobile, CI, docs.
+
+All 7 tolerated errors cleared, so `cd apps/mobile && npx tsc --noEmit` reports **0** and
+`mobile.yml`'s `validate` job now runs it. Mobile is outside the root Turbo `check` fan-out, so
+nothing else was enforcing its types — which is why a baseline could sit there indefinitely.
+
+One of the seven was **not** a typing nit: `StartingDaySelector` required `startImmediately`, the
+create flow passed it, and `EditChallengeForm` never did — so in the edit sheet it read `undefined`
+and the "Start Immediately" button could never render selected, showing a challenge that starts today
+as *scheduled*. The prop is now optional and derives itself from `startingDayOfWeek` using the same
+rule `create.store.ts` applies, so create keeps passing the store value and edit gets correct
+behaviour. Rationale in `modules/mobile.md`.
+
+The rest were mechanical: `COLORS.primary.main` doesn't exist (→ `primary.green`, the brand primary —
+**a visual choice worth eyeballing on device**); `let sender` without an initializer became a
+`const` ternary; and `Sound` (a nullable module-level `let`) is captured into a narrowed const so
+TypeScript keeps the guard through the `forEach` closure. Also ran the full root `npm run build`
+(5/5) that #1 flagged as unverified.
 
 **Task:** refactor / verification. **Apps:** admin, docs.
 
@@ -157,22 +176,12 @@ numbers were repaired.
 
 **Task:** bug fix. **Apps:** mobile (+ docs).
 
-`known-issues.md` #13 turned out to be the **root cause of #16**, not a separate CI annoyance:
-`__tests__/App.test.tsx` failed → `mobile.yml`'s `Lint & test` went red → the promotion PR put that
-failing check on `main`'s HEAD → `backend-stage`'s "wait for checks" gate never opened → the backend
-never deployed. An earlier guess (GitHub integration disconnected) was wrong; auto-deploy was enabled
-the whole time.
-
-- **Deleted `apps/mobile/__tests__/App.test.tsx`** and the now-empty `__tests__/`. It was the
-  untouched `react-native init` scaffold: 13 lines, **zero assertions**, and had never passed since
-  `d7a544e`. It was also the only test file in the repo.
-- **`apps/mobile/package.json`** — `test` is now `jest --passWithNoTests`; `jest.config.js` kept as
-  the harness for real tests.
-
-Chosen over mocking six-plus native modules forever to buy an assertion that `<App/>` doesn't throw
-on import. Verified: `npm test` → 0, `npm run lint` → 0 errors. The surviving coupling (mobile CI
-gating backend deploys) is `known-issues.md` #16. Docs: `testing.md`, `known-issues.md`,
-`deployment.md`.
+#13 turned out to be the **root cause of #16**, not a separate CI annoyance: `__tests__/App.test.tsx`
+failed → `mobile.yml` went red → the promotion PR put that check on `main`'s HEAD → `backend-stage`'s
+"wait for checks" gate never opened. An earlier guess (integration disconnected) was wrong. Deleted
+the test — the untouched `react-native init` scaffold, 13 lines, **zero assertions**, never passing
+since `d7a544e` — over mocking six-plus native modules forever; `test` is now `jest
+--passWithNoTests`. Rationale in `testing.md`.
 
 ## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
 

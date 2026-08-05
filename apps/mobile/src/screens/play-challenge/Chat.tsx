@@ -58,15 +58,12 @@ export const ChatScreen: React.FC = () => {
     ({ item }: any) => {
       const isMe = item.sent_by === myId;
 
-      let sender;
-      if (item.sender?.id) {
-        sender = item.sender;
-      } else {
-        sender = {
+      const sender = item.sender?.id
+        ? item.sender
+        : {
           id: 'system',
           image: require('../../assets/images/auth/logo.png'),
         };
-      }
 
       const initials =
         (sender?.first_name?.[0] || '') + (sender?.last_name?.[0] || '');

@@ -111,6 +111,14 @@ and use camelCase client shapes — treat the domain package as the source of tr
 - `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `PromoCodeField` (promo input + tri-state validate button, paired with `usePromoCode`), `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
 - `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`.
 - `challenge/` — create-wizard field controls: `TitleInput`, `CategorySelector`, `DurationSelector`, `StartingDaySelector`, `BoardLayout`.
+  - **`StartingDaySelector.startImmediately` is optional and self-deriving.** When omitted it computes
+    `startingDayOfWeek === null || startingDayOfWeek === <today in DEFAULT_TIMEZONE>` — the same rule
+    `create.store.ts` uses when it sets the flag. The create wizard still passes the store value
+    explicitly; the **edit** flow (`play-challenge/EditChallengeForm`) passes nothing, because its
+    `formData` has no such field. Before 2026-08-05 the prop was required and edit simply did not pass
+    it, so it read `undefined` — the "Start Immediately" button could never render selected and a
+    challenge starting today displayed as scheduled. Do not make it required again without giving the
+    edit form a real value to supply.
 - `create-challenge/` — `Header`, `Footer`, `PriceCard`.
 - `dashboard/` — `DashboardHeader`, `ChallengeCard`, `EmptyChallenges`, `ProfileInput`, `CountrySelector`, `TimezoneSelector`.
 - `play-challenge/` — gameplay UI: `Header`, `Footer`, `Sidebar` (421), `EditChallengeForm`, `PlanSelector`, `ChallengeField`, `ChallengeDetailsView`, `WeekTabBar`, `BadgesPointsSection`, `LeaderboardCard`, `ParticipantCard`/`ParticipantDetailModal`, `InviteModal`, `PaymentModal`, `UpgradeToProModal`, `AddCustomCardModal`, weight views (`WeightInput`/`WeightInputCard`/`WeightChart`/`WeightHistory`), `BoardReadyBanner`, `SetupModeActions`, `PlanButton`, and a `DurationSelector` **duplicate** of the `challenge/` one (diverged contract + styling — known-issues #8).

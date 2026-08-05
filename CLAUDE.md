@@ -32,8 +32,8 @@ healthbingo/
 An **npm-workspaces + Turborepo** repo — everything else runs from the root: `npm install`
 (backend/admin/web), then `npm run dev` / `build` / `lint` / `check` (Turbo-orchestrated). **Verify a
 change** with the affected app's typecheck: `npm run check` fans out to backend (`tsc --noEmit`), web
-(`astro check`), admin (`tsc -b`). **Mobile is separate:** `cd apps/mobile && npx tsc --noEmit` (known
-baseline errors — `known-issues.md` #1).
+(`astro check`), admin (`tsc -b`). **Mobile is separate:** `cd apps/mobile && npx tsc --noEmit` — it
+is **clean, and CI enforces it**; any error you see there is yours.
 
 ## Document Map
 

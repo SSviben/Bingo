@@ -132,8 +132,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.gray.lightMedium,
   },
   paginationActive: {
-    backgroundColor: COLORS.primary.main,
-    borderColor: COLORS.primary.main,
+    backgroundColor: COLORS.primary.green,
+    borderColor: COLORS.primary.green,
   },
   paginationDisabled: {
     backgroundColor: COLORS.gray.veryLight,

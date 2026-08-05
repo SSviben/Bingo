@@ -101,8 +101,10 @@ the host auto-deploys them.
 ### `.github/workflows/mobile.yml` — mobile build & release
 
 - **Triggers:**
-  - `pull_request` touching `apps/mobile/**` → `validate` job (lint + jest) on `ubuntu-latest`. This
-  is the **only** automatic mobile job; it never uploads to a store or touches the Mac runner.
+  - `pull_request` touching `apps/mobile/**` → `validate` job (**lint + `tsc --noEmit` + jest**) on
+  `ubuntu-latest`. This is the **only** automatic mobile job; it never uploads to a store or touches
+  the Mac runner. The typecheck step was added 2026-08-05 once mobile reached zero errors — mobile is
+  outside the root Turbo `check` fan-out, so this job is the only thing enforcing its types.
   - `workflow_dispatch` with a required `target` input — the **only** way a store build ever runs.
   There is deliberately **no `push` trigger**: merging to `main`/`prod` ships backend/web/admin but
   never the app, so build numbers and store review slots are only consumed on purpose.

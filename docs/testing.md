@@ -2,7 +2,10 @@
 
 ## Current state (verified 2026-08-05)
 
-**The repo has zero test files.** Type checking and linting are the only automated gates.
+**The repo has zero test files.** Type checking and linting are the only automated gates — and as of
+2026-08-05 they cover **every** app: root `npm run check` handles backend/web/admin, and
+`mobile.yml`'s `validate` job runs `tsc --noEmit` for mobile, which sits outside the Turbo fan-out.
+No app carries a tolerated error baseline any more, so any type error in CI is new.
 
 - **`apps/mobile`** keeps its Jest harness (`jest.config.js`, `react-test-renderer`) and a `test`
   script — now `jest --passWithNoTests`, so it exits 0 with no tests and needs no change once real

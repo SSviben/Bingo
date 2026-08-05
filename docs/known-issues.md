@@ -79,11 +79,6 @@ options inline instead of extending `@healthbingo/tsconfig/node.json`, which `ap
 does. Worth a future refactor session.
 
 
-### 1. Mobile typecheck baseline
-`cd apps/mobile && npx tsc --noEmit` reports **7 pre-existing** app-level errors (`theme.main`,
-implicit `any`, `Sound` possibly null) — identical to the upstream `bingo` baseline, not introduced
-by the monorepo. Backend `tsc --noEmit`, web `astro check`, and admin `tsc -b` are all clean. A full
-root `npm run build` across all workspace apps has not been re-run recently.
 
 ## How to use this file
 Add open issues with enough context to act on: what, where, why it matters. When an issue is
