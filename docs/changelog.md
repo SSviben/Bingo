@@ -8,6 +8,26 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Promo redemption now activates the challenge (review #4)
+
+**Task:** bug fix. **Apps:** backend, docs.
+
+`payWithPromoCode` wrote `status: PENDING` itself instead of calling `activateChallengeAfterPayment`,
+so it was the **only** payment path that skipped activation: a promo-redeemed challenge starting
+*that day* never went `ACTIVE`, its first bingo task never started, and the weigh-in prompt never
+posted. It sat idle until the nightly `advanceToNextWeek` — up to a day of a paid-for challenge lost.
+It now records `promo_code` and hands off to the same activation the Stripe webhook and Apple verify
+use, so all three payment routes converge on one implementation.
+
+Also reordered: `decrementPromoUsage` now runs **after** activation succeeds. Decrementing first
+meant a failure burnt a use and left the organizer with nothing — the reverse leaves a code
+un-consumed on an activated challenge, which an admin can see and fix. Still not atomic; the
+concurrent-redemption race documented in `features/promo-codes.md` is unchanged. The response now
+returns the real resulting status rather than a hardcoded `PENDING`; both mobile callers read only
+`success`, so no client change. The redundant `notifyChallengeUpdated` call went away — activation
+already sends it.
+Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
 ## 2026-08-05 — Promo redemption is organizer-only (review #3)
 
 **Task:** bug fix. **Apps:** backend, docs.

@@ -10,7 +10,7 @@ import {
   updateChallenge,
   updatePromo as updatePromoService,
 } from '../services/database.service';
-import { notifyChallengeUpdated } from '../services/notification.service';
+import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
 import { AppError } from '../utils/error';
 import { validatePromoCode } from '../utils/promo';
 import { generateCode } from '../utils/random';
@@ -121,23 +121,23 @@ export const payWithPromoCode = async (
       );
     }
 
-    // Decrement promo usage limit
+    await updateChallenge(challenge_id, { promo_code: code });
+
+    // Activate through the same path as Stripe and Apple IAP, so a promo-paid
+    // challenge starting today goes ACTIVE with its first bingo task running
+    // instead of idling in PENDING until the nightly job.
+    const activated = await activateChallengeAfterPayment(challenge);
+
+    // Consume the code only after activation succeeds. Decrementing first meant
+    // a failure here burnt a use and left the organizer with nothing.
     await decrementPromoUsage(promo.id);
-
-    // Update challenge status to pending and add promo code
-    await updateChallenge(challenge_id, {
-      status: ChallengeStatus.PENDING,
-      promo_code: code,
-    });
-
-    await notifyChallengeUpdated(challenge_id);
 
     res.status(200).json({
       message: 'Payment with promo code successful',
       data: {
         challenge_id,
         promo_code: code,
-        status: ChallengeStatus.PENDING,
+        status: activated?.status ?? ChallengeStatus.PENDING,
       },
     });
   } catch (error) {

@@ -14,7 +14,8 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
    (`charge.succeeded`).
 3. **Apple IAP path (iOS):** the app buys via `react-native-iap` (`apps/mobile/src/services/iap.service.ts`)
    and sends the receipt to `POST /api/payment/apple/verify`.
-4. **Activation (shared):** both the Stripe webhook and the Apple verify endpoint call
+4. **Activation (shared):** the Stripe webhook, the Apple verify endpoint, **and promo redemption**
+   (`POST /api/promo/pay`, since 2026-08-05) all call
    `activateChallengeAfterPayment` (`challengeActivation.service.ts`), which:
    - sets the challenge to `ACTIVE` (if it starts today) or `PENDING`,
    - starts the first bingo task (`BingoTaskStatus`),

@@ -1,8 +1,8 @@
 # Feature: Promo codes
 
 Admins mint promo codes in the dashboard; organizers redeem one on a paid challenge to activate it
-for free. A redemption sets the challenge to `PENDING` and decrements the code's remaining uses —
-it never touches Stripe or Apple IAP.
+for free. A redemption activates the challenge exactly as a real payment would (`ACTIVE` if it starts today,
+else `PENDING`) and decrements the code's remaining uses — it never touches Stripe or Apple IAP.
 
 ## Code format
 
@@ -46,9 +46,13 @@ predictable from prior outputs.
 - `validatePromoCodeController` — thin wrapper over `utils/promo.validatePromoCode`; returns the
   promo row on success, forwards the built `AppError` on failure.
 - `payWithPromoCode` — loads the challenge, **rejects a caller who is not its organizer (403)**,
-  validates the code, rejects anything not in `UNPAID`, decrements the promo's `usage_limit`, sets the
-  challenge to `PENDING` with `promo_code` recorded, then best-effort writes a Firebase
-  challenge-update notification (failures are swallowed). The ownership check lives in the controller
+  validates the code, rejects anything not in `UNPAID`, records `promo_code`, then hands off to
+  **`activateChallengeAfterPayment`** — the same activation the Stripe webhook and Apple verify use.
+  Until 2026-08-05 it instead wrote `status: PENDING` itself and returned, so a promo-redeemed
+  challenge **starting that day** never went `ACTIVE`, its first bingo task never started, and the
+  weigh-in prompt never posted; it sat idle until the nightly `advanceToNextWeek`. The promo's
+  `usage_limit` is decremented **after** activation succeeds — decrementing first meant a failure
+  burnt a use and left the organizer with nothing. The ownership check lives in the controller
   rather than `requireParticipantRole` because `challenge_id` arrives in the **body**, not as a
   `:challenge_id` route param, so the middleware cannot see it. It runs **before** the promo lookup —
   an unauthorised caller should not cause work, and until 2026-08-05 there was no check at all, so any
