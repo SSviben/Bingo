@@ -143,6 +143,14 @@ export const calculatePointsForBingoTask = async (bingoTask: BingoTaskAttributes
         continue;
       }
 
+      // Points are added to a running total, so scoring the same task twice
+      // credits them twice. A non-zero points_earned is the record that this
+      // participant was already scored for this task. A genuine zero recomputes
+      // to zero from unchanged inputs, so re-running over it is harmless.
+      if ((progress.points_earned ?? 0) > 0) {
+        continue;
+      }
+
       const bingoCompletionPoint = bingoCompletionPoints.find(p => p.participantId === participant.user_id);
       const weightLossPoint = weightLossPoints.find(p => p.participantId === participant.user_id);
 

@@ -8,6 +8,24 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Scoring is idempotent (review #6)
+
+**Task:** bug fix. **Apps:** backend, docs.
+
+`calculatePointsForBingoTask` credited `participant.points + pointsEarned` with no guard, so scoring
+the same bingo task twice paid out twice. Reachable via `POST /api/test/calculate-points` on stage,
+and in production whenever `advanceToNextWeek` failed after `calculatePoints` succeeded — the task
+stays `InProgress` and is scored again on the next matching weekday. Same bug class as the payment
+idempotency work; scoring was the last unguarded running total.
+
+A participant whose `progress.points_earned > 0` is now skipped. That marker works without a
+migration because `points_earned` is `NOT NULL DEFAULT 0` under a unique `(user_id, bingo_task_id)`
+index, and a genuine zero recomputes to zero from unchanged inputs. It also closes the second half of
+the defect: the job rewrote `progress.awards` on every pass, so a re-run after a player un-marked a
+cell wiped their awards and silently broke the **streak** bonus, which reads the previous week's
+awards. Detail in `modules/backend.md`.
+Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
 ## 2026-08-05 — Apple IAP revenue restored to the dashboard (review #5, new #20)
 
 **Task:** bug fix. **Apps:** backend, docs.
