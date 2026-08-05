@@ -45,9 +45,14 @@ predictable from prior outputs.
   `@healthbingo/domain`.
 - `validatePromoCodeController` — thin wrapper over `utils/promo.validatePromoCode`; returns the
   promo row on success, forwards the built `AppError` on failure.
-- `payWithPromoCode` — validates the code, loads the challenge, rejects anything not in `UNPAID`,
-  decrements the promo's `usage_limit`, sets the challenge to `PENDING` with `promo_code` recorded,
-  then best-effort writes a Firebase challenge-update notification (failures are swallowed).
+- `payWithPromoCode` — loads the challenge, **rejects a caller who is not its organizer (403)**,
+  validates the code, rejects anything not in `UNPAID`, decrements the promo's `usage_limit`, sets the
+  challenge to `PENDING` with `promo_code` recorded, then best-effort writes a Firebase
+  challenge-update notification (failures are swallowed). The ownership check lives in the controller
+  rather than `requireParticipantRole` because `challenge_id` arrives in the **body**, not as a
+  `:challenge_id` route param, so the middleware cannot see it. It runs **before** the promo lookup —
+  an unauthorised caller should not cause work, and until 2026-08-05 there was no check at all, so any
+  authenticated user could burn a code's remaining uses against any stranger's unpaid challenge.
 - `getPromos` / `togglePromoStatus` / `updatePromo` / `deletePromo` — admin lifecycle.
 
 ### `utils/promo.ts`

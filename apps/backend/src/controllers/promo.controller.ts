@@ -90,6 +90,23 @@ export const payWithPromoCode = async (
   try {
     const { challenge_id, code } = req.body;
 
+    // Check if challenge exists, is owned by the caller, and is unpaid. Ownership
+    // is checked here rather than by requireParticipantRole because challenge_id
+    // arrives in the body, not as a :challenge_id route param.
+    const challenge = await getChallengeById(challenge_id);
+    if (!challenge) {
+      return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    if (challenge.organizer_id !== req.user?.id) {
+      return next(
+        new AppError(
+          new Error('Only the organizer can redeem a promo code for this challenge'),
+          403
+        )
+      );
+    }
+
     // Validate promo code
     const validation = await validatePromoCode(code);
     if (!validation.isValid) {
@@ -97,12 +114,6 @@ export const payWithPromoCode = async (
     }
 
     const promo = validation.promo;
-
-    // Check if challenge exists and is unpaid
-    const challenge = await getChallengeById(challenge_id);
-    if (!challenge) {
-      return next(new AppError(new Error('Challenge not found'), 404));
-    }
 
     if (challenge.status !== ChallengeStatus.UNPAID) {
       return next(

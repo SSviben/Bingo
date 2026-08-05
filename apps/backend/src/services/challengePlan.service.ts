@@ -16,6 +16,52 @@ export interface PlanChangeResult {
   payment_intent_id?: string;
 }
 
+export const checkPlanDuration = (
+  planId: string,
+  duration: number
+): AppError | null => {
+  const plan = PaymentPlans.find(p => p.id === planId);
+
+  if (!plan) {
+    return new AppError(new Error('Plan not found'), 404);
+  }
+
+  if (duration > plan.maxWeek) {
+    return new AppError(
+      new Error(
+        `The ${plan.name} plan runs for at most ${plan.maxWeek} weeks.`
+      ),
+      400
+    );
+  }
+
+  return null;
+};
+
+// Counts participant *rows*, not invitations: the organizer always gets one, so
+// they occupy a seat. See docs/features/create-challenge.md.
+export const checkPlanCapacity = (
+  planId: string,
+  participantCount: number
+): AppError | null => {
+  const plan = PaymentPlans.find(p => p.id === planId);
+
+  if (!plan) {
+    return new AppError(new Error('Plan not found'), 404);
+  }
+
+  if (participantCount > plan.maxParticipants) {
+    return new AppError(
+      new Error(
+        `The ${plan.name} plan allows at most ${plan.maxParticipants} players, including the organizer.`
+      ),
+      400
+    );
+  }
+
+  return null;
+};
+
 export const repricePlanChange = async (
   challenge: RepricableChallenge,
   requestedPlan: string

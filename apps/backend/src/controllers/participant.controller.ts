@@ -13,6 +13,7 @@ import {
   getUserByEmailAndRole,
   removeParticipantById,
 } from '../services/database.service';
+import { checkPlanCapacity } from '../services/challengePlan.service';
 import { emailService } from '../services/email.service';
 import { getPresignedUrl, isS3Key } from '../services/s3.service';
 import { AppError } from '../utils/error';
@@ -68,6 +69,19 @@ export const createParticipants = async (
     const challenge = await getChallengeById(challenge_id);
     if (!challenge) {
       return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    const existingParticipants = await getParticipantsService(
+      undefined,
+      challenge_id
+    );
+
+    const capacityError = checkPlanCapacity(
+      challenge.plan,
+      existingParticipants.length + emails.length
+    );
+    if (capacityError) {
+      return next(capacityError);
     }
 
     const participantRecords: ParticipantCreationAttributes[] = [];

@@ -8,6 +8,40 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Promo redemption is organizer-only (review #3)
+
+**Task:** bug fix. **Apps:** backend, docs.
+
+`POST /api/promo/pay` took `challenge_id` from the body and checked only that the challenge existed
+and was `UNPAID` — never that the caller owned it. Any authenticated user could burn a promo code's
+remaining uses against any stranger's unpaid challenge, and incidentally activate it for them.
+`payWithPromoCode` now 403s unless `challenge.organizer_id` matches the caller.
+
+The check sits in the controller, not `requireParticipantRole`, because `challenge_id` arrives in the
+body rather than as a route param — the middleware never sees it. It runs before the promo lookup so
+an unauthorised caller causes no work. Both mobile call sites already pass the user's own challenge
+(`PaymentModal` mounts behind `isOrganizer`; `PayChallenge` is the create wizard), so no client
+change. Detail in `features/promo-codes.md`.
+Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
+## 2026-08-05 — Plan limits enforced server-side (review #2)
+
+**Task:** bug fix. **Apps:** backend, mobile, docs.
+
+`maxWeek` / `maxParticipants` were checked in five mobile screens and **nowhere** in the API, so a
+Free challenge could be created with a 52-week duration and 50 players straight from the endpoint.
+`checkPlanDuration` / `checkPlanCapacity` (`challengePlan.service.ts`) now gate `createChallenge`,
+`createParticipants`, and `updateChallenge` — the last re-counts seats because a downgrade can leave
+a challenge over the new plan's limit.
+
+**Capacity counts participant rows, so the organizer takes a seat** (Free 3 = organizer + 2
+invitees) — mobile's invite screen reserves one and now displays `n+1` in its counter;
+`InviteModal` already counted rows correctly. Two adjacent fixes fell out: the `PaymentPlans` lookup
+moved above `createBingoCards` so a rejected create no longer leaves orphan card rows, and the
+organizer-push now uses a guaranteed array (`participants` is optional in Joi, so `participants.includes`
+was a latent 500). `duration` is also constrained to an integer ≥ 1. Rules in `api.md`.
+Verified: backend + mobile `tsc` 0, root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
 ## 2026-08-05 — Closed the paid-plan bypass on `PATCH /api/challenge/:id` (review #1)
 
 **Task:** bug fix. **Apps:** backend, mobile, docs.

@@ -33,7 +33,11 @@ import {
   updateChallenge as updateChallengeService,
   updateParticipant
 } from '../services/database.service';
-import { repricePlanChange } from '../services/challengePlan.service';
+import {
+  checkPlanCapacity,
+  checkPlanDuration,
+  repricePlanChange,
+} from '../services/challengePlan.service';
 import { emailService } from '../services/email.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
@@ -222,6 +226,26 @@ export const createChallenge = async (
       );
     }
 
+    const plan = PaymentPlans.find(p => p.id === challengeData.plan);
+    if (!plan) {
+      return next(new AppError(new Error('Plan not found'), 404));
+    }
+
+    const durationError = checkPlanDuration(plan.id, challengeData.duration);
+    if (durationError) {
+      return next(durationError);
+    }
+
+    const invitedEmails: string[] = participants || [];
+    const seatCount = invitedEmails.includes(user?.email || '')
+      ? invitedEmails.length
+      : invitedEmails.length + 1;
+
+    const capacityError = checkPlanCapacity(plan.id, seatCount);
+    if (capacityError) {
+      return next(capacityError);
+    }
+
     // Create custom bingo cards
     const bingoCards = await createBingoCards(
       (custom_cards || []).map((card: IBase) => ({
@@ -238,11 +262,6 @@ export const createChallenge = async (
     const category = await getChallengeCategoryById(category_id);
     if (!category) {
       return next(new AppError(new Error('Category not found'), 404));
-    }
-
-    const plan = PaymentPlans.find(p => p.id === challengeData.plan);
-    if (!plan) {
-      return next(new AppError(new Error('Plan not found'), 404));
     }
 
     let paymentIntent = undefined;
@@ -278,12 +297,12 @@ export const createChallenge = async (
     });
 
     // Send Invitation emails to participants and create participants
-    if (user?.email && !participants.includes(user.email)) {
-      participants.push(user.email);
+    if (user?.email && !invitedEmails.includes(user.email)) {
+      invitedEmails.push(user.email);
     }
     const participantRecords: ParticipantCreationAttributes[] = [];
 
-    for (const email of participants) {
+    for (const email of invitedEmails) {
       const isOrganizer = email === user?.email;
       if (!isOrganizer) {
         try {
@@ -400,6 +419,25 @@ export const updateChallenge = async (
 
     if (!challenge) {
       return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    if (updateData.plan !== undefined || updateData.duration !== undefined) {
+      const effectivePlan = updateData.plan ?? challenge.plan;
+
+      const durationError = checkPlanDuration(
+        effectivePlan,
+        updateData.duration ?? challenge.duration
+      );
+      if (durationError) {
+        return next(durationError);
+      }
+
+      // A downgrade can leave the challenge over the new plan's seat count.
+      const seats = await getParticipants(undefined, challengeId);
+      const capacityError = checkPlanCapacity(effectivePlan, seats.length);
+      if (capacityError) {
+        return next(capacityError);
+      }
     }
 
     if (updateData.plan !== undefined && updateData.plan !== challenge.plan) {

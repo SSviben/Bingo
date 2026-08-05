@@ -58,7 +58,9 @@ export const InviteParticipants: React.FC = () => {
   };
 
   const maxParticipants = getPlanById(plan as string)?.maxParticipants || 3;
-  const isAtLimit = participants.length >= maxParticipants;
+  // The organizer always takes a seat server-side, so one is reserved here.
+  const maxInvitees = Math.max(maxParticipants - 1, 0);
+  const isAtLimit = participants.length >= maxInvitees;
 
   const handleAddParticipant = async () => {
     setLoading(true);
@@ -200,7 +202,7 @@ export const InviteParticipants: React.FC = () => {
         >
           <View style={styles.participantInfo}>
             <Text style={styles.participantCount}>
-              Players ({participants.length}/{maxParticipants})
+              Players ({participants.length + 1}/{maxParticipants})
             </Text>
             <Text style={styles.planInfo}>{plan} Plan</Text>
           </View>

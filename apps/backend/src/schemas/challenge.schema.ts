@@ -7,7 +7,7 @@ export const createChallengeSchema = Joi.object({
   payment_intent_id: Joi.string().optional(),
   category_id: Joi.string().required(),
   is_organizer_participant: Joi.boolean().required(),
-  duration: Joi.number().required(),
+  duration: Joi.number().integer().min(1).required(),
   card_size: Joi.number().required(),
   starting_day_of_week: Joi.string()
     .valid('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
@@ -37,7 +37,7 @@ export const updateChallengeSchema = Joi.object({
   title: Joi.string().optional(),
   plan: Joi.string().optional(),
   is_organizer_participant: Joi.boolean().optional(),
-  duration: Joi.number().optional(),
+  duration: Joi.number().integer().min(1).optional(),
   card_size: Joi.number().optional(),
   starting_day_of_week: Joi.string()
     .valid('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')

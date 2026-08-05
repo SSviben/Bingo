@@ -59,7 +59,13 @@ custom_cards, participants, start_immediately }`. Flow (full detail in `docs/mod
 - **Paid challenge stays `UNPAID`** until Stripe webhook / Apple verify runs
   `activateChallengeAfterPayment`; the board sits `Ready`/`NotReady` until then.
 - **Board must equal `card_size`** to be `Ready` (CardSetup enforces the cap).
-- **Plan limits** (max weeks / participants) come from `PaymentPlans` in `@healthbingo/domain`.
+- **Plan limits** (max weeks / participants) come from `PaymentPlans` in `@healthbingo/domain` and are
+  enforced **server-side** since 2026-08-05 (`services/challengePlan.service.ts`) — previously only the
+  mobile UI checked them. **The organizer occupies a seat:** `maxParticipants` caps participant *rows*,
+  and the backend always creates an organizer row, so Free (3) = organizer + 2 invitees. Mobile's
+  invite screen therefore reserves one seat (`maxParticipants - 1` invitees) and displays
+  `participants.length + 1` in the `Players (n/max)` counter; the in-challenge `InviteModal` already
+  counted rows and needed no change.
 - **Invitation email failures are non-fatal** — creation proceeds; the code still works for manual join.
 
 ## Implementation files

@@ -76,7 +76,7 @@ Code format and the mobile redemption flow: `docs/features/promo-codes.md`.
 |---|---|---|---|
 | POST | `/` | admin | `generatePromoCode` — server-generated code, `PROMO_CODE_LENGTH` (12) chars |
 | POST | `/validate` | user | `validatePromoCodeController` |
-| POST | `/pay` | user | `payWithPromoCode` |
+| POST | `/pay` | user — **must be the challenge's organizer** (403 otherwise) | `payWithPromoCode` |
 | GET | `/` | admin | `getPromos` |
 | PATCH | `/:id/toggle` | admin | `togglePromoStatus` |
 | PATCH | `/:id` | admin | `updatePromo` |
@@ -120,6 +120,12 @@ Top-level (`index.ts`), all require `authMiddleware`:
 | POST | `/:challenge_id/upgrade/confirm` | organizer | `confirmChallengePlanUpgrade` |
 | GET | `/:challenge_id/leaderboard/:week_number/:measure_type` | user | `getLeaderboard` |
 
+> **Plan limits are enforced server-side** (since 2026-08-05) on `POST /`, `PATCH /:challenge_id`, and
+> `POST /:challenge_id/participant`: `duration > maxWeek` or a participant count over
+> `maxParticipants` returns **400**. Capacity counts participant **rows**, and the organizer always has
+> one — so `maxParticipants: 3` means the organizer plus two invitees. `duration` must also be an
+> integer ≥ 1.
+>
 > **`plan` on `PATCH /:challenge_id` is a paid transition, not a field edit** (since 2026-08-05).
 > It is accepted **only** while the challenge is `UNPAID`, and only together with a Stripe
 > PaymentIntent repriced to the new plan — otherwise **403** (`/upgrade` owns paid plan changes),
