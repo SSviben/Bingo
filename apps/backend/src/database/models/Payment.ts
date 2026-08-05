@@ -34,7 +34,7 @@ Payment.init(
     stripe_payment_id: {
       type: DataTypes.STRING,
       allowNull: true,
-      unique: false,
+      unique: 'payments_stripe_payment_id_type_unique',
     },
     user_id: {
       type: DataTypes.UUID,
@@ -73,6 +73,7 @@ Payment.init(
     type: {
       type: DataTypes.STRING,
       allowNull: true,
+      unique: 'payments_stripe_payment_id_type_unique',
     },
     created_at: {
       type: DataTypes.DATE,

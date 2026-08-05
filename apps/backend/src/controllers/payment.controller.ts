@@ -233,6 +233,10 @@ export const paymentWebhook = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.log('error: ', error);
+
+    if (!res.headersSent) {
+      res.status(500).json({ message: 'Payment webhook processing failed' });
+    }
   }
 };
 

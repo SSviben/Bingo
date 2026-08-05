@@ -40,13 +40,27 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
   **client-callable**, so an app-side retry, a double tap, or a relaunch that re-verifies a stored
   receipt calls it again.
 
-  Two limits, both deliberate:
-  - **Payment rows are still duplicated.** `createPayment` has no equivalent guard, so a repeat
-    delivery writes another row. Reporting/revenue accuracy only, no user-visible effect; a
-    uniqueness constraint on `stripe_payment_id` is the real fix. Tracked in `known-issues.md` #17.
-  - **Not race-safe.** The guard reads state before the write, so two *concurrent* activations could
-    both observe non-`ACTIVE`. Sequential retries — the realistic case — are covered; full safety
-    needs a conditional `UPDATE … WHERE status != 'ACTIVE'` branching on the affected-row count.
+  One limit remains: **not race-safe.** The guard reads state before the write, so two *concurrent*
+  activations could both observe non-`ACTIVE`. Sequential retries — the realistic case — are covered;
+  full safety needs a conditional `UPDATE … WHERE status != 'ACTIVE'` branching on the affected-row
+  count.
+- **Payment rows are deduplicated by `(stripe_payment_id, type)`** (constraint
+  `payments_stripe_payment_id_type_unique`, migration `033`). `createPayment` catches Sequelize's
+  `UniqueConstraintError`, looks the existing row up and returns it, so recording a payment is
+  idempotent and callers still receive a `Payment`.
+
+  **The key is the pair, not `stripe_payment_id` alone.** Three of the five `PAYMENT_EVENT_TYPES`
+  (`charge.succeeded`, `charge.updated`, `charge.failed`) carry the **same Charge object**, and the
+  controller stores `body.data.object.id` — so one successful payment legitimately writes a `pi_…`
+  row plus multiple `ch_…` rows sharing an id. A constraint on the id alone would reject the
+  `charge.updated` row and 500 the webhook into a Stripe retry loop. Verified 2026-08-05: grouped by
+  id alone stage showed 32 collisions, but grouped by `(id, type)` **both** stage and prod returned
+  zero — every collision was this legitimate shape, so no data needed cleaning before the migration.
+- **`paymentWebhook` always responds.** Its catch previously logged and returned nothing, leaving
+  Stripe on a dead request until timeout — which reads as a delivery failure and triggers a retry.
+  It now sends `500` (guarded on `res.headersSent`), so a retry is a deliberate signal rather than a
+  side effect of silence. This matters more with the constraint in place: `createPayment` runs
+  *before* the activation block, so an unhandled throw there would skip activation as well.
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 

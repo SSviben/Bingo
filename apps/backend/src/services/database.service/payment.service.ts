@@ -1,11 +1,30 @@
-import { Op, Sequelize } from 'sequelize';
+import { Op, Sequelize, UniqueConstraintError } from 'sequelize';
 import { Challenge, Payment, User } from '../../database/models';
 import { PaymentCreationAttributes } from '../../interfaces';
 
 export const createPayment = async (payment: PaymentCreationAttributes) => {
-  const newPayment = await Payment.create(payment);
+  try {
+    const newPayment = await Payment.create(payment);
 
-  return newPayment.get();
+    return newPayment.get();
+  } catch (error) {
+    if (!(error instanceof UniqueConstraintError)) {
+      throw error;
+    }
+
+    const existing = await Payment.findOne({
+      where: {
+        stripe_payment_id: payment.stripe_payment_id,
+        type: payment.type,
+      },
+    });
+
+    if (!existing) {
+      throw error;
+    }
+
+    return existing.get();
+  }
 };
 
 export const getSucceededPaymentByPaymentIntentId = async (

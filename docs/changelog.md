@@ -8,6 +8,26 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Payment recording made idempotent; webhook always responds
+
+**Task:** bug fix. **Apps:** backend. **Migration `033`.** Closes #17 and #19.
+
+`createPayment` had no idempotency guard, so a redelivered Stripe event or a repeated
+`POST /api/payment/apple/verify` wrote another row. Constraint
+`payments_stripe_payment_id_type_unique` now prevents it; `createPayment` catches
+`UniqueConstraintError`, returns the existing row, and rethrows if the lookup finds nothing.
+
+**The key is `(stripe_payment_id, type)`, not the id alone** — which is what #17 originally proposed.
+`charge.succeeded`, `charge.updated` and `charge.failed` all carry the same Charge object, so that
+would have rejected the `charge.updated` row and 500'd the webhook into a retry loop. Both databases
+were checked first: grouped by id alone stage had 32 collisions and prod none, but grouped by the
+pair both returned **zero**, so no dedupe step was needed.
+
+#19 shipped with it rather than after: `createPayment` runs before the activation block, so with the
+constraint an unhandled throw would skip activation *and* return nothing, leaving Stripe to time out
+and retry into the same throw. The catch now responds `500`, guarded on `res.headersSent`. Details in
+`features/challenge-payments.md`; constraint rationale in `data-model.md`.
+
 ## 2026-08-05 — Weight-loss category identified by a `tracks_weight` flag, not a hardcoded UUID
 
 **Task:** bug fix. **Apps:** backend, docs. **Migration `032`.**
@@ -26,7 +46,7 @@ by a memoised id set. `WEIGHT_LOSS_CATEGORY_ID` is gone. Chosen over making the 
 deterministic because that would mean mutating primary keys that `challenges.category_id` references
 on live data; this only adds a column. `is_weight_loss_challenge` keeps its name and shape, so
 **mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
-Post-deploy verification is `known-issues.md` #18.
+Backfill confirmed on stage and prod after deploy.
 
 ## 2026-08-05 — Cleared #11's cleanup batch (dead code, broken OG image, magic UUID)
 
@@ -148,21 +168,6 @@ on import. Verified: `npm test` → 0, `npm run lint` → 0 errors. The survivin
 gating backend deploys) is `known-issues.md` #16. Docs: `testing.md`, `known-issues.md`,
 `deployment.md`.
 
-## 2026-08-04 — Stage/prod schemas diffed: zero drift, but stage was 8 days behind on deploys
-
-**Task:** refactor (audit). **Apps:** docs only. All DB access read-only.
-
-`known-issues.md` #14 claimed stage and prod had diverged. Both databases were dumped and diffed in
-full — **zero divergences** across 15 tables / 174 columns / 43 constraints / 45 indexes.
-`challenges.payment_intent_id` was `varchar(255)` on both; the schemas had converged independently
-(stage's hand patch, prod's migration `031`). #14's "assume there are others" warning was
-empirically false.
-
-What the diff actually uncovered: stage's `SequelizeMeta` stopped at `030` because **stage had not
-deployed code since 2026-07-27** — production was running *newer* code than stage, inverting the
-documented flow and invalidating "it works on stage" for every change. Filed as #16 (root-caused the
-next day). The repeatable diff method is recorded in `docs/deployment.md` (Heroku section).
-
 ## 2026-08-04 — `/api/test/*` job triggers no longer mounted in production
 
 **Task:** bug fix (security). **Apps:** backend.
@@ -183,21 +188,6 @@ key selected by `NODE_ENV`; no runtime check compares against `'production'`, so
 behaviour. The endpoints stay unauthenticated on dev/stage **by design** (QA needs to force week
 advances) — documented in `api.md` as behaviour, not as debt. Docs: `api.md`,
 `modules/backend.md`, `deployment.md`.
-
-## 2026-08-04 — Leaked Firebase key neutralized: `health-bingo-a4f88` project deleted
-
-**Task:** refactor (doc sync). **Apps:** docs + `apps/mobile/env/README.md`. **No source changes.**
-
-The Firebase admin service-account key committed in `d7a544e` is **closed** — not by rotation but by
-deleting the entire `health-bingo-a4f88` GCP project and moving both backends to
-`healthbingo-stage` / `healthbingo-production`. The blob is still in git history but authenticates to
-nothing, and GCP never reuses project IDs. Purging history is optional hygiene now.
-
-`npm run env:dev` re-synced the committed mobile build config, which still pointed at the deleted
-project (release builds were never affected — Fastlane runs `set-env.mjs` per lane — but a fresh
-clone would have built against a dead project). Two facts carried forward: moving projects changes
-**four** config vars including `FIREBASE_DATABASE_URL` and its region (see `deployment.md`), and
-`dev` is no longer a distinct Firebase project — it points at `healthbingo-stage`.
 
 ## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
 
@@ -224,6 +214,19 @@ deliberately (hotfix-from-a-branch). Full target table in `deployment.md`.
 ## Earlier entries (compressed 2026-08-05)
 
 Full narratives for these are in git history; one line each is enough to locate them.
+
+**2026-08-04** — Stage/prod schemas diffed in full against #14's divergence claim: **zero
+divergences** across 15 tables / 174 columns / 43 constraints / 45 indexes (the schemas had converged
+independently). What it did uncover was stage's `SequelizeMeta` stuck at `030` — stage had not
+deployed since 2026-07-27, so prod was running *newer* code, inverting the documented flow. Filed as
+#16. Diff method recorded in `deployment.md`.
+
+**2026-08-04** — Leaked Firebase key neutralized: the service-account key committed in `d7a544e` is
+closed by **deleting the `health-bingo-a4f88` project** (backends moved to
+`healthbingo-stage`/`-production`), so the blob still in git history authenticates to nothing and GCP
+never reuses project IDs — purging history is optional hygiene. Carried forward: moving projects
+changes **four** config vars including `FIREBASE_DATABASE_URL` and its region (`deployment.md`), and
+`dev` is no longer a distinct Firebase project.
 
 **2026-08-04** — Fixed-length promo codes + mobile auto-validation: `generateCode` used
 `Math.random().toString(36)`, so `generateCode(16)` returned **8–13** chars from a predictable seed.

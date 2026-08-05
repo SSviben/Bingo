@@ -99,21 +99,6 @@ cleanup pass.
 `lint` pass locally, but the first Cloudflare Pages + Heroku-24 deploy should still be smoke-tested
 on a branch to confirm both build images resolve Node 24. See `docs/deployment.md`.
 
-### 18. Verify the `tracks_weight` backfill on stage and prod
-Migration `032` backfills `tracks_weight = true WHERE name = 'Weight loss'`. If any environment
-renamed that category, the backfill silently matches nothing and weigh-in prompts stop firing there.
-After deploying, run `SELECT name, tracks_weight FROM challenge_categories ORDER BY name;` on **both**
-and confirm exactly one `true`. Worth checking carefully because these databases are already known to
-have diverged — category ids differ per environment (seeder `001` uses `randomUUID()`), which is the
-bug `032` exists to fix. Delete this item once both are confirmed.
-
-### 17. Duplicate payment rows on retry
-`createPayment` (both call sites in `payment.controller`) has no idempotency guard, so a repeated
-Stripe webhook delivery or a repeated `POST /api/payment/apple/verify` writes a second row for the
-same purchase. No user-visible effect — it skews revenue reporting. Surfaced while fixing the
-activation double-post (2026-08-05); left open because the real fix is a uniqueness constraint on
-`stripe_payment_id`, which needs a migration **and** a check for pre-existing duplicates in stage and
-production first, or the migration fails on deploy. See `docs/features/challenge-payments.md`.
 
 ### 1. Mobile typecheck baseline
 `cd apps/mobile && npx tsc --noEmit` reports **7 pre-existing** app-level errors (`theme.main`,

@@ -164,7 +164,7 @@ weight-tracking category is now a data change, not a code change.
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `id` | UUID | no | UUIDV4 | PK |
-| `stripe_payment_id` | STRING | yes | | not unique |
+| `stripe_payment_id` | STRING | yes | | Stripe object id (`ch_…`/`pi_…`) or Apple `transaction_id`; unique only **with** `type` |
 | `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
 | `amount` | INTEGER | no | | **cents** |
 | `currency` | STRING | no | | |
@@ -172,10 +172,16 @@ weight-tracking category is now a data change, not a code change.
 | `payment_intent` | STRING | yes | | |
 | `object` | STRING | no | | Stripe object type |
 | `metadata` | JSON | yes | | |
-| `type` | STRING | yes | | |
+| `type` | STRING | yes | | Stripe event type, or `apple_iap.purchase`/`.upgrade` |
 | `created_at` / `updated_at` | DATE | no | `NOW` | explicitly defined (not just auto-timestamps) |
 
 **Indexes:** `(user_id)`, `(stripe_payment_id)`, `(status)`.
+**Constraints:** `payments_stripe_payment_id_type_unique` on `(stripe_payment_id, type)` — migration
+`033`. One row per Stripe object **per event type**: `charge.succeeded`, `charge.updated` and
+`charge.failed` all carry the same Charge, so the id alone is legitimately repeated and must not be
+constrained on its own. Nulls are unconstrained (Postgres allows repeated nulls), which is fine — a
+row without a `stripe_payment_id` is not a payment record worth deduplicating. See
+`docs/features/challenge-payments.md`.
 
 ### `promos`
 | Column | Type | Null | Default | Notes |
