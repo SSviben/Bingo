@@ -47,6 +47,10 @@ custom_cards, participants, start_immediately }`. Flow (full detail in `docs/mod
   `ScanQRCode`). A participant row flips `PENDING → JOINED`.
 - **Edit / finish / upgrade:** `updateChallenge`, `finishChallenge`, `upgradeChallengeToPro` +
   `confirmChallengePlanUpgrade` (organizer-only via `requireParticipantRole([ORGANIZER])`).
+  Editing `plan` is only possible while the challenge is `UNPAID`, and reprices the payment intent —
+  mobile's `EditChallengeForm` therefore renders the `PlanSelector` only when
+  `status === 'unpaid'` and shows a read-only plan field otherwise. See
+  `docs/features/challenge-payments.md`.
 
 ## Edge cases
 - **Custom cards on Free** → 403; enforce the plan gate before board setup in the UI too.

@@ -21,6 +21,15 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
    - for weight-loss **Pro** challenges, posts the weigh-in prompt message + notification —
      **on first activation only** (see *Idempotency* below).
 
+## Changing the plan before paying
+An `UNPAID` challenge can still have its plan corrected (`PATCH /api/challenge/:id` with `plan`),
+because the organizer may have picked the wrong tier in the wizard. This is **not** a free upgrade
+path: `repricePlanChange` (`services/challengePlan.service.ts`) mints a **new** PaymentIntent at the
+new plan's price, points the challenge at it, and cancels the old one — `getClientSecret` only
+retrieves an existing intent, so without this the organizer would settle the *original* amount and
+activate on the *new* plan. Once paid, the plan is fixed and only `/upgrade` can move it. See
+`docs/api.md` for the status codes.
+
 ## Apple receipt verification (`appleIap.service.ts`)
 - `verifyAppleReceipt(receiptData)` posts the base64 receipt to Apple's **production**
   `verifyReceipt`, and **falls back to sandbox** when Apple returns status `21007` (sandbox receipt

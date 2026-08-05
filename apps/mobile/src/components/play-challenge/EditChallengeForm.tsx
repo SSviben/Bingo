@@ -18,6 +18,7 @@ interface EditChallengeFormProps {
     startingDayOfWeek: string | null;
   };
   categoryName?: string;
+  canChangePlan?: boolean;
   onTitleChange: (title: string) => void;
   onPlanChange: (plan: string) => void;
   onCardSizeChange: (cardSize: number) => void;
@@ -28,6 +29,7 @@ interface EditChallengeFormProps {
 export const EditChallengeForm: React.FC<EditChallengeFormProps> = ({
   formData,
   categoryName,
+  canChangePlan = false,
   onTitleChange,
   onPlanChange,
   onCardSizeChange,
@@ -46,10 +48,17 @@ export const EditChallengeForm: React.FC<EditChallengeFormProps> = ({
         setTitle={onTitleChange}
       />
       <ChallengeField label="Category" value={categoryName || ''} />
-      <PlanSelector
-        selectedPlan={formData.plan}
-        onPlanChange={onPlanChange}
-      />
+      {canChangePlan ? (
+        <PlanSelector
+          selectedPlan={formData.plan}
+          onPlanChange={onPlanChange}
+        />
+      ) : (
+        <ChallengeField
+          label="Plan"
+          value={getPlanById(formData.plan)?.name || formData.plan}
+        />
+      )}
       <DurationSelector
         duration={formData.duration}
         maxWeeks={maxWeeks}

@@ -114,11 +114,18 @@ Top-level (`index.ts`), all require `authMiddleware`:
 | POST | `/invitation/reject` | user | `rejectChallenge` |
 | POST | `/` | user | `createChallenge` |
 | GET | `/:challenge_id/my-profile` | user | `getMyProfile` |
-| PATCH | `/:challenge_id` | organizer | `updateChallenge` |
+| PATCH | `/:challenge_id` | organizer | `updateChallenge` — see the plan-change rule below |
 | POST | `/:challenge_id/finish` | organizer | `finishChallenge` |
 | POST | `/:challenge_id/upgrade` | organizer | `upgradeChallengeToPro` |
 | POST | `/:challenge_id/upgrade/confirm` | organizer | `confirmChallengePlanUpgrade` |
 | GET | `/:challenge_id/leaderboard/:week_number/:measure_type` | user | `getLeaderboard` |
+
+> **`plan` on `PATCH /:challenge_id` is a paid transition, not a field edit** (since 2026-08-05).
+> It is accepted **only** while the challenge is `UNPAID`, and only together with a Stripe
+> PaymentIntent repriced to the new plan — otherwise **403** (`/upgrade` owns paid plan changes),
+> **400** for a Free target, **409** while a payment on the outgoing intent is settling. Previously
+> the field was written straight through, which handed out Pro for free. `duration` and the other
+> fields are unaffected. Logic in `services/challengePlan.service.ts`.
 
 Sub-routers (mounted under `/:challenge_id/…`, `mergeParams`):
 | Mount | Method + path | Auth | Controller |

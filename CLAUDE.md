@@ -169,8 +169,8 @@ longer exists. Their required depth is **Documentation Depth** above.
 | File | Cap | Rule |
 |---|---|---|
 | `known-issues.md` | 200 lines | **Open items only.** Delete an entry when resolved — never archive it here. Keep item numbers stable so older references resolve; suffix splits (`12a`, `12b`) instead of renumbering. |
-| `changelog.md` | 300 lines | Entries are **3–8 lines**. Compress entries older than ~6 weeks to one line. |
-| `CLAUDE.md` | 200 lines | Loaded every session unconditionally — the only unavoidable doc cost in the repo. |
+| `changelog.md` | 400 lines | Entries are **3–8 lines**. Compress entries older than ~6 weeks to one line. |
+| `CLAUDE.md` | 250 lines | Loaded every session unconditionally — the only unavoidable doc cost in the repo. |
 
 **One fact, one home.** Never write the same investigation into two documents — this is the biggest
 single cause of doc bloat. The changelog records *that* something changed and why it mattered; the

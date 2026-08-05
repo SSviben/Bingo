@@ -33,6 +33,7 @@ import {
   updateChallenge as updateChallengeService,
   updateParticipant
 } from '../services/database.service';
+import { repricePlanChange } from '../services/challengePlan.service';
 import { emailService } from '../services/email.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
@@ -399,6 +400,16 @@ export const updateChallenge = async (
 
     if (!challenge) {
       return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    if (updateData.plan !== undefined && updateData.plan !== challenge.plan) {
+      const repriced = await repricePlanChange(challenge, updateData.plan);
+
+      if (repriced.error) {
+        return next(repriced.error);
+      }
+
+      updateData.payment_intent_id = repriced.payment_intent_id;
     }
 
     const todayDayOfWeek = getTodayDayOfWeek();

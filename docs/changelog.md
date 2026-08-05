@@ -8,6 +8,19 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Closed the paid-plan bypass on `PATCH /api/challenge/:id` (review #1)
+
+**Task:** bug fix. **Apps:** backend, mobile, docs.
+
+`plan` was writable through the generic update — `PATCH {"plan":"pro"}` took Pro on a live **Free**
+challenge for nothing, and on an **UNPAID** Premium it activated Pro against the original
+Premium-priced intent (`getClientSecret` never reprices). Mobile's `PlanSelector` exposed it on every
+challenge. New `services/challengePlan.service.ts` makes it a paid transition — 403 unless `UNPAID`,
+400 for a Free target, 409 mid-settlement, else a repriced PaymentIntent + cancel of the old one;
+mobile shows the picker only when unpaid. Rules in `api.md`, mechanism in
+`features/challenge-payments.md`. `duration`/`maxWeek` deliberately left to review #2.
+Verified: backend + mobile `tsc` 0, root `check` 7/7, `lint` 0 errors.
+
 ## 2026-08-05 — Backend notification duplication collapsed into two services; doc sync
 
 **Task:** refactor. **Apps:** backend, docs.
@@ -35,46 +48,34 @@ Verified: root `check` 7/7, `build` 5/5, backend `lint` 0 errors (13 pre-existin
 
 **Task:** refactor. **Apps:** `packages/domain`, `packages/utils`, docs.
 
-Both packages inlined their own copy of the compiler options instead of extending
-`@healthbingo/tsconfig/node.json` as `apps/backend` does. They now `extend` it and keep only
-`outDir`/`rootDir`/`include`/`exclude`, and each declares `@healthbingo/tsconfig` as a devDependency
-(hoisting resolved it regardless, but the declaration makes the dependency real).
-
-Not purely cosmetic: the inlined copies were **weaker**, missing eleven strictness flags including
-`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Both compiled clean under the stricter
-settings so no source changed — but that was the risk. Verified with both package builds, root
-`check` 7/7, `build` 5/5, mobile `tsc` 0, and `dist` still exporting 19 domain / 6 utils members.
+Both packages inlined their own compiler options instead of extending
+`@healthbingo/tsconfig/node.json`; they now `extend` it and keep only `outDir`/`rootDir`/
+`include`/`exclude`. Not cosmetic — the inlined copies were **weaker**, missing eleven strictness
+flags (listed in `modules/packages.md`). Both compiled clean under the stricter settings, so no
+source changed — but that was the risk. Verified: package builds, root `check` 7/7, `build` 5/5,
+mobile `tsc` 0, `dist` still exporting 19 domain / 6 utils members.
 
 ## 2026-08-05 — Mobile typecheck clean and CI-enforced (#1); fixed a live edit-flow bug
 
 **Task:** bug fix. **Apps:** mobile, CI, docs.
 
 All 7 tolerated errors cleared, so `cd apps/mobile && npx tsc --noEmit` reports **0** and
-`mobile.yml`'s `validate` job now runs it. Mobile is outside the root Turbo `check` fan-out, so
-nothing else was enforcing its types — which is why a baseline could sit there indefinitely.
+`mobile.yml`'s `validate` job now runs it — mobile sits outside the root Turbo `check` fan-out, so
+nothing else was enforcing its types.
 
-One of the seven was **not** a typing nit: `StartingDaySelector` required `startImmediately`, the
-create flow passed it, and `EditChallengeForm` never did — so in the edit sheet it read `undefined`
-and the "Start Immediately" button could never render selected, showing a challenge that starts today
-as *scheduled*. The prop is now optional and derives itself from `startingDayOfWeek` using the same
-rule `create.store.ts` applies, so create keeps passing the store value and edit gets correct
-behaviour. Rationale in `modules/mobile.md`.
-
-The rest were mechanical: `COLORS.primary.main` doesn't exist (→ `primary.green`, the brand primary —
-**a visual choice worth eyeballing on device**); `let sender` without an initializer became a
-`const` ternary; and `Sound` (a nullable module-level `let`) is captured into a narrowed const so
-TypeScript keeps the guard through the `forEach` closure. Also ran the full root `npm run build`
-(5/5) that #1 flagged as unverified.
+One was **not** a typing nit: `StartingDaySelector` required `startImmediately`, which
+`EditChallengeForm` never passed — so the edit sheet showed a challenge starting *today* as
+scheduled. The prop now derives itself from `startingDayOfWeek`; rationale in `modules/mobile.md`.
+The rest were mechanical, but note `COLORS.primary.main` → `primary.green` is **a visual choice
+worth eyeballing on device**.
 
 ## 2026-08-05 — Three risk items verified and closed (#6, #12c, #12d)
 
 **Task:** refactor / verification. **Apps:** admin, docs.
 
-- **#6 — the "committed key material" risk did not exist.** Every commit searched for
-  `.keystore`/`.jks`/`.p12`/`.p8`/`.mobileprovision` returns only the standard Android *debug*
-  keystore, which cannot sign anything distributable; release signing was already secrets-only.
-  Facts promoted to `modules/mobile.md` and `conventions.md`; `firebase-setup.md` owns the
-  leaked-key narrative.
+- **#6 — the "committed key material" risk did not exist.** Every commit yields only the standard
+  Android *debug* keystore, which cannot sign anything distributable; release signing was already
+  secrets-only. Facts promoted to `modules/mobile.md`, `conventions.md`, `firebase-setup.md`.
 - **#12d — Node 24 confirmed, but the hosts differ.** Cloudflare installs exactly `24.13.1` from
   `.node-version`; Heroku ignores it, resolves `engines.node` and floats forward on Node 24 minors.
   Mapping + two CLI traps now in `deployment.md`.

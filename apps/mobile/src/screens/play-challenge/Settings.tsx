@@ -150,6 +150,7 @@ export const SettingsScreen: React.FC = () => {
             <EditChallengeForm
               formData={formData}
               categoryName={category?.name}
+              canChangePlan={selectedChallenge?.status === 'unpaid'}
               onTitleChange={value =>
                 setFormData(prev => ({ ...prev, title: value }))
               }

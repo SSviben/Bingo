@@ -45,6 +45,10 @@ class StripeService {
     return paymentIntent;
   }
 
+  async cancelPaymentIntent(paymentIntentId: string) {
+    return this.stripe.paymentIntents.cancel(paymentIntentId);
+  }
+
   async getClientSecret(paymentIntentId: string) {
     const paymentIntent = await this.stripe.paymentIntents.retrieve(
       paymentIntentId
