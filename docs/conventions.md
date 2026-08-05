@@ -33,6 +33,14 @@ editing — they differ deliberately by stack.
   files — they live in `@healthbingo/domain` (flat, suffix-less) and are re-exported through the
   `src/interfaces/index.ts` barrel; see `docs/modules/packages.md`.
 - **Validation:** Joi schemas in `src/schemas`, applied via `express-joi-validation`.
+- **Never hand-roll a notification fan-out.** Posting a `sent_by: 'System'` message goes through
+  `services/systemMessage.service.postSystemMessage` (persist + RTDB stub + FCM push, failures logged
+  and swallowed) — with `postWeighInPromptIfDue` for the weigh-in prompt specifically, and
+  `WEIGH_IN_PROMPT` as the only copy of that string. Signalling that a challenge changed goes through
+  `services/notification.service.notifyChallengeUpdated`, never a bare
+  `firebaseService.writeChallengeUpdateNotification` wrapped in your own try/catch. Both existed as
+  copy-pasted blocks at 9 and 15 sites respectively before 2026-08-05; the message text had drifted
+  into eight separate string literals. See `docs/modules/backend.md`.
 - **DB columns are snake_case; model attributes/associations use the documented foreign keys**
   (e.g. `organizer_id`, `user_id`, `challenge_id`) — see `docs/data-model.md`.
 - **Env:** all backend env vars are read once through `src/config/env.ts`, which calls

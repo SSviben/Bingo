@@ -42,7 +42,7 @@ behavior is in `docs/features/*.md`.
 > treat stage access accordingly. If it ever needs narrowing, the proposed mechanism is a
 > shared-secret header (`x-test-token` against a `TEST_ROUTES_TOKEN` config var).
 
-## `/api/auth` (`auth.routes.ts`) — all public
+## `/api/auth` (`auth.route.ts`) — all public
 | Method | Path | Controller |
 |---|---|---|
 | POST | `/signup` | `signup` (creates unactivated user, emails code) |

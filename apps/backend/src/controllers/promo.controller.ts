@@ -10,7 +10,7 @@ import {
   updateChallenge,
   updatePromo as updatePromoService,
 } from '../services/database.service';
-import { firebaseService } from '../services/firebase.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 import { AppError } from '../utils/error';
 import { validatePromoCode } from '../utils/promo';
 import { generateCode } from '../utils/random';
@@ -119,11 +119,7 @@ export const payWithPromoCode = async (
       promo_code: code,
     });
 
-    try {
-      await firebaseService.writeChallengeUpdateNotification(challenge_id);
-    } catch (error) {
-      // Continue even if Firebase notification fails
-    }
+    await notifyChallengeUpdated(challenge_id);
 
     res.status(200).json({
       message: 'Payment with promo code successful',

@@ -266,10 +266,13 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 30 sequential files in `apps/backend/src/database/migrations` (`001-*`…`030-*`).
+Schema evolution is 33 sequential files in `apps/backend/src/database/migrations` (`001-*`…`033-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
-verification codes; `026` added category `color`/`icon`; `030` added the `finishing` status.
+verification codes; `026` added category `color`/`icon`; `030` added the `finishing` status; `031`
+fixed the `payment_intent_id` type; `032` added category `tracks_weight` (which retired the hardcoded
+weight-loss category id); `033` added the unique `(stripe_payment_id, type)` payment-event
+constraint that makes `createPayment` idempotent.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

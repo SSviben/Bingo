@@ -10,7 +10,7 @@ import {
   getChallengesByStatuses,
   updateChallenge,
 } from '../services/database.service/challenge.service';
-import { firebaseService } from '../services/firebase.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 import { getTodayDayOfWeek } from '../utils/date';
 import { sendChallengeCompletionMessage } from './notification';
 
@@ -70,11 +70,7 @@ const advanceToNextWeek = async (): Promise<void> => {
         continue;
       }
 
-      try {
-        await firebaseService.writeChallengeUpdateNotification(challenge.id);
-      } catch (error) {
-        // Continue even if Firebase notification fails
-      }
+      await notifyChallengeUpdated(challenge.id);
     } else if (challenge.status === ChallengeStatus.ACTIVE) {
       const currentBingoTask = await getCurrentBingoTask(challenge.id);
       if (!currentBingoTask) continue;
@@ -88,11 +84,7 @@ const advanceToNextWeek = async (): Promise<void> => {
             status: ChallengeStatus.FINISHING,
           }),
         ]);
-        try {
-          await firebaseService.writeChallengeUpdateNotification(challenge.id);
-        } catch (error) {
-          // Continue even if Firebase notification fails
-        }
+        await notifyChallengeUpdated(challenge.id);
         await sendChallengeCompletionMessage(challenge.id, challenge.title);
         continue;
       }
@@ -143,11 +135,7 @@ const advanceToNextWeek = async (): Promise<void> => {
         ]);
       }
 
-      try {
-        await firebaseService.writeChallengeUpdateNotification(challenge.id);
-      } catch (error) {
-        // Continue even if Firebase notification fails
-      }
+      await notifyChallengeUpdated(challenge.id);
     } else {
       const firstBingoTask = await getBingoTask(challenge.id, 1);
       if (firstBingoTask && firstBingoTask.status === BingoTaskStatus.Ready) {
@@ -159,11 +147,7 @@ const advanceToNextWeek = async (): Promise<void> => {
             status: ChallengeStatus.ACTIVE,
           }),
         ]);
-        try {
-          await firebaseService.writeChallengeUpdateNotification(challenge.id);
-        } catch (error) {
-          // Continue even if Firebase notification fails
-        }
+        await notifyChallengeUpdated(challenge.id);
       }
     }
   }

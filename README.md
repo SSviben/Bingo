@@ -24,7 +24,7 @@ pins React 19). It installs and runs separately. See
 | Package | Purpose | Consumed by |
 |---|---|---|
 | `@healthbingo/domain` | Domain model: types, enums, domain constants (awards, payment plans, Apple IAP IDs) — single source of truth | backend, admin, web, mobile |
-| `@healthbingo/tsconfig` | TS config presets (`base`/`node`/`react`) | backend, admin |
+| `@healthbingo/tsconfig` | TS config presets (`base`/`node`/`react`) | backend, admin, `packages/domain`, `packages/utils` |
 | `@healthbingo/eslint-config` | ESLint configs (`./node` legacy, `./react` flat) | backend, admin |
 | `@healthbingo/utils` | Framework-agnostic helpers (currency, dates) | admin, mobile |
 
@@ -92,8 +92,8 @@ Setup, host config, and required secrets are in [docs/deployment.md](docs/deploy
 ## Status
 Ported from the previous multi-repo `bingo` project on 2026-06-19; last synced with upstream
 `bingo` on 2026-06-27 (Apple IAP + Sign in with Apple). Workspace apps (backend, admin, web) are
-installed and pass their typecheck; the mobile app is installed and typechecks at parity with
-upstream (native iOS/Android builds not yet run here) — see
+installed and pass their typecheck, lint, and build; the mobile app is installed and typechecks
+clean (0 errors, CI-enforced) — native iOS/Android builds have not been run here. Open items:
 [docs/known-issues.md](docs/known-issues.md).
 
 ## Documentation

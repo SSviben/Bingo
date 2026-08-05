@@ -25,7 +25,7 @@ scores the week. Organizers set up each week's board.
 3. Creates or updates the week's `BingoTask`. **Status = `Ready` iff `card_ids.length === card_size`**,
    else `NotReady`.
 4. On the transition **into `Ready`** (new, or previously not-ready), writes a challenge-update RTDB
-   notification (`firebaseService.writeChallengeUpdateNotification`) so clients refresh.
+   notification (`notification.service.notifyChallengeUpdated`) so clients refresh.
 
 Mobile (`hooks/useBoardSetup.ts`): `handleSaveTaskSetup` splits the working set into repeated default
 card ids + custom card payloads and calls `updateBingoTasks`; `handleAddCustomCard` caps new cards to

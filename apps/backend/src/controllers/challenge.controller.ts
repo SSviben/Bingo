@@ -9,7 +9,6 @@ import {
   CategoryPlan,
   ChallengeStatus,
   IBase,
-  MessageCreationAttributes,
   ParticipantCreationAttributes,
   ParticipantStatus,
   Role,
@@ -18,7 +17,6 @@ import {
   createBingoCards,
   createBingoTask,
   createChallenge as createChallengeService,
-  createMessage,
   createParticipants,
   getBingoTask,
   getChallengeById,
@@ -30,16 +28,15 @@ import {
   getParticipantByUserIdAndChallengeId,
   getParticipants,
   getUserByEmailAndRole,
-  isWeightTrackingCategory,
   removeParticipantById,
   updateBingoTask,
   updateChallenge as updateChallengeService,
   updateParticipant
 } from '../services/database.service';
 import { emailService } from '../services/email.service';
-import { firebaseService } from '../services/firebase.service';
-import { sendMessageNotification } from '../services/notification.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
+import { postWeighInPromptIfDue } from '../services/systemMessage.service';
 import { getTodayDayOfWeek } from '../utils/date';
 import { AppError } from '../utils/error';
 import { generateCode, shuffleArray } from '../utils/random';
@@ -345,36 +342,12 @@ export const createChallenge = async (
             : BingoTaskStatus.NotReady,
     });
 
-    if ((await isWeightTrackingCategory(category_id)) && challengeStatus === ChallengeStatus.ACTIVE && challengeData.plan === CategoryPlan.PRO) {
-      const messageData: MessageCreationAttributes = {
-        content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
-        challenge_id: challenge.id,
-        sent_time: new Date(),
-      };
-
-      const message = await createMessage(messageData);
-
-      try {
-        await firebaseService.writeMessageNotification(
-          challenge.id,
-          message.id,
-          {
-            id: message.id,
-            challenge_id: challenge.id,
-            sent_by: 'System',
-            sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-          }
-        );
-
-        await sendMessageNotification(
-          challenge.id,
-          message.id,
-          'System',
-          'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.'
-        );
-      } catch (error) {
-        console.error('Failed to send weight logging notification:', error);
-      }
+    if (challengeStatus === ChallengeStatus.ACTIVE) {
+      await postWeighInPromptIfDue({
+        id: challenge.id,
+        category_id,
+        plan: challengeData.plan,
+      });
     }
 
     res.status(201).json({
@@ -443,36 +416,11 @@ export const updateChallenge = async (
           updateChallengeService(challengeId, { status: ChallengeStatus.ACTIVE }),
         ]);
 
-        if (
-          (await isWeightTrackingCategory(challenge?.category_id)) &&
-          challenge?.plan === CategoryPlan.PRO
-        ) {
-          const messageData: MessageCreationAttributes = {
-            content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
-            challenge_id: challenge?.id || '',
-            sent_time: new Date(),
-          };
-
-          const message = await createMessage(messageData);
-
-          firebaseService.writeMessageNotification(
-            challenge?.id || '',
-            message.id,
-            {
-              id: message.id,
-              challenge_id: challenge?.id || '',
-              sent_by: 'System',
-              sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-            }
-          );
-
-          sendMessageNotification(
-            challenge?.id || '',
-            message.id,
-            'System',
-            'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.'
-          );
-        }
+        await postWeighInPromptIfDue({
+          id: challenge.id,
+          category_id: challenge.category_id,
+          plan: challenge.plan,
+        });
 
         updateData.status = ChallengeStatus.ACTIVE;
       }
@@ -480,11 +428,7 @@ export const updateChallenge = async (
 
     const updatedChallenge = await updateChallengeService(challengeId, updateData);
 
-    try {
-      await firebaseService.writeChallengeUpdateNotification(challengeId);
-    } catch (error) {
-      // Continue even if Firebase notification fails
-    }
+    await notifyChallengeUpdated(challengeId);
 
     res.status(200).json({
       message: 'Challenge updated successfully',
@@ -518,11 +462,7 @@ export const finishChallenge = async (
       status: ChallengeStatus.FINISH,
     });
 
-    try {
-      await firebaseService.writeChallengeUpdateNotification(challengeId);
-    } catch (error) {
-      // Continue even if Firebase notification fails
-    }
+    await notifyChallengeUpdated(challengeId);
 
     res.status(200).json({
       message: 'Challenge ended successfully',
@@ -635,11 +575,7 @@ export const confirmChallengePlanUpgrade = async (
 
     await updateChallengeService(challengeId, { plan: CategoryPlan.PRO });
 
-    try {
-      await firebaseService.writeChallengeUpdateNotification(challengeId);
-    } catch {
-      // Continue even if Firebase notification fails
-    }
+    await notifyChallengeUpdated(challengeId);
 
     res.status(200).json({
       data: { success: true },

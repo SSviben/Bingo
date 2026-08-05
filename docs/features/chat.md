@@ -55,14 +55,16 @@ nests a `sender.sender` duplicate — a known quirk, safe but redundant).
   others' messages.
 - **Presigned URLs are regenerated on every GET** (they expire), so image URLs are not stable/cacheable
   long-term.
-- **System messages** (e.g. the weight-log prompt) are written with `sent_by: 'System'` and no user —
-  see `docs/features/challenge-payments.md` / `createChallenge`.
+- **System messages** (e.g. the weight-log prompt) are written with `sent_by: 'System'` and no user, all
+  through `systemMessage.service.postSystemMessage` — see `docs/modules/backend.md`.
 
 ## Implementation files
 - Backend: `controllers/message.controller.ts` (`sendMessage`, `getMessages`),
   `services/database.service/message.service.ts` (`createMessage`, `getMessages`),
   `services/firebase.service.ts` (`writeMessageNotification` RTDB stub),
-  `services/notification.service.ts` (`sendMessageNotification` FCM), `services/s3.service.ts`
+  `services/notification.service.ts` (`sendMessageNotification` FCM),
+  `services/systemMessage.service.ts` (`postSystemMessage` — persist + stub + push for System messages),
+  `services/s3.service.ts`
   (image upload + presign), `routes/challenge.route/message.route.ts`, `schemas/message.schema.ts`,
   domain `message.ts` (`MessageAttributes`, `MessageCreationAttributes`, `MessageResponse`).
 - Mobile: `services/chat.service.ts` (REST `getMessages`/`addMessage`),
@@ -77,8 +79,12 @@ from the `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY
 images; FCM for push.
 See `apps/backend/.env.example`.
 
-**The backend is the sole RTDB stub writer** — `firebaseService.writeMessageNotification`, called from
-`sendMessage`, `progress.controller`'s bingo completion, `createChallenge`, and
-`challengeActivation.service`. Mobile only *subscribes*; it never writes stubs. A dead mobile copy of
-`writeMessageNotification` was deleted 2026-08-05 (it had never been called), along with the `set`
-import it exclusively used. Keep it that way: a mobile-side write would race the backend's.
+**The backend is the sole RTDB stub writer** — `firebaseService.writeMessageNotification`, reached from
+exactly two places: `message.controller.sendMessage` (user messages) and
+`systemMessage.service.postSystemMessage` (every `sent_by: 'System'` message — weigh-in prompt, bingo
+completion, challenge completion, auto-rollover reminder). Before 2026-08-05 the nine system-message
+callers each inlined their own persist + stub + push sequence; they now all route through
+`postSystemMessage`, so this is the only place to change how a system message fans out. Mobile only
+*subscribes*; it never writes stubs. A dead mobile copy of `writeMessageNotification` was deleted
+2026-08-05 (it had never been called), along with the `set` import it exclusively used. Keep it that
+way: a mobile-side write would race the backend's.

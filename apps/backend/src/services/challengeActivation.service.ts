@@ -1,22 +1,9 @@
-import {
-  BingoTaskStatus,
-  CategoryPlan,
-  ChallengeStatus,
-  MessageCreationAttributes,
-} from '../interfaces';
+import { BingoTaskStatus, ChallengeStatus } from '../interfaces';
 import { getTodayDayOfWeek } from '../utils/date';
-import {
-  getBingoTask,
-  isWeightTrackingCategory,
-  updateBingoTask,
-} from './database.service';
+import { getBingoTask, updateBingoTask } from './database.service';
 import { updateChallenge } from './database.service/challenge.service';
-import { createMessage } from './database.service/message.service';
-import { firebaseService } from './firebase.service';
-import { sendMessageNotification } from './notification.service';
-
-const WEIGHT_LOG_MESSAGE =
-  'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.';
+import { notifyChallengeUpdated } from './notification.service';
+import { postWeighInPromptIfDue } from './systemMessage.service';
 
 interface ActivatableChallenge {
   id: string;
@@ -42,11 +29,7 @@ export const activateChallengeAfterPayment = async (
     status: isStartingDayToday ? ChallengeStatus.ACTIVE : ChallengeStatus.PENDING,
   });
 
-  try {
-    await firebaseService.writeChallengeUpdateNotification(challenge.id);
-  } catch (error) {
-    // Continue even if Firebase notification fails
-  }
+  await notifyChallengeUpdated(challenge.id);
 
   if (updatedChallenge?.status === ChallengeStatus.ACTIVE) {
     const firstBingoTask = await getBingoTask(updatedChallenge.id, 1);
@@ -56,33 +39,12 @@ export const activateChallengeAfterPayment = async (
       });
     }
 
-    if (
-      !wasAlreadyActive &&
-      (await isWeightTrackingCategory(updatedChallenge.category_id)) &&
-      updatedChallenge.plan === CategoryPlan.PRO
-    ) {
-      const messageData: MessageCreationAttributes = {
-        content: WEIGHT_LOG_MESSAGE,
-        challenge_id: challenge.id,
-        sent_time: new Date(),
-      };
-
-      const message = await createMessage(messageData);
-
-      firebaseService.writeMessageNotification(challenge.id, message.id, {
-        id: message.id,
-        challenge_id: challenge.id,
-        sent_by: 'System',
-        sent_time:
-          message.sent_time?.toISOString() || new Date().toISOString(),
+    if (!wasAlreadyActive) {
+      await postWeighInPromptIfDue({
+        id: challenge.id,
+        category_id: updatedChallenge.category_id,
+        plan: updatedChallenge.plan,
       });
-
-      sendMessageNotification(
-        challenge.id,
-        message.id,
-        'System',
-        WEIGHT_LOG_MESSAGE
-      );
     }
   }
 

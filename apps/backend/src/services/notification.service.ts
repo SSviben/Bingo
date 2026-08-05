@@ -10,6 +10,18 @@ interface ParticipantWithUser {
   user?: UserAttributes;
 }
 
+// Best-effort RTDB ping telling clients a challenge changed. Every caller
+// treats a Firebase outage as non-fatal, so the failure is swallowed here.
+export const notifyChallengeUpdated = async (
+  challengeId: string
+): Promise<void> => {
+  try {
+    await firebaseService.writeChallengeUpdateNotification(challengeId);
+  } catch (error) {
+    console.error('Failed to write challenge update notification:', error);
+  }
+};
+
 export const sendMessageNotification = async (
   challengeId: string,
   messageId: string,

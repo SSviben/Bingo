@@ -1,9 +1,10 @@
-import { CategoryPlan, ChallengeStatus, MessageCreationAttributes } from "../interfaces";
+import { CategoryPlan, ChallengeStatus } from "../interfaces";
 import { getChallengesByStatuses, getCurrentBingoTask, getWeightTrackingCategoryIds } from "../services/database.service";
-import { createMessage } from "../services/database.service/message.service";
-import { firebaseService } from "../services/firebase.service";
-import { sendMessageNotification } from "../services/notification.service";
+import { WEIGH_IN_PROMPT, postSystemMessage } from "../services/systemMessage.service";
 import { getDayOfWeek, getTodayDayOfWeek } from "../utils/date";
+
+const AUTO_ROLLOVER_REMINDER =
+  "Your challenge rolls into a new week tomorrow! Your bingo card will carry over, or your host can mix things up for the next round if you'd like a change.";
 
 export const sendNotificationForWeighIn = async () => {
   try {
@@ -25,31 +26,7 @@ export const sendNotificationForWeighIn = async () => {
         continue;
       }
 
-      const messageData: MessageCreationAttributes = {
-        content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
-        challenge_id: challenge.id || '',
-        sent_time: new Date(),
-      };
-
-      const message = await createMessage(messageData);
-
-      firebaseService.writeMessageNotification(
-        challenge.id,
-        message.id,
-        {
-          id: message.id,
-          challenge_id: challenge.id,
-          sent_by: 'System',
-          sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-        }
-      );
-
-      sendMessageNotification(
-        challenge.id,
-        message.id,
-        'System',
-        'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.'
-      );
+      await postSystemMessage(challenge.id, WEIGH_IN_PROMPT);
     }
   } catch (error) {
     console.error('Failed to send notification:', error);
@@ -67,31 +44,7 @@ export const sendChallengeCompletionMessage = async (challengeId: string, challe
     const index = Math.floor(Math.random() * COMPLETION_MESSAGES.length);
     const content = COMPLETION_MESSAGES[index]!(challengeTitle);
 
-    const messageData: MessageCreationAttributes = {
-      content,
-      challenge_id: challengeId,
-      sent_time: new Date(),
-    };
-
-    const message = await createMessage(messageData);
-
-    firebaseService.writeMessageNotification(
-      challengeId,
-      message.id,
-      {
-        id: message.id,
-        challenge_id: challengeId,
-        sent_by: 'System',
-        sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-      }
-    );
-
-    sendMessageNotification(
-      challengeId,
-      message.id,
-      'System',
-      content
-    );
+    await postSystemMessage(challengeId, content);
   } catch (error) {
     console.error('Failed to send challenge completion message:', error);
   }
@@ -116,33 +69,9 @@ export const sendAutoRolloverReminder = async () => {
     const qualifyingChallenges = rollingOverTomorrow.filter(Boolean);
 
     await Promise.all(
-      qualifyingChallenges.map(async (challenge) => {
-        const messageData: MessageCreationAttributes = {
-          content: "Your challenge rolls into a new week tomorrow! Your bingo card will carry over, or your host can mix things up for the next round if you'd like a change.",
-          challenge_id: challenge!.id || '',
-          sent_time: new Date(),
-        };
-
-        const message = await createMessage(messageData);
-
-        firebaseService.writeMessageNotification(
-          challenge!.id,
-          message.id,
-          {
-            id: message.id,
-            challenge_id: challenge!.id,
-            sent_by: 'System',
-            sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-          }
-        );
-
-        sendMessageNotification(
-          challenge!.id,
-          message.id,
-          'System',
-          messageData.content
-        );
-      })
+      qualifyingChallenges.map(async (challenge) =>
+        postSystemMessage(challenge!.id, AUTO_ROLLOVER_REMINDER)
+      )
     );
   } catch (error) {
     console.error('Failed to send auto-rollover reminder:', error);

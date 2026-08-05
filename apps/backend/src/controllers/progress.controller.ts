@@ -1,5 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { AuthRequest, MessageCreationAttributes } from '../interfaces';
+import { AuthRequest } from '../interfaces';
 import {
   createProgress,
   getBingoCardsByIds,
@@ -8,9 +8,7 @@ import {
   getProgress as getProgressService,
   updateProgress,
 } from '../services/database.service';
-import { createMessage } from '../services/database.service/message.service';
-import { firebaseService } from '../services/firebase.service';
-import { sendMessageNotification } from '../services/notification.service';
+import { postSystemMessage } from '../services/systemMessage.service';
 import { AppError } from '../utils/error';
 
 // Start progress
@@ -100,40 +98,14 @@ export const actionProgress = async (
     ) {
       progress.completion_date = new Date();
 
-      try {
-        const userName = user
-          ? `${user.first_name} ${user.last_name}`.trim()
-          : 'Someone';
-        const messageContent = `${userName} completed Bingo! 🎉`;
+      const userName = user
+        ? `${user.first_name} ${user.last_name}`.trim()
+        : 'Someone';
 
-        const messageData: MessageCreationAttributes = {
-          content: messageContent,
-          challenge_id: challenge_id || '',
-          sent_time: new Date(),
-        };
-
-        const message = await createMessage(messageData);
-
-        firebaseService.writeMessageNotification(
-          challenge_id || '',
-          message.id,
-          {
-            id: message.id,
-            challenge_id: challenge_id || '',
-            sent_by: 'System',
-            sent_time: message.sent_time?.toISOString() || new Date().toISOString(),
-          }
-        );
-
-        sendMessageNotification(
-          challenge_id || '',
-          message.id,
-          'System',
-          messageContent
-        );
-      } catch (error) {
-        console.error('Failed to send bingo completion notification:', error);
-      }
+      await postSystemMessage(
+        challenge_id || '',
+        `${userName} completed Bingo! 🎉`
+      );
     } else {
       progress.completion_date = null;
     }

@@ -8,6 +8,29 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Backend notification duplication collapsed into two services; doc sync
+
+**Task:** refactor. **Apps:** backend, docs.
+
+Persist-a-`Message` → write-the-RTDB-stub → send-the-FCM-push was copy-pasted at **nine** sites, with
+the weigh-in prompt as **eight** separate string literals free to drift apart; a second block
+(`writeChallengeUpdateNotification` in a swallow-the-error try/catch) at **fifteen**. New
+`services/systemMessage.service.ts` and `notification.service.notifyChallengeUpdated` own both —
+**−394/+92 lines**, `challenge.controller` 650→586, `adminChallenge.controller` 420→336. Contracts in
+`modules/backend.md`; the don't-hand-roll-this rule in `conventions.md` so it cannot grow back.
+
+Deliberate behaviour change: sites that fired the stub/push **without awaiting** now await inside the
+helper — those endpoints gain an FCM round-trip, but an unawaited rejection was a latent crash risk
+(Node exits on unhandled rejection) and failures are now logged, not dropped. Also: dropped a stray
+`console.log` in `pointCalculator`, renamed `routes/auth.routes.ts` → `auth.route.ts`.
+
+**Doc sync**, source-verified: migrations `30`→**33** (`backend.md`, `data-model.md`);
+`known-issues.md` §7 re-measured — the mobile list held **5 of 19** real violations; `errorHandler`'s
+5xx logging promoted into `backend.md` before compressing the entry that carried it; `README.md`
+tsconfig consumers + mobile typecheck status; `chat.md`'s stub-writer list 4 entry points → 2.
+
+Verified: root `check` 7/7, `build` 5/5, backend `lint` 0 errors (13 pre-existing `any` warnings).
+
 ## 2026-08-05 — `packages/*` tsconfigs extend the shared preset (#12b)
 
 **Task:** refactor. **Apps:** `packages/domain`, `packages/utils`, docs.
@@ -43,29 +66,20 @@ The rest were mechanical: `COLORS.primary.main` doesn't exist (→ `primary.gree
 TypeScript keeps the guard through the `forEach` closure. Also ran the full root `npm run build`
 (5/5) that #1 flagged as unverified.
 
+## 2026-08-05 — Three risk items verified and closed (#6, #12c, #12d)
+
 **Task:** refactor / verification. **Apps:** admin, docs.
 
-- **#6 — the "committed key material" risk did not exist.** It told every session to treat mobile's
-  native files as sensitive and move them to secret management. Verified against the code and full
-  git history: searching every commit for `.keystore`/`.jks`/`.p12`/`.p8`/`.mobileprovision` returns
-  only `debug.keystore` — the standard Android debug keystore (password `android`, hardcoded in
-  `build.gradle`), which cannot sign anything distributable. Release signing was **already**
-  secrets-only (the `android` lane decodes `ANDROID_KEYSTORE_BASE64` and deletes it in an `ensure`
-  block), and `google-services.json` / `GoogleService-Info.plist` are client keys restricted by
-  package name + certificate SHA-1, not secrets. Facts promoted to `modules/mobile.md` (new *What is
-  and isn't committed*, plus the `gradle.properties` local-release snag it turned up) and the `.env`
-  rule to `conventions.md`; `firebase-setup.md` is now sole owner of the leaked-key narrative, and
-  three docs pointing at #6 were repointed there.
-- **#12d — Node 24 confirmed, but the two hosts differ.** Cloudflare reads `.node-version` via asdf
-  and installs exactly `24.13.1`; Heroku ignores that file, resolves `engines.node >=22.9.0` and
-  landed on `24.19.0`, so production floats forward on Node 24 minors while everything else holds the
-  pin. That mapping, the per-project Cloudflare `NODE_VERSION` override that beats `.nvmrc`, and two
-  CLI traps (`heroku run` needs its command quoted; it is `releases:output`, not `builds:output`) are
-  now in `deployment.md`.
-- **#12c — admin's Heroku leftovers removed.** `apps/admin/Procfile`, the `start` script and the
-  `serve` dependency all assumed a Node process serving `dist`, untrue since admin moved to
-  Cloudflare Pages. Nothing outside admin's own `package.json` referenced them; lockfile refreshed,
-  `admin:build` green. Docs synced in `modules/admin.md`, `architecture.md`, `decisions/0003`.
+- **#6 — the "committed key material" risk did not exist.** Every commit searched for
+  `.keystore`/`.jks`/`.p12`/`.p8`/`.mobileprovision` returns only the standard Android *debug*
+  keystore, which cannot sign anything distributable; release signing was already secrets-only.
+  Facts promoted to `modules/mobile.md` and `conventions.md`; `firebase-setup.md` owns the
+  leaked-key narrative.
+- **#12d — Node 24 confirmed, but the hosts differ.** Cloudflare installs exactly `24.13.1` from
+  `.node-version`; Heroku ignores it, resolves `engines.node` and floats forward on Node 24 minors.
+  Mapping + two CLI traps now in `deployment.md`.
+- **#12c — admin's Heroku leftovers removed** (`Procfile`, `start` script, `serve` dep) — nothing
+  referenced them since admin moved to Cloudflare Pages. See `modules/admin.md`.
 
 ## 2026-08-05 — Payment path made idempotent end to end (#11 bullet, #17, #19)
 
@@ -212,42 +226,26 @@ deliberately (hotfix-from-a-branch). Full target table in `deployment.md`.
 
 Full narratives for these are in git history; one line each is enough to locate them.
 
-**2026-08-04** — `/api/test/*` job triggers no longer mounted in production (#4): three
-unauthenticated endpoints that ran scheduled jobs across **every** matching challenge were mounted
-unconditionally. Handlers moved to `routes/test.route.ts`; `/test` now mounts only when `NODE_ENV` is
-in an **allowlist** of `development`/`stage`, so an unset value fails *closed* — it reads raw
-`process.env` because `env.nodeEnv`'s `|| 'development'` fallback would fail **open**. Staying
-unauthenticated on dev/stage is deliberate (QA forces week advances); see `api.md`.
+**2026-08-04** — `/api/test/*` job triggers no longer mounted in production: three unauthenticated
+endpoints running scheduled jobs across **every** matching challenge are now behind a
+`development`/`stage` allowlist that fails *closed* on an unset `NODE_ENV` — rationale in `api.md`.
 
-**2026-08-04** — Stage/prod schemas diffed in full against #14's divergence claim: **zero
-divergences** across 15 tables / 174 columns / 43 constraints / 45 indexes (the schemas had converged
-independently). What it did uncover was stage's `SequelizeMeta` stuck at `030` — stage had not
-deployed since 2026-07-27, so prod was running *newer* code, inverting the documented flow. Filed as
-#16. Diff method recorded in `deployment.md`.
+**2026-08-04** — Stage/prod schemas diffed in full: **zero divergences** (15 tables / 174 columns /
+43 constraints / 45 indexes). It did surface stage's `SequelizeMeta` stuck at `030` — stage had not
+deployed since 2026-07-27, inverting the documented flow. Diff method in `deployment.md`.
 
-**2026-08-04** — Leaked Firebase key neutralized: the service-account key committed in `d7a544e` is
-closed by **deleting the `health-bingo-a4f88` project** (backends moved to
-`healthbingo-stage`/`-production`), so the blob still in git history authenticates to nothing and GCP
-never reuses project IDs — purging history is optional hygiene. Carried forward: moving projects
-changes **four** config vars including `FIREBASE_DATABASE_URL` and its region (`deployment.md`), and
-`dev` is no longer a distinct Firebase project.
+**2026-08-04** — Leaked Firebase key neutralized by **deleting the `health-bingo-a4f88` project**, so
+the blob in git history authenticates to nothing. Narrative + the four config vars a project move
+changes: `firebase-setup.md`, `deployment.md`.
 
-**2026-08-04** — Fixed-length promo codes + mobile auto-validation: `generateCode` used
-`Math.random().toString(36)`, so `generateCode(16)` returned **8–13** chars from a predictable seed.
-`crypto.randomInt` over a 32-symbol alphabet now returns exactly `length` (shared
-`PROMO_CODE_LENGTH = 12`), also fixing invitation and verification codes. Mobile gained debounced
-auto-validation with stale-response discarding, and the tri-state button was extracted from two
-screens (~130 lines of duplication gone). Legacy 8–13-char codes stay valid. See
-`features/promo-codes.md`.
+**2026-08-04** — Fixed-length promo codes + mobile auto-validation: `generateCode` returned **8–13**
+chars from `Math.random()`; now exactly `length` via `crypto.randomInt` over a 32-symbol alphabet.
+Legacy codes stay valid. See `features/promo-codes.md`.
 
 **2026-08-04** — Fixed prod paid-plan challenge creation: migration `022` typed
-`challenges.payment_intent_id` as `UUID` but Stripe ids (`pi_…`) are not UUIDs (`22P02`), so premium/pro
-publishes failed in prod while free plans and all of stage worked (stage had a hand-applied `ALTER
-TABLE` never captured as a migration). Migration `031` converts it to `VARCHAR(255)`, `Challenge.ts`
-follows. Two enablers landed with it: `errorHandler` now logs method/URL/message/stack on 5xx
-(response body still sanitized) — its absence is what made this expensive to diagnose — and mobile's
-`challenge.service.ts` now reads the real `{ error: { message } }` shape, so server messages finally
-surface in `InviteParticipants`.
+`challenges.payment_intent_id` as `UUID`, but Stripe ids (`pi_…`) are not UUIDs (`22P02`) — migration
+`031` converts it to `VARCHAR(255)`. Landed with it: `errorHandler`'s 5xx logging (`modules/backend.md`)
+and mobile reading the real `{ error: { message } }` shape.
 
 **2026-07-29** — Cleared all 55 mobile ESLint errors, unblocking `mobile.yml`'s `validate` lint step;
 its **test** step stayed red for an unrelated reason (fixed 2026-08-05).

@@ -15,7 +15,7 @@ import {
   updateBingoTask,
 } from '../services/database.service';
 import { getChallengeById } from '../services/database.service/challenge.service';
-import { firebaseService } from '../services/firebase.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 import { AppError } from '../utils/error';
 import { shuffleArray } from '../utils/random';
 
@@ -92,11 +92,7 @@ export const addBingoTask = async (
     }
 
     if (shouldNotify) {
-      try {
-        await firebaseService.writeChallengeUpdateNotification(challenge_id || '');
-      } catch (error) {
-        // Continue even if Firebase notification fails
-      }
+      await notifyChallengeUpdated(challenge_id || '');
     }
 
     res.status(200).json({

@@ -25,7 +25,7 @@ calls `setupDatabase()` (`database/index.ts`) and `startJobScheduler()` (`jobs/i
 | `routes/` | HTTP route definitions (`*.route.ts` + the `challenge.route/` sub-directory). |
 | `controllers/` | Request handlers (HTTP ↔ services). |
 | `services/` | Business logic + external integrations + `database.service/` data-access layer. |
-| `database/` | Sequelize `models/`, `migrations/` (30), `seeders/` (3), `config.js`, setup `index.ts`. `index.ts` builds the Sequelize instance directly from the central `env` (`DATABASE_URL`; Postgres SSL enabled for every env except `development`). `config.js` is a **separate** plain-JS config consumed only by `sequelize-cli` (`.sequelizerc` → `config.js`), which runs in Node without TypeScript; it necessarily duplicates the same dialect/SSL settings. |
+| `database/` | Sequelize `models/`, `migrations/` (33), `seeders/` (3), `config.js`, setup `index.ts`. `index.ts` builds the Sequelize instance directly from the central `env` (`DATABASE_URL`; Postgres SSL enabled for every env except `development`). `config.js` is a **separate** plain-JS config consumed only by `sequelize-cli` (`.sequelizerc` → `config.js`), which runs in Node without TypeScript; it necessarily duplicates the same dialect/SSL settings. |
 | `schemas/` | Joi validation schemas, applied via `requestValidator`. |
 | `middleware/` | Auth, permissions, validation, upload, rate limiting, error/notFound handlers. |
 | `jobs/` | node-cron jobs + scheduler. |
@@ -40,8 +40,8 @@ funnel to `next(new AppError(...))`.
 |---|---|---|
 | `auth.controller.ts` | `signup`, `signin`, `signinWithGoogle`, `signinWithApple`, `resendVerificationCode`, `verifyCode`, `refreshToken` | Email + social auth; issues JWT + refresh token; email verification / password-reset codes. |
 | `user.controller.ts` | `checkDisplayName`, `getProfile`, `getAllUsers`, `searchUser`, `updateProfile`, `uploadImage`, `removeImage`, `getImageUrl`, `registerFCMToken`, `deleteUserById`, `deleteMyAccount`, `createAdmin` | Profile, S3 avatar upload/presign/remove, FCM token registration, admin creation, account deletion. |
-| `challenge.controller.ts` | `getMyChallenges`, `getChallengeByInvitationCode`, `joinChallenge`, `rejectChallenge`, `createChallenge`, `getMyProfile`, `updateChallenge`, `finishChallenge`, `upgradeChallengeToPro`, `confirmChallengePlanUpgrade` | Core challenge lifecycle (see createChallenge logic below). Largest file (649 lines, split candidate — known-issues #7). |
-| `adminChallenge.controller.ts` | `getAllChallengesAdmin`, `startNextWeek`, `deleteChallengeAdmin`, `updateChallengeStatus` | Admin-only challenge operations (mounted under `/challenge/admin`). |
+| `challenge.controller.ts` | `getMyChallenges`, `getChallengeByInvitationCode`, `joinChallenge`, `rejectChallenge`, `createChallenge`, `getMyProfile`, `updateChallenge`, `finishChallenge`, `upgradeChallengeToPro`, `confirmChallengePlanUpgrade` | Core challenge lifecycle (see createChallenge logic below). Largest file (586 lines, split candidate — known-issues #7). |
+| `adminChallenge.controller.ts` | `getAllChallengesAdmin`, `startNextWeek`, `deleteChallengeAdmin`, `updateChallengeStatus` | Admin-only challenge operations (mounted under `/challenge/admin`). `startNextWeek` branches on the challenge's current status (INACTIVE / ACTIVE / PENDING); all three branches end the same way — `notifyChallengeUpdated` then `postWeighInPromptIfDue`. |
 | `bingoCard.controller.ts` | `getBingoCards`, `createBingoCard`, `deleteBingoCardById` | Bingo-card template CRUD. |
 | `bingoTask.controller.ts` | `addBingoTask`, `showBingoTask` | Per-week board tasks. |
 | `progress.controller.ts` | `startProgress`, `actionProgress`, `getProgress` | Player board progress; `actionProgress` marks/unmarks cells + sets completion. |
@@ -58,9 +58,9 @@ creates any custom `BingoCard`s → generates an invitation code → looks up ca
 entry → for paid plans creates a Stripe payment intent → derives status (FREE → ACTIVE if starting
 today else PENDING; paid → UNPAID) → persists the challenge → pushes the organizer into the
 participant list, emails the rest, creates participant rows (organizer JOINED, others PENDING) →
-builds the week-1 `BingoTask` by shuffling default + custom card ids → for a category with
-`tracks_weight = true` on an ACTIVE Pro challenge, posts the "log your weight" system message +
-Firebase/FCM notification → responds with the challenge + Stripe `client_secret`.
+builds the week-1 `BingoTask` by shuffling default + custom card ids → if the derived status is
+ACTIVE, calls `postWeighInPromptIfDue` (which posts the "log your weight" system message only for a
+Pro challenge in a `tracks_weight` category) → responds with the challenge + Stripe `client_secret`.
 
 ## Services — integrations (`src/services`)
 | File | Exports | Purpose / logic |
@@ -68,11 +68,12 @@ Firebase/FCM notification → responds with the challenge + Stripe `client_secre
 | `stripe.service.ts` | `stripeService` (class) | `createPaymentIntent`, `confirmPayment`, `getClientSecret`. |
 | `email.service.ts` | `emailService` (class) | Nodemailer transporter + HTML templates: `sendEmail`, `sendInvitationEmail`, `sendVerificationEmail`, `verifyConnection` (private template/logo helpers). |
 | `firebase.service.ts` | `firebaseService` (class) | Firebase Admin wrapper: auth (`verifyIdToken`, user CRUD, custom tokens), FCM (`sendToTopic`/`sendToToken`/`sendMulticast`, topic sub/unsub), Firestore doc CRUD + `queryDocuments`, RTDB writers `writeMessageNotification` / `writeChallengeUpdateNotification`, plus getters + `verifyConnection`. |
-| `notification.service.ts` | `sendMessageNotification` | Composes + sends a chat push via `firebaseService`. |
+| `notification.service.ts` | `sendMessageNotification`, `notifyChallengeUpdated` | `sendMessageNotification` composes + sends a chat push via `firebaseService` (skips the sender, and participants who are not JOINED or have no `fcm_token`/`push_reminders`; one token → `sendToToken`, several → `sendMulticast`). `notifyChallengeUpdated(challengeId)` wraps `firebaseService.writeChallengeUpdateNotification` in the swallow-and-log the **15** call sites all wrote by hand — every caller treats a Firebase outage as non-fatal, so no caller should re-implement that. |
+| `systemMessage.service.ts` | `WEIGH_IN_PROMPT`, `postSystemMessage`, `postWeighInPromptIfDue` | **Sole producer of `sent_by: 'System'` messages.** `postSystemMessage(challengeId, content)` persists the `Message`, writes the RTDB stub, and sends the FCM push — the three-step block that was copy-pasted at nine sites. Every step is inside one try/catch that logs and swallows: a system message is an aside to whatever the caller is really doing, and none of the callers ever aborted on a notification failure. `postWeighInPromptIfDue({id, category_id, plan})` adds the gate the weigh-in callers share — plan is `PRO` **and** the category has `tracks_weight` — and checks `plan` first so a non-Pro challenge never pays for the category lookup. Caller-specific conditions (challenge is ACTIVE, `!wasAlreadyActive`) stay at the call site. |
 | `googleAuth.service.ts` | `verifyGoogleToken(idToken)` | Verifies a Google ID token. |
 | `appleAuth.service.ts` | `verifyAppleToken` | Verifies Sign in with Apple identity token (multi-audience iOS/Android). |
 | `appleIap.service.ts` | `verifyAppleReceipt`, `getReceiptPurchases` | Verifies App Store IAP receipts (production endpoint, sandbox fallback on status `21007`); uses `APPLE_IAP_SHARED_SECRET`. |
-| `challengeActivation.service.ts` | `activateChallengeAfterPayment` | Shared post-payment activation used by **both** the Stripe webhook and the Apple IAP verify endpoint: sets challenge ACTIVE/PENDING, starts the first bingo task, posts the weigh-in prompt for weight-loss Pro challenges. |
+| `challengeActivation.service.ts` | `activateChallengeAfterPayment` | Shared post-payment activation used by **both** the Stripe webhook and the Apple IAP verify endpoint: sets challenge ACTIVE/PENDING, notifies clients, starts the first bingo task, and calls `postWeighInPromptIfDue` — gated on `!wasAlreadyActive` so a redelivered webhook does not re-post the prompt. |
 | `s3.service.ts` | `uploadImageToS3`, `getPresignedUrl`, `deleteImageFromS3`, `isS3Key`, `getUserWithPresignedImage`, `getUsersWithPresignedImages` | AWS S3 avatar storage + presigned-URL hydration helpers (generic over `{image?}`). |
 
 ## Services — data access (`src/services/database.service`)
@@ -97,11 +98,11 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 `startJobScheduler()` (`index.ts`) is `async` and pulls in node-cron via a dynamic `await import('node-cron')` (required under the `node16` module resolution so the CommonJS `node-cron` interops cleanly), then registers `runDailyJobs` on `0 0 * * *`, `Australia/Sydney`. `runDailyJobs` runs the jobs sequentially inside one try/catch: `calculatePoints` → `advanceToNextWeek` → `expireElapsedChallenges` → `moveFinishingChallenges` → `sendNotificationForWeighIn` → `sendAutoRolloverReminder`.
 | File | Export(s) | Logic |
 |---|---|---|
-| `pointCalculator.ts` | `calculatePoints`, `calculatePointsForBingoTask(bingoTask)` | `calculatePoints` runs only for ACTIVE challenges whose `starting_day_of_week` is today, on the current bingo task. Per task it computes **bingo-completion** points (first completer +3 = COMPLETE+WINNER, others +1 = COMPLETE), **weight-loss** points (Pro only; top %-loser +3 = HIGHEST+ANY, others +1 = ANY), and a **streak** bonus (+1 if the participant earned any award the previous week), then writes `participant.points` and `progress.awards`. **Note:** point values are hardcoded (3/1) rather than summed from the domain `AwardPoints` map; a stray `console.log` remains. |
+| `pointCalculator.ts` | `calculatePoints`, `calculatePointsForBingoTask(bingoTask)` | `calculatePoints` runs only for ACTIVE challenges whose `starting_day_of_week` is today, on the current bingo task. Per task it computes **bingo-completion** points (first completer +3 = COMPLETE+WINNER, others +1 = COMPLETE), **weight-loss** points (Pro only; top %-loser +3 = HIGHEST+ANY, others +1 = ANY), and a **streak** bonus (+1 if the participant earned any award the previous week), then writes `participant.points` and `progress.awards`. **Note:** point values are hardcoded (3/1) rather than summed from the domain `AwardPoints` map. |
 | `advanceToNextWeek.ts` | default `advanceToNextWeek` | Advances active challenges to the next week (new bingo task). |
 | `expireElapsedChallenges.ts` | default `expireElapsedChallenges` | Expires challenges past their end date. |
 | `moveFinishingChallenges.ts` | default `moveFinishingChallenges` | Promotes challenges from `FINISHING` to `FINISH` once they've sat in `FINISHING` longer than `FINISHING_GRACE_HOURS` (constant in `constants/challenges.ts`; previously a `process.env` read). |
-| `notification.ts` | `sendNotificationForWeighIn`, `sendAutoRolloverReminder`, `sendChallengeCompletionMessage` | Weigh-in + auto-rollover reminders (scheduled); the completion message is invoked outside the scheduler. |
+| `notification.ts` | `sendNotificationForWeighIn`, `sendAutoRolloverReminder`, `sendChallengeCompletionMessage` | Weigh-in + auto-rollover reminders (scheduled); the completion message is invoked outside the scheduler (by `advanceToNextWeek`, when a challenge hits its final week). All three post through `postSystemMessage`; the job owns only its selection query and its copy. `sendNotificationForWeighIn` filters challenges itself against the raw `getWeightTrackingCategoryIds` set rather than calling `postWeighInPromptIfDue` per challenge — `Array.filter` cannot await, and the set is fetched once for the whole sweep. Message copy: `WEIGH_IN_PROMPT` (imported), the module-local `AUTO_ROLLOVER_REMINDER`, and `COMPLETION_MESSAGES` (three variants, picked at random). |
 
 Three jobs are also exposed as manual triggers — `POST /api/test/advance-to-next-week`,
 `/api/test/send-notification-for-weigh-in`, `/api/test/calculate-points`. They live in
@@ -116,7 +117,7 @@ never mounts them. They stay unauthenticated where mounted — see `docs/api.md`
 | `requestValidator.ts` | default `requestValidator` | Wraps `express-joi-validation` — `.body()`/`.query()` validators from `schemas/`. |
 | `upload.ts` | `upload` | `multer` config for avatar image uploads. |
 | `rateLimiter.ts` | `rateLimiter` | Global `express-rate-limit`. |
-| `errorHandler.ts` / `notFoundHandler.ts` | `errorHandler`, `notFoundHandler` | Central error → JSON envelope; 404 fallback. |
+| `errorHandler.ts` / `notFoundHandler.ts` | `errorHandler`, `notFoundHandler` | Central error → JSON envelope; 404 fallback. Joi errors (`isJoi`) become a 400 with per-field `details`. Everything else takes `AppError.statusCode` (default 500). **All 5xx log `method` + `originalUrl` + message + stack to `console.error`** — the 5xx *response* body is deliberately sanitized to `'Internal Server Error'` outside `development`, so the log is the only record of the cause; without it, a prod-only failure costs a deploy cycle to diagnose. Non-5xx responses keep their real message; `development` additionally returns the stack. |
 
 ## Utils (`src/utils`)
 | File | Exports |
@@ -154,7 +155,8 @@ at the top exists solely for its side effect — it guarantees `dotenv.config()`
 with a local `runJob` helper that awaits the job and returns `{ status:'OK', timestamp }`.
 `challenge.route/` is a directory: `index.ts` registers the top-level challenge routes plus
 nested `admin`, `bingoTask`, `measure`, `message`, `participant`, `progress` sub-routers (broad
-`:challenge_id` patterns registered last). Auth routes live in `auth.routes.ts`. Admin-only routes are
+`:challenge_id` patterns registered last). Auth routes live in `auth.route.ts` (renamed from
+`auth.routes.ts` 2026-08-05 — it was the one file breaking the `*.route.ts` suffix rule). Admin-only routes are
 gated with `requireUserRole([Role.ADMIN])`.
 
 ## Scripts

@@ -33,20 +33,33 @@ behaviour-preserving split candidates. Vendored shadcn `apps/admin/src/component
 **exempt** (third-party generated — see `conventions.md`). Split incrementally, one file per change,
 with a typecheck/build after each.
 
-- **Backend** (`src/`, ≤200): `controllers/challenge.controller.ts` (649),
-  `controllers/user.controller.ts` (429), `controllers/adminChallenge.controller.ts` (419),
-  `services/firebase.service.ts` (386), `controllers/auth.controller.ts` (370),
-  `controllers/payment.controller.ts` (367), `services/email.service.ts` (349).
-- **Admin** (`src/pages`, ≤300): `ChallengeManagement.tsx` (445), `Revenue.tsx` (~390),
-  `PromoCodeManagement.tsx` (354). These carry tangled page state, so they were excluded from the
-  "safe files only" pass.
-- **Mobile** (`src/`, UI ≤300 / logic ≤200): `screens/play-challenge/Chat.tsx` (535),
-  `screens/play-challenge/Leaderboard.tsx` (478), `screens/create-challenge/PayChallenge.tsx` (477),
-  `screens/play-challenge/Bingo.tsx` (447), `screens/create-challenge/CardSetup.tsx` (446),
-  `services/sound.service.ts` (341), `hooks/useAuth.ts` (266). Mobile cannot be visually verified
-  without a native build, so its component splits stay deferred.
+Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 19 entries).
 
-Line counts are approximate at audit time — re-measure before splitting.
+- **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (586),
+  `controllers/user.controller.ts` (430), `services/firebase.service.ts` (371),
+  `controllers/payment.controller.ts` (371), `controllers/auth.controller.ts` (371),
+  `services/email.service.ts` (350), `controllers/adminChallenge.controller.ts` (336),
+  `services/database.service/payment.service.ts` (258), `controllers/leaderboard.controller.ts` (222),
+  `jobs/pointCalculator.ts` (204).
+- **Admin** (`src/pages`, ≤300) — 3 files: `ChallengeManagement.tsx` (445), `Revenue.tsx` (397),
+  `PromoCodeManagement.tsx` (354). These carry tangled page state, so they were excluded from the
+  "safe files only" pass. No admin hook/service/store exceeds the logic budget.
+- **Mobile** (`src/`, UI ≤300) — 16 files: `screens/play-challenge/Chat.tsx` (530),
+  `screens/play-challenge/Leaderboard.tsx` (475), `screens/play-challenge/Bingo.tsx` (449),
+  `screens/create-challenge/CardSetup.tsx` (446), `components/play-challenge/Sidebar.tsx` (418),
+  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (389),
+  `screens/dashboard/ChallengesList.tsx` (378),
+  `screens/create-challenge/InviteParticipants.tsx` (375),
+  `components/play-challenge/InviteModal.tsx` (363), `screens/dashboard/Profile.tsx` (330),
+  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (319),
+  `components/play-challenge/PaymentModal.tsx` (313), `components/common/HostTutorialOverlay.tsx` (305),
+  `components/play-challenge/AddCustomCardModal.tsx` (301).
+- **Mobile** (`src/`, logic ≤200) — 3 files: `services/sound.service.ts` (343), `hooks/useAuth.ts` (266),
+  `hooks/useBingoData.ts` (238).
+
+Mobile cannot be visually verified without a native build, so its component splits stay deferred; its
+three logic files are the safer starting point. Re-measure before splitting — these drift with every
+change.
 
 ### 8. Duplicate `DurationSelector` (mobile — deferred)
 `components/challenge/DurationSelector.tsx` (create flow, used by
@@ -69,9 +82,9 @@ rewiring is per-file work. Migrate incrementally; see `docs/modules/packages.md`
 TypeScript is unified at `^5.6.3` across every workspace member; **mobile stays at `5.0.4`**
 (RN-locked). Still genuinely divergent, because npm workspaces keep these per-package: **React**
 (19 mobile / 18 admin) and **ESLint** (8 backend/mobile / 9 flat admin). Configs are shared where it
-makes sense — `@healthbingo/tsconfig` (backend + admin), `@healthbingo/eslint-config` (`./node` for
-backend, `./react` flat for admin); mobile stays on the React Native presets. Align opportunistically
-on upgrade.
+makes sense — `@healthbingo/tsconfig` (backend + admin + `packages/domain` + `packages/utils`),
+`@healthbingo/eslint-config` (`./node` for backend, `./react` flat for admin); mobile stays on the
+React Native presets. Align opportunistically on upgrade.
 
 
 ## How to use this file

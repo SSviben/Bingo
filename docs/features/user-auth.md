@@ -4,7 +4,7 @@ Account sign-up/sign-in for the mobile app, plus admin sign-in for the dashboard
 **email/password** (with email verification), **Google**, and **Apple** sign-in, and JWT access +
 refresh tokens. Password reset and account activation share a 6-digit email code flow.
 
-## Endpoints (`routes/auth.routes.ts`, mounted at `/api/auth`)
+## Endpoints (`routes/auth.route.ts`, mounted at `/api/auth`)
 | Method + path | Controller | Auth |
 |---|---|---|
 | `POST /signup` | `signup` | public |
@@ -84,7 +84,7 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 - **Refresh has no rotation/blacklist** — a stolen refresh token is valid until expiry.
 
 ## Implementation files
-- Backend: `controllers/auth.controller.ts`, `routes/auth.routes.ts`, `schemas/auth.schema.ts`,
+- Backend: `controllers/auth.controller.ts`, `routes/auth.route.ts`, `schemas/auth.schema.ts`,
   `services/{googleAuth,appleAuth}.service.ts`, `services/database.service/{user,verificationCode}.service.ts`,
   `services/email.service.ts` (code emails), `middleware/auth.ts`, `utils/{jwt,displayName}.ts`,
   `database/models/{User,VerificationCode}.ts`, domain `user.ts` / `verificationCode.ts`.

@@ -166,7 +166,6 @@ export const calculatePointsForBingoTask = async (bingoTask: BingoTaskAttributes
           awards.push(AwardTypes.STREAK_POINTS);
         }
       }
-      console.log('point earned: ', pointsEarned);
       updatePromises.push(
         updateParticipant(participant.id, { points: participant.points + pointsEarned }),
         updateProgress(progress?.id, { awards: awards as AwardType[], points_earned: pointsEarned })

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import '../config';
-import authRoutes from './auth.routes';
+import authRoutes from './auth.route';
 import bingoCardRoutes from './bingoCard.route';
 import challengeRoutes from './challenge.route';
 import challengeCategoryRoutes from './challengeCategory.route';

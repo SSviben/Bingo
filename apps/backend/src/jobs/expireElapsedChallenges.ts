@@ -3,7 +3,7 @@ import {
   getChallengesByStatuses,
   updateChallenge,
 } from '../services/database.service/challenge.service';
-import { firebaseService } from '../services/firebase.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 
 const TIMEZONE = 'Australia/Sydney';
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -47,11 +47,7 @@ const expireElapsedChallenges = async (): Promise<void> => {
       if (now >= endDate) {
         await updateChallenge(challenge.id, { status: ChallengeStatus.FINISHING });
 
-        try {
-          await firebaseService.writeChallengeUpdateNotification(challenge.id);
-        } catch {
-          // Continue even if Firebase notification fails
-        }
+        await notifyChallengeUpdated(challenge.id);
       }
     }
   } catch (error) {
