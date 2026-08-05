@@ -77,7 +77,8 @@ from the `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY
 images; FCM for push.
 See `apps/backend/.env.example`.
 
-**Verified (2026-07-01):** the mobile `firebase-chat.service.writeMessageNotification` is **defined but
-never called** anywhere in `apps/mobile/src` — dead code. The **backend** is the sole RTDB stub writer
-(`firebaseService.writeMessageNotification`, called from `sendMessage`, `progress.controller`'s bingo
-completion, `createChallenge`, and `challengeActivation.service`). Safe to remove the mobile copy.
+**The backend is the sole RTDB stub writer** — `firebaseService.writeMessageNotification`, called from
+`sendMessage`, `progress.controller`'s bingo completion, `createChallenge`, and
+`challengeActivation.service`. Mobile only *subscribes*; it never writes stubs. A dead mobile copy of
+`writeMessageNotification` was deleted 2026-08-05 (it had never been called), along with the `set`
+import it exclusively used. Keep it that way: a mobile-side write would race the backend's.

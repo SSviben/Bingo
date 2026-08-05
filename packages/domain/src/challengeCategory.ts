@@ -3,6 +3,7 @@ export interface ChallengeCategoryAttributes {
   name: string;
   description: string;
   is_premium: boolean;
+  tracks_weight: boolean;
   image?: string;
   color?: string;
   created_at?: Date;

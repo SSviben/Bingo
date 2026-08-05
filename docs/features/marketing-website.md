@@ -133,8 +133,9 @@ See also the module-level file reference in `docs/modules/web.md`.
 ## Config
 - `astro.config.mjs` `site` **must equal** `SITE.url` (`https://www.healthbingo.com.au`).
 - **Pre-launch placeholders (TODO):** `STORE_LINKS` (real App Store / Google Play listing URLs),
-  `SITE.social` (real profile URLs for `Organization.sameAs`), `SITE.ogImage` (`/public/og-default.png`
-  not yet added), and the official App Store / Google Play badge images in `StoreButtons.astro`.
+  `SITE.social` (real profile URLs for `Organization.sameAs`), and the official App Store / Google
+  Play badge images in `StoreButtons.astro`. `SITE.ogImage` now points at the existing
+  `/hero-poster.png`; swapping in a purpose-built share image is optional polish, not a blocker.
 - **Legal pages:** `privacy.astro` holds the **full published Privacy Policy** (19 numbered sections,
   effective 9 July 2026, operator "Blue Day Enterprises", ABN 80 144 675 909) and links its §8
   content-moderation clause to `/community-guidelines`. `community-guidelines.astro` holds the **full

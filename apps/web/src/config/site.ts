@@ -12,8 +12,9 @@ export const SITE = {
   // Operating entity (used in Organization JSON-LD + footer).
   legalName: 'Blue Day Enterprises Pty Ltd',
   supportEmail: 'support@healthbingo.com.au',
-  // Default Open Graph share image (place file at /public/og-default.png — see TODO).
-  ogImage: '/og-default.png',
+  // Default Open Graph share image. Reuses the hero poster until a purpose-built
+  // share asset exists — must name a file that is actually in /public.
+  ogImage: '/hero-poster.png',
   // TODO(launch): replace social profiles with real URLs for Organization.sameAs.
   social: [] as string[],
 } as const;

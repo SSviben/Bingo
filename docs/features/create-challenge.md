@@ -37,7 +37,7 @@ custom_cards, participants, start_immediately }`. Flow (full detail in `docs/mod
    (organizer `JOINED`, invitees `PENDING`).
 8. Builds the **week-1 `BingoTask`** by shuffling `default_cards` + expanded custom-card ids; status is
    `InProgress` (if active) / `Ready` (filled) / `NotReady`.
-9. For the weight-loss category (**hardcoded UUID**) on an active Pro challenge, posts the "log your
+9. For a category with `tracks_weight = true` on an active Pro challenge, posts the "log your
    weight" system message + notification.
 10. Responds `201` with the challenge + `client_secret` (paid) for the client to complete payment.
 

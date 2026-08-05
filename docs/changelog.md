@@ -8,6 +8,65 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Weight-loss category identified by a `tracks_weight` flag, not a hardcoded UUID
+
+**Task:** bug fix. **Apps:** backend, docs. **Migration `032`.**
+
+The centralised `WEIGHT_LOSS_CATEGORY_ID` was **wrong in most environments**. Seeder `001` mints
+category ids with `randomUUID()` at seed time, so stage, prod and every local DB hold different ones
+— the constant matched at most one, and everywhere else the weigh-in prompt silently never fired and
+`is_weight_loss_challenge` was always `false`. Neither env-keyed ids nor a name lookup fixes that
+properly: the first breaks on the next environment, the second couples logic to display text that has
+already drifted once (the seeder's own `down` block still listed pre-rename names).
+
+Replaced identity with capability. `challenge_categories.tracks_weight` (migration `032`, backfilled
+by name) now answers the only question the code asked, and the six comparison sites call
+`isWeightTrackingCategory` / `getWeightTrackingCategoryIds` from `challengeCategory.service`, backed
+by a memoised id set. `WEIGHT_LOSS_CATEGORY_ID` is gone. Chosen over making the seeded id
+deterministic because that would mean mutating primary keys that `challenges.category_id` references
+on live data; this only adds a column. `is_weight_loss_challenge` keeps its name and shape, so
+**mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
+Post-deploy verification is `known-issues.md` #18.
+
+## 2026-08-05 — Cleared #11's cleanup batch (dead code, broken OG image, magic UUID)
+
+**Task:** refactor. **Apps:** backend, web, mobile, docs.
+
+Closed the four remaining `known-issues.md` #11 items, so #11 is gone:
+
+- **Dead mobile `writeMessageNotification`** deleted with the `set` import it exclusively used. The
+  backend is the sole RTDB stub writer — `docs/features/chat.md` now states that as a rule, since a
+  mobile-side write would race it.
+- **Broken Open Graph image.** `SITE.ogImage` named `/og-default.png`, which was never added, so
+  every social share 404'd its preview. Repointed to the existing `/hero-poster.png`.
+- **Dead `hero-app.png`** deleted (hero switched to the video reel long ago).
+- **Magic UUID centralised** into `backend/src/constants/challenges.ts` as `WEIGHT_LOSS_CATEGORY_ID`,
+  replacing 6 inlined copies across 4 files. **Not** `@healthbingo/domain`, contrary to what #11
+  proposed: `modules/packages.md` reserves that package for constants shared by more than one app,
+  and this one is backend-only — mobile branches on the server-computed `is_weight_loss_challenge`
+  flag, never the id.
+
+Verified with root `npm run check` (7/7), backend lint unchanged at 0 errors / 13 warnings, and the
+mobile typecheck still at its documented 7-error baseline. This changelog was over its 300-line cap,
+so the 2026-07-17 → 07-22 entries were compressed to one-liners in the same pass.
+
+## 2026-08-05 — Payment activation no longer re-posts the weigh-in message
+
+**Task:** bug fix. **Apps:** backend.
+
+`activateChallengeAfterPayment` gated its side effects on `updatedChallenge.status === ACTIVE` —
+the state *after* its own write, so the check passed on every re-run and a repeat activation
+re-created the weigh-in system message plus its RTDB write and push. Now captures `wasAlreadyActive`
+from the incoming challenge **before** the update and gates the message on the transition.
+
+Exposure was wider than `known-issues.md` recorded: it named only Stripe webhook retries, but
+`POST /api/payment/apple/verify` is client-callable, so an app retry or double tap re-triggered it
+without any webhook involvement. `challengeActivation.service.ts` only; both callers already pass a
+full challenge row, so no controller change. Behaviour, the two remaining limits (payment rows still
+duplicate; guard is not race-safe), and *why* the post-write check was the wrong shape are in
+`docs/features/challenge-payments.md`. #11's payment bullet replaced by the `createPayment`
+duplicate-row gap, which needs a migration.
+
 ## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
 
 **Task:** bug fix. **Apps:** CI config + docs.
@@ -160,93 +219,47 @@ platforms together. Now nothing ships without someone asking for it by name.
 production target dispatched from `main` ships `main`'s code with prod config. Left unenforced
 deliberately (hotfix-from-a-branch). Full target table in `deployment.md`.
 
-## 2026-08-04 — Fixed-length promo codes + mobile auto-validation
-
-**Task:** bug fix + behaviour change. **Apps:** backend, mobile, `packages/domain`.
-
-`generateCode` used `Math.random().toString(36).substring(...)`, so `generateCode(16)` actually
-returned **8–13** characters (10–11 in 97% of 200k samples) and was seeded from a predictable source.
-
-- **`packages/domain/src/promo.ts`** — new `PROMO_CODE_LENGTH = 12`, shared by backend minting and
-  the mobile length gate.
-- **`backend/utils/random.ts`** — loops `crypto.randomInt` over a 32-symbol alphabet, returning
-  **exactly** `length` chars (60 bits at 12). Also fixed invitation (8) and verification (6) codes,
-  which shared the helper.
-- **`mobile/hooks/usePromoCode.ts`** + **`components/common/PromoCodeField.tsx`** (both new) — debounced
-  auto-validation at full length, stale-response discarding via a request-id ref, and the tri-state
-  button extracted from the two screens that duplicated it verbatim (~130 lines of duplication gone;
-  `PayChallenge` 472 → ~390).
-
-Two latent bugs fell out: `PayChallenge`'s spinner could never appear, and a validated code kept its
-green check and `$0.00` after the user edited the field. Legacy 8–13-char codes stay valid (lookup is
-exact-match, unconstrained). See `features/promo-codes.md`.
-
-## 2026-08-04 — Fix prod paid-plan challenge creation (`payment_intent_id` typed UUID)
-
-**Task:** bug fix. **Apps:** backend, mobile.
-
-Publishing a **premium**/**pro** challenge failed in production; free plans worked, and every plan
-worked on stage. Migration `022` declared `challenges.payment_intent_id` as `Sequelize.UUID`, but the
-value written is a Stripe id (`pi_3U0Oms…`) → `22P02 invalid input syntax for type uuid`. Free plans
-omit the field, hence the split. Stage was unaffected because a hand-applied `ALTER TABLE` had
-already made it `varchar` — never captured as a migration (that was #14).
-
-- **`migrations/031-fix-payment-intent-id-type.js`** — `TYPE VARCHAR(255) USING …::text`; lossless,
-  no-op on stage.
-- **`models/Challenge.ts`** — `UUID` → `STRING`, matching the always-`STRING` `payments` columns.
-- **`middleware/errorHandler.ts`** — 5xx now logs method, URL, message, stack; the response body
-  stays sanitized. Previously a 500 produced only a morgan line, which is what made this expensive.
-- **Mobile** — `challenge.service.ts` read `body.message` but the shape is `{ error: { message } }`,
-  so server messages never surfaced; `InviteParticipants.tsx` now shows them.
-
-## 2026-07-29 — Clear all 55 mobile ESLint errors
-
-**Task:** bug fix. **Apps:** mobile. Unblocked `mobile.yml`'s `validate` lint step; the
-**test** step stayed red for an unrelated reason (#13, fixed 2026-08-05).
-
-## 2026-07-22 — Mobile multi-environment config (dev / stage / prod)
-
-**Task:** new feature. **Apps:** mobile. `env/<env>/` files + `scripts/set-env.mjs` bake per-env
-Firebase config and backend URLs into the build; Fastlane lanes run it (`beta` → stage,
-`release` → prod). See `features/mobile-environments.md` and
-`decisions/0005-mobile-env-config.md`.
-
-## 2026-07-22 — Fix Heroku release-phase migration failure (`sequelize-cli: not found`)
-
-**Task:** bug fix. **Apps:** backend. The root `Procfile` `release:` phase runs
-`sequelize-cli`, which was a **devDependency** and so pruned by Heroku after build (exit 127). Moved
-into `dependencies`, permanently removing the `NPM_CONFIG_INCLUDE=dev` workaround. See
-`deployment.md`.
-
-## 2026-07-21 — Add public account/data-deletion page (Google Play Data safety fix)
-
-**Task:** new feature. **Apps:** web. Google Play requires a publicly reachable account/data
-deletion URL. See `features/marketing-website.md`.
-
-## 2026-07-21 — Remove the admin-chat feature (toolbox / OpenAI) end-to-end
-
-**Task:** refactor. **Apps:** backend, admin. Deleted the unused OpenAI-backed admin chat
-across routes, controller, service, and UI, dropping the OpenAI dependency.
-
-## 2026-07-19 — Docs: full code↔doc audit (node16, web hero, mobile types)
-
-**Task:** refactor (doc sync). **Apps:** docs. Synced docs to the `moduleResolution: node16` migration, the web
-hero switching to a video reel, and the mobile type baseline.
-
-## 2026-07-17 — Mobile CI/CD confirmed green end-to-end (TestFlight + Play internal)
-
-**Task:** refactor (verification + doc sync). The full Fastlane pipeline built, signed, and submitted
-both apps with no manual intervention inside the run. All Apple and Android credentials provisioned
-(twelve secrets — table in `deployment.md`). Getting here produced the CI lessons now recorded as
-*Fastlane & install-order rules* in `deployment.md`: the fastlane relative-path split, the root-first
-`npm ci` requirement, CI-computed Android `versionCode`, `update_code_signing_settings` before
-`build_app`, the `runs-on` label mismatch, and `ruby/setup-ruby@v1` being unusable on the Mac VDS.
-
 ---
 
 ## Earlier entries (compressed 2026-08-05)
 
 Full narratives for these are in git history; one line each is enough to locate them.
+
+**2026-08-04** — Fixed-length promo codes + mobile auto-validation: `generateCode` used
+`Math.random().toString(36)`, so `generateCode(16)` returned **8–13** chars from a predictable seed.
+`crypto.randomInt` over a 32-symbol alphabet now returns exactly `length` (shared
+`PROMO_CODE_LENGTH = 12`), also fixing invitation and verification codes. Mobile gained debounced
+auto-validation with stale-response discarding, and the tri-state button was extracted from two
+screens (~130 lines of duplication gone). Legacy 8–13-char codes stay valid. See
+`features/promo-codes.md`.
+
+**2026-08-04** — Fixed prod paid-plan challenge creation: migration `022` typed
+`challenges.payment_intent_id` as `UUID` but Stripe ids (`pi_…`) are not UUIDs (`22P02`), so premium/pro
+publishes failed in prod while free plans and all of stage worked (stage had a hand-applied `ALTER
+TABLE` never captured as a migration). Migration `031` converts it to `VARCHAR(255)`, `Challenge.ts`
+follows. Two enablers landed with it: `errorHandler` now logs method/URL/message/stack on 5xx
+(response body still sanitized) — its absence is what made this expensive to diagnose — and mobile's
+`challenge.service.ts` now reads the real `{ error: { message } }` shape, so server messages finally
+surface in `InviteParticipants`.
+
+**2026-07-29** — Cleared all 55 mobile ESLint errors, unblocking `mobile.yml`'s `validate` lint step;
+its **test** step stayed red for an unrelated reason (fixed 2026-08-05).
+
+**2026-07-22** — Mobile multi-environment config: `env/<env>/` files + `scripts/set-env.mjs` bake
+per-env Firebase config and backend URLs into the build, run by the Fastlane lanes (`beta` → stage,
+`release` → prod) — see `features/mobile-environments.md`, `decisions/0005` · fixed the Heroku
+release-phase migration failure by moving `sequelize-cli` out of devDependencies (Heroku prunes them
+post-build, exit 127), permanently retiring the `NPM_CONFIG_INCLUDE=dev` workaround.
+
+**2026-07-21** — Added the public account/data-deletion page Google Play requires · removed the
+unused OpenAI-backed admin-chat feature end-to-end, dropping the OpenAI dependency.
+
+**2026-07-19** — Doc↔code audit: synced docs to the `moduleResolution: node16` migration, the web
+hero switching to a video reel, and the mobile type baseline.
+
+**2026-07-17** — Mobile CI/CD confirmed green end-to-end (TestFlight + Play internal) with no manual
+intervention inside the run; all twelve Apple/Android secrets provisioned. The CI lessons it produced
+live in `deployment.md` as *Fastlane & install-order rules*.
 
 **2026-07-10** — Backend `README.md` synced with code · doc↔code sync + restored an accidentally
 deleted `database/config.js` · env centralized into a `config/` module, Firebase credential assembled

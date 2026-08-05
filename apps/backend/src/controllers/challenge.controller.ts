@@ -30,6 +30,7 @@ import {
   getParticipantByUserIdAndChallengeId,
   getParticipants,
   getUserByEmailAndRole,
+  isWeightTrackingCategory,
   removeParticipantById,
   updateBingoTask,
   updateChallenge as updateChallengeService,
@@ -344,7 +345,7 @@ export const createChallenge = async (
             : BingoTaskStatus.NotReady,
     });
 
-    if (category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' && challengeStatus === ChallengeStatus.ACTIVE && challengeData.plan === CategoryPlan.PRO) {
+    if ((await isWeightTrackingCategory(category_id)) && challengeStatus === ChallengeStatus.ACTIVE && challengeData.plan === CategoryPlan.PRO) {
       const messageData: MessageCreationAttributes = {
         content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
         challenge_id: challenge.id,
@@ -443,7 +444,7 @@ export const updateChallenge = async (
         ]);
 
         if (
-          challenge?.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' &&
+          (await isWeightTrackingCategory(challenge?.category_id)) &&
           challenge?.plan === CategoryPlan.PRO
         ) {
           const messageData: MessageCreationAttributes = {

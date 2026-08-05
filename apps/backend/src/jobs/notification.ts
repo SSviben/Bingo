@@ -1,5 +1,5 @@
 import { CategoryPlan, ChallengeStatus, MessageCreationAttributes } from "../interfaces";
-import { getChallengesByStatuses, getCurrentBingoTask } from "../services/database.service";
+import { getChallengesByStatuses, getCurrentBingoTask, getWeightTrackingCategoryIds } from "../services/database.service";
 import { createMessage } from "../services/database.service/message.service";
 import { firebaseService } from "../services/firebase.service";
 import { sendMessageNotification } from "../services/notification.service";
@@ -10,11 +10,12 @@ export const sendNotificationForWeighIn = async () => {
     const todayDayOfWeek = getTodayDayOfWeek();
 
     const allActiveChallenges = await getChallengesByStatuses([ChallengeStatus.ACTIVE]);
+    const weightTrackingCategoryIds = await getWeightTrackingCategoryIds();
 
     const activeChallenges = allActiveChallenges.filter(
       (challenge) =>
         challenge.starting_day_of_week === todayDayOfWeek &&
-        challenge.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' &&
+        weightTrackingCategoryIds.has(challenge.category_id) &&
         challenge.plan === CategoryPlan.PRO
     );
 

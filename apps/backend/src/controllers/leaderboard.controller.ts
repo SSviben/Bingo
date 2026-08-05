@@ -12,7 +12,8 @@ import {
   getMeasuresByChallenge,
   getMeasuresByWeekNumber,
   getParticipants,
-  getProgressesByBingoTask
+  getProgressesByBingoTask,
+  isWeightTrackingCategory
 } from '../services/database.service';
 import { getPresignedUrl, isS3Key } from '../services/s3.service';
 import { AppError } from '../utils/error';
@@ -198,6 +199,10 @@ export const getLeaderboard = async (
       weekLeaderboard.map(entry => resolveUserProfileImage(entry))
     );
 
+    const isWeightLossChallenge = await isWeightTrackingCategory(
+      challenge.category_id
+    );
+
     res.status(200).json({
       message: 'Leaderboard fetched successfully',
       data: {
@@ -206,7 +211,7 @@ export const getLeaderboard = async (
         challenge: {
           id: challenge.id,
           category_id: challenge.category_id,
-          is_weight_loss_challenge: challenge.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e',
+          is_weight_loss_challenge: isWeightLossChallenge,
         },
       },
     });

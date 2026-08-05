@@ -56,8 +56,17 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `name` | STRING | no | | unique |
 | `description` | TEXT | no | | |
 | `is_premium` | BOOLEAN | no | `false` | premium-only category |
+| `tracks_weight` | BOOLEAN | no | `false` | **capability flag** — the category logs weigh-ins (migration `032`) |
 | `image` | STRING | yes | | |
 | `color` | STRING | yes | | |
+
+`tracks_weight` is how the backend decides whether a challenge does weigh-ins — weigh-in prompts and
+the leaderboard's `is_weight_loss_challenge` flag both read it. It replaced a hardcoded weight-loss
+category UUID (2026-08-05), which was **wrong in most environments**: seeder `001` mints category ids
+with `randomUUID()` at seed time, so every database has different ones. Migration `032` backfills
+`tracks_weight = true WHERE name = 'Weight loss'` — the only place the display name is load-bearing,
+and a miss there is visible at deploy time rather than silent at runtime. Adding a second
+weight-tracking category is now a data change, not a code change.
 
 ### `challenges`
 | Column | Type | Null | Default | Notes |

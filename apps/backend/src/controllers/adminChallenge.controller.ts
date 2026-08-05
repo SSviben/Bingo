@@ -1,5 +1,6 @@
 import { NextFunction, Response } from 'express';
 import { Participant } from '../database/models';
+import { isWeightTrackingCategory } from '../services/database.service';
 import { AuthRequest, BingoTaskStatus, CategoryPlan, ChallengeStatus, MessageCreationAttributes, ParticipantStatus } from '../interfaces';
 import { calculatePointsForBingoTask } from '../jobs/pointCalculator';
 import {
@@ -130,7 +131,7 @@ export const startNextWeek = async (
         // Continue even if Firebase notification fails
       }
 
-      if (challenge?.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' && challenge?.plan === CategoryPlan.PRO) {
+      if ((await isWeightTrackingCategory(challenge?.category_id)) && challenge?.plan === CategoryPlan.PRO) {
         const messageData: MessageCreationAttributes = {
           content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
           challenge_id: challenge?.id || '',
@@ -231,7 +232,7 @@ export const startNextWeek = async (
         // Continue even if Firebase notification fails
       }
 
-      if (challenge?.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' && challenge?.plan === CategoryPlan.PRO) {
+      if ((await isWeightTrackingCategory(challenge?.category_id)) && challenge?.plan === CategoryPlan.PRO) {
         const messageData: MessageCreationAttributes = {
           content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
           challenge_id: challenge?.id || '',
@@ -299,7 +300,7 @@ export const startNextWeek = async (
         // Continue even if Firebase notification fails
       }
 
-      if (challenge?.category_id === 'a35c47e9-dd89-4c39-80e8-88226471070e' && challenge?.plan === CategoryPlan.PRO) {
+      if ((await isWeightTrackingCategory(challenge?.category_id)) && challenge?.plan === CategoryPlan.PRO) {
         const messageData: MessageCreationAttributes = {
           content: 'Time to log your weight.\n\nTap the bathroom scales icon in the top-right corner.',
           challenge_id: challenge?.id || '',

@@ -99,23 +99,21 @@ cleanup pass.
 `lint` pass locally, but the first Cloudflare Pages + Heroku-24 deploy should still be smoke-tested
 on a branch to confirm both build images resolve Node 24. See `docs/deployment.md`.
 
-### 11. Minor cleanups (verified during doc passes — batch into one session)
-- **Payment activation re-posts the weigh-in message.** `challengeActivation.service` has no
-  first-activation guard, so a duplicate `ACTIVE` activation (e.g. a Stripe webhook retry) re-posts
-  the weight-log system message + push. Gate the message on first activation.
-- **Dead mobile function.** `apps/mobile/src/services/firebase-chat.service.ts`
-  `writeMessageNotification` is exported but never called — the backend writes all RTDB stubs via its
-  own `firebaseService.writeMessageNotification`. Remove the mobile copy.
-- **Inlined magic UUID.** The weight-loss category id `a35c47e9-…` is a named constant
-  (`WEIGHT_LOSS_CATEGORY_ID`) in `challengeActivation.service` but **inlined in 6 places across 4
-  files**: `challenge.controller` (×2), `adminChallenge.controller` (×3), `leaderboard.controller`,
-  and `jobs/notification.ts`. Given the spread it belongs in `@healthbingo/domain`, not a
-  backend-local constant.
-- **Web: broken Open Graph image.** `apps/web/src/config/site.ts` sets
-  `ogImage: '/og-default.png'`, but no such file exists in `apps/web/public/` — social-share previews
-  404. Add the asset or repoint `SITE.ogImage`.
-- **Web: dead hero asset.** `apps/web/src/assets/hero-app.png` is no longer imported anywhere (the
-  hero switched to `public/hero-reel.mp4` + `hero-poster.png`). Delete it.
+### 18. Verify the `tracks_weight` backfill on stage and prod
+Migration `032` backfills `tracks_weight = true WHERE name = 'Weight loss'`. If any environment
+renamed that category, the backfill silently matches nothing and weigh-in prompts stop firing there.
+After deploying, run `SELECT name, tracks_weight FROM challenge_categories ORDER BY name;` on **both**
+and confirm exactly one `true`. Worth checking carefully because these databases are already known to
+have diverged — category ids differ per environment (seeder `001` uses `randomUUID()`), which is the
+bug `032` exists to fix. Delete this item once both are confirmed.
+
+### 17. Duplicate payment rows on retry
+`createPayment` (both call sites in `payment.controller`) has no idempotency guard, so a repeated
+Stripe webhook delivery or a repeated `POST /api/payment/apple/verify` writes a second row for the
+same purchase. No user-visible effect — it skews revenue reporting. Surfaced while fixing the
+activation double-post (2026-08-05); left open because the real fix is a uniqueness constraint on
+`stripe_payment_id`, which needs a migration **and** a check for pre-existing duplicates in stage and
+production first, or the migration fails on deploy. See `docs/features/challenge-payments.md`.
 
 ### 1. Mobile typecheck baseline
 `cd apps/mobile && npx tsc --noEmit` reports **7 pre-existing** app-level errors (`theme.main`,

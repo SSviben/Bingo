@@ -16,6 +16,7 @@ export class ChallengeCategory
   public name!: string;
   public description!: string;
   public is_premium!: boolean;
+  public tracks_weight!: boolean;
   public image?: string;
   public color?: string;
   public readonly created_at!: Date;
@@ -39,6 +40,11 @@ ChallengeCategory.init(
       allowNull: false,
     },
     is_premium: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    tracks_weight: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,

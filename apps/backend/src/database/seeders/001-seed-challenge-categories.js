@@ -11,6 +11,7 @@ module.exports = {
         description:
           'Activities and habits focused on weight management and healthy weight loss',
         is_premium: true,
+        tracks_weight: true,
         color: '#8B5EDF',
         image: 'scale',
         created_at: new Date(),
@@ -22,6 +23,7 @@ module.exports = {
         description:
           'Activities that promote mental wellness, mindfulness, and emotional health',
         is_premium: false,
+        tracks_weight: false,
         color: '#65B0EB',
         image: 'self-improvement',
         created_at: new Date(),
@@ -33,6 +35,7 @@ module.exports = {
         description:
           'Exercise, fitness activities, and physical movement challenges',
         is_premium: false,
+        tracks_weight: false,
         color: '#E93B6E',
         image: 'fitness-center',
         created_at: new Date(),
@@ -43,6 +46,7 @@ module.exports = {
         name: 'Nourish & Thrive',
         description: 'Nutrition-focused activities and healthy eating habits',
         is_premium: false,
+        tracks_weight: false,
         color: '#3BA13F',
         image: 'local-dining',
         created_at: new Date(),
@@ -56,10 +60,10 @@ module.exports = {
   async down(queryInterface, Sequelize) {
     await queryInterface.bulkDelete('challenge_categories', {
       name: [
-        'Weightloss',
-        'Mental Health & WellBeing',
-        'Physical Movement',
-        'Eat Well - Feel Well',
+        'Weight loss',
+        'Mind & Wellbeing',
+        'Fit & Strong',
+        'Nourish & Thrive',
       ],
     });
   },

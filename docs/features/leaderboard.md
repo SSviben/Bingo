@@ -9,9 +9,9 @@ challenge** and the **selected week**.
 (`controllers/leaderboard.controller.ts → getLeaderboard`, `authMiddleware`).
 - `measure_type` ∈ `points | weight`; `week_number` must be ≥ 1.
 - Returns `{ challengeLeaderboard, weekLeaderboard (top 3), challenge }` where
-  `challenge.is_weight_loss_challenge` is derived by comparing `category_id` to a **hardcoded
-  weight-loss category UUID** (the same magic value used in `createChallenge` — flagged in
-  `docs/modules/backend.md`; a candidate to extract to a constant).
+  `challenge.is_weight_loss_challenge` comes from `isWeightTrackingCategory(category_id)`, which
+  reads the category's `tracks_weight` column (see `docs/data-model.md`). The response field name is
+  unchanged, so mobile needs no change.
 
 ## Points mode
 - **`challengeLeaderboard` (cumulative):** all `JOINED` participants sorted by `participant.points`

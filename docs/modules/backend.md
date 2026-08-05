@@ -58,10 +58,9 @@ creates any custom `BingoCard`s → generates an invitation code → looks up ca
 entry → for paid plans creates a Stripe payment intent → derives status (FREE → ACTIVE if starting
 today else PENDING; paid → UNPAID) → persists the challenge → pushes the organizer into the
 participant list, emails the rest, creates participant rows (organizer JOINED, others PENDING) →
-builds the week-1 `BingoTask` by shuffling default + custom card ids → for a specific weight-loss
-category (**hardcoded UUID** — a magic value worth extracting) on an ACTIVE Pro challenge, posts the
-"log your weight" system message + Firebase/FCM notification → responds with the challenge + Stripe
-`client_secret`.
+builds the week-1 `BingoTask` by shuffling default + custom card ids → for a category with
+`tracks_weight = true` on an ACTIVE Pro challenge, posts the "log your weight" system message +
+Firebase/FCM notification → responds with the challenge + Stripe `client_secret`.
 
 ## Services — integrations (`src/services`)
 | File | Exports | Purpose / logic |
@@ -91,7 +90,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `measure.service.ts` | `createMeasure`, `getMeasures`, `getMeasuresByWeekNumber`, `getMeasuresByChallenge`. |
 | `promo.service.ts` | `createPromo`, `getPromoByCode`, `getPromos`, `getPromoById`, `togglePromoDeleted`, `updatePromo`, `decrementPromoUsage`, `deletePromo`. |
 | `message.service.ts` | `createMessage`, `getMessages`. |
-| `challengeCategory.service.ts` | `getAllChallengeCategories`, `getChallengeCategoryById`, `createChallengeCategory`. |
+| `challengeCategory.service.ts` | `getAllChallengeCategories`, `getChallengeCategoryById`, `createChallengeCategory`, `getWeightTrackingCategoryIds`, `isWeightTrackingCategory`. The last two answer "does this challenge do weigh-ins?" from the category's `tracks_weight` column, replacing a hardcoded UUID (`docs/data-model.md`). The id set is **memoised in a module-level promise** — categories are effectively static, and the six call sites only hold a `category_id`, so a per-request query would be wasteful (the notification job checks it once per active challenge). The promise is cleared on `createChallengeCategory` and reset on load failure so an error is not cached. Callers wanting a single check use `isWeightTrackingCategory`; `jobs/notification.ts` takes the raw `Set` because `Array.filter` cannot await. |
 | `verificationCode.service.ts` | `generateVerificationCode`, `verifyCode`. |
 
 ## Jobs (`src/jobs`)

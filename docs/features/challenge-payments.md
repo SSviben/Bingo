@@ -18,7 +18,8 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
    `activateChallengeAfterPayment` (`challengeActivation.service.ts`), which:
    - sets the challenge to `ACTIVE` (if it starts today) or `PENDING`,
    - starts the first bingo task (`BingoTaskStatus`),
-   - for weight-loss **Pro** challenges, posts the weigh-in prompt message + notification.
+   - for weight-loss **Pro** challenges, posts the weigh-in prompt message + notification —
+     **on first activation only** (see *Idempotency* below).
 
 ## Apple receipt verification (`appleIap.service.ts`)
 - `verifyAppleReceipt(receiptData)` posts the base64 receipt to Apple's **production**
@@ -27,13 +28,25 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
 - `APPLE_IAP_SHARED_SECRET` is sent as `password` (required for auto-renewable subs; harmless here).
 
 ## Edge cases
-- **Idempotency (verified 2026-07-01): there is no explicit guard.** `activateChallengeAfterPayment`
-  unconditionally sets the status to `ACTIVE`/`PENDING` (naturally idempotent) and, when it lands on
-  `ACTIVE`, starts the first bingo task and — for a weight-loss **Pro** challenge — posts the weigh-in
-  message. So a **duplicate `ACTIVE` activation (e.g. a Stripe webhook retry) would re-post the weigh-in
-  message + notification.** Consider gating the message on a first-activation check. (The weight-loss
-  category id is a named constant `WEIGHT_LOSS_CATEGORY_ID` here, but the same UUID is inlined in
-  `createChallenge`/`leaderboard` — worth centralizing.)
+- **Idempotency: `activateChallengeAfterPayment` is safe to call more than once** (guard added
+  2026-08-05). It reads the challenge's status into `wasAlreadyActive` **before** writing the new
+  status, then gates the weigh-in message on `!wasAlreadyActive`. The guard is on the *transition*,
+  not the resulting state — checking `updatedChallenge.status === ACTIVE` after the write is always
+  true and was the original bug. The other two effects need no guard: the `ACTIVE`/`PENDING` write is
+  naturally idempotent, and the first-bingo-task start is already gated on `status === Ready`.
+
+  This matters on **both** entry points, not just webhooks: Stripe retries `charge.succeeded` on any
+  non-2xx and may deliver an event more than once, and `POST /api/payment/apple/verify` is
+  **client-callable**, so an app-side retry, a double tap, or a relaunch that re-verifies a stored
+  receipt calls it again.
+
+  Two limits, both deliberate:
+  - **Payment rows are still duplicated.** `createPayment` has no equivalent guard, so a repeat
+    delivery writes another row. Reporting/revenue accuracy only, no user-visible effect; a
+    uniqueness constraint on `stripe_payment_id` is the real fix. Tracked in `known-issues.md` #17.
+  - **Not race-safe.** The guard reads state before the write, so two *concurrent* activations could
+    both observe non-`ACTIVE`. Sequential retries — the realistic case — are covered; full safety
+    needs a conditional `UPDATE … WHERE status != 'ACTIVE'` branching on the affected-row count.
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 

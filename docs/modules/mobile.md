@@ -44,7 +44,7 @@ Backend services return the unwrapped `data` via `utils/api-fetch`.
 | `payment.service.ts` | `confirmPayment`, `getClientSecret`, `verifyApplePayment`, `getPaymentPlans` (+ request/response interfaces) | Stripe + Apple verify. |
 | `promo.service.ts` | `validatePromoCode`, `payWithPromoCode` (+ interfaces) | Promo-based free activation. |
 | `chat.service.ts` | `getMessages`, `addMessage` | Chat **REST** persistence. |
-| `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `writeMessageNotification`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
+| `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). **Read-only** — every writer is server-side (`docs/features/chat.md`); a dead `writeMessageNotification` was removed 2026-08-05. *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
 | `fcm.service.ts` | `requestNotificationPermission`, `getFCMToken`, `registerFCMToken`, `deleteFCMToken` | FCM token lifecycle. |
 | `notification.service.ts` | `requestNotificationPermission`, `displaySystemNotification`, `getInitialNotificationData` | Local/system notification display + cold-start payload. |
 | `iap.service.ts` | `initIapConnection`, `endIapConnection`, `purchaseProduct(sku)`, `completePurchase` | Apple In-App Purchase (`react-native-iap`); receipt verified server-side at `POST /api/payment/apple/verify`. |
