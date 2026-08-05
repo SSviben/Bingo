@@ -50,7 +50,7 @@ which have no Git integration and require Fastlane.
   debt is cleared (`docs/known-issues.md`).
 - Heroku's `release`-phase migration depends on a devDependency (`sequelize-cli`), so the Heroku apps
   must set `NPM_CONFIG_INCLUDE=dev`.
-- The legacy `apps/admin/Procfile` predates this decision (admin now deploys to Cloudflare Pages, not
-  Heroku) and is flagged for removal — see `docs/known-issues.md`.
+- A legacy `apps/admin/Procfile` predated this decision (admin deploys to Cloudflare Pages, not
+  Heroku); it was removed 2026-08-05 along with admin's `start` script and `serve` dependency.
 
 See `docs/deployment.md` for the operational detail.

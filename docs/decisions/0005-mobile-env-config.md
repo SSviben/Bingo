@@ -53,7 +53,7 @@ so an in-place swap needs zero Xcode/Gradle restructuring.
 The decision itself is unchanged; only the projects it selects between have moved.
 
 The `health-bingo-a4f88` Firebase/GCP project referenced in **Context** has been **deleted** (its
-committed service-account key was a live credential — `docs/known-issues.md` #6). Deleting it made the
+committed service-account key was a live credential — `docs/firebase-setup.md`). Deleting it made the
 "keep dev unchanged" goal in Context obsolete: there was no longer an old project for dev to point at.
 
 - `env/dev/` now targets **`healthbingo-stage`**, the same project as `env/stage/`. Dev survives as the

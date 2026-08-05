@@ -9,8 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "check": "tsc -b",
-    "preview": "vite preview",
-    "start": "serve -s dist"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@healthbingo/domain": "*",
@@ -68,8 +67,7 @@
     "uuid": "^11.1.0",
     "vaul": "^0.9.3",
     "zod": "^3.23.8",
-    "zustand": "^5.0.8",
-    "serve": "^14.2.5"
+    "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@healthbingo/tsconfig": "*",

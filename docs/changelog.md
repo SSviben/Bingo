@@ -8,6 +8,32 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Cleanup + verification pass: closed #6, #12c, #12d
+
+**Task:** refactor / verification. **Apps:** admin, docs.
+
+- **#6 — the "committed key material" risk did not exist.** It told every session to treat mobile's
+  native files as sensitive and move them to secret management. Verified against the code and full
+  git history: searching every commit for `.keystore`/`.jks`/`.p12`/`.p8`/`.mobileprovision` returns
+  only `debug.keystore` — the standard Android debug keystore (password `android`, hardcoded in
+  `build.gradle`), which cannot sign anything distributable. Release signing was **already**
+  secrets-only (the `android` lane decodes `ANDROID_KEYSTORE_BASE64` and deletes it in an `ensure`
+  block), and `google-services.json` / `GoogleService-Info.plist` are client keys restricted by
+  package name + certificate SHA-1, not secrets. Facts promoted to `modules/mobile.md` (new *What is
+  and isn't committed*, plus the `gradle.properties` local-release snag it turned up) and the `.env`
+  rule to `conventions.md`; `firebase-setup.md` is now sole owner of the leaked-key narrative, and
+  three docs pointing at #6 were repointed there.
+- **#12d — Node 24 confirmed, but the two hosts differ.** Cloudflare reads `.node-version` via asdf
+  and installs exactly `24.13.1`; Heroku ignores that file, resolves `engines.node >=22.9.0` and
+  landed on `24.19.0`, so production floats forward on Node 24 minors while everything else holds the
+  pin. That mapping, the per-project Cloudflare `NODE_VERSION` override that beats `.nvmrc`, and two
+  CLI traps (`heroku run` needs its command quoted; it is `releases:output`, not `builds:output`) are
+  now in `deployment.md`.
+- **#12c — admin's Heroku leftovers removed.** `apps/admin/Procfile`, the `start` script and the
+  `serve` dependency all assumed a Node process serving `dist`, untrue since admin moved to
+  Cloudflare Pages. Nothing outside admin's own `package.json` referenced them; lockfile refreshed,
+  `admin:build` green. Docs synced in `modules/admin.md`, `architecture.md`, `decisions/0003`.
+
 ## 2026-08-05 — Payment recording made idempotent; webhook always responds
 
 **Task:** bug fix. **Apps:** backend. **Migration `033`.** Closes #17 and #19.
@@ -111,41 +137,21 @@ magic-UUID item: it's inlined in 6 places across 4 files, not 2.
 
 **Task:** refactor / doc sync. **Apps:** docs only. **No code changes.**
 
-`docs/` was 4,796 lines, of which **39% was history**: `changelog.md` (1,399) and `known-issues.md`
-(453), both written as full narrative investigations. The two files duplicated each other heavily —
-#14/#16 and their changelog entries repeated the same tables, method notes, and phrasing near
-verbatim — and `known-issues.md` was ~60% *resolved* entries despite the Document Map telling every
-session to read it "Always" and its own footer saying to delete resolved items.
+`docs/` was 4,796 lines, **39% of it history** written as full narrative investigations that
+duplicated each other. `known-issues.md` 453 → ~140 (resolved entries deleted, numbers kept stable,
+#12 split into `12a`–`12d`); `changelog.md` 1,399 → ~250; `CLAUDE.md` 330 → 200 (three numbered
+workflows collapsed into **The Core Loop** + three **Task-Type Deltas**, every rule surviving).
 
-- **`known-issues.md` 453 → ~140 lines.** Resolved entries (#4, #5, #9, #10, #13, #14, #15, and
-  nearly all of #12's 140-line CI archive) deleted. Item numbers kept stable so older references
-  still resolve; #12 split into `12a`–`12d` for the parts that are still open.
-- **`changelog.md` 1,399 → ~250 lines.** Entries from 2026-07-17 on kept at 3–8 lines; everything
-  from 2026-06-19 to 2026-07-10 compressed to one line each. Format rule added at the top.
-- **`deployment.md`** — durable lessons **promoted before deleting them**, as rules rather than war
-  stories: new *Fastlane & install-order rules* section (the two-different-relative-path-resolution
-  rule, why both jobs run `npm ci` root-first, CI-computed Android `versionCode`, why the `ios` lane
-  calls `update_code_signing_settings`, per-job Ruby setup), the rbenv non-interactive caveat, and
-  the **four**-var Firebase note (`FIREBASE_DATABASE_URL` + its region change was documented only in
-  `known-issues.md`). Also corrected a stale blocker: `npm run lint` was documented as failing on
-  36 backend errors, but now reports **0 errors / 13 warnings** — verified by running it.
-- **`CLAUDE.md` 330 → 200 lines.** It is the only doc loaded unconditionally every session, and its
-  three numbered workflows shared ~70% of their steps. They collapse into **The Core Loop** (7 steps)
-  plus three short **Task-Type Deltas** (new feature / update-bug-fix / refactor). Every rule survives
-  — the cuts were duplicated steps, four `---` rules, and the *When You Are Blocked* table, whose four
-  rows were each already stated in the Core Loop, the Document Map note, or the update delta. The four
-  `modules/*.md` Document Map rows merged into one. Because the workflows are no longer numbered,
-  changelog entries now read `**Task:** bug fix` instead of `**Workflow:** 2`.
-- **New `CLAUDE.md` § Document Compression** — the rule set that keeps this from recurring. Splits
-  docs into **reference** (scale with the code, no cap) and **history** (capped: `known-issues.md` 200,
-  `changelog.md` 300, `CLAUDE.md` 200), and states the two rules this session was built on: **one fact,
-  one home** (never write an investigation into two docs) and **promote before deleting** (move the
-  durable lesson into its canonical doc *first*, then cut the narrative).
+Durable lessons were **promoted before deletion** into `deployment.md` — the *Fastlane &
+install-order rules* section, the rbenv non-interactive caveat, and the four-var Firebase note. Also
+corrected a stale blocker there: `npm run lint` was documented as failing on 36 backend errors but
+reports **0 errors / 13 warnings**.
 
-Reference docs (`architecture`, `conventions`, `api`, `data-model`, `modules/*`, `features/*`,
-`decisions/*`) were deliberately **not** touched — they are what sessions develop against. Five
-cross-references into deleted issue numbers were repaired (`api.md`, `modules/backend.md`,
-`modules/admin.md`, `testing.md`, `deployment.md`); every remaining `#n` resolves.
+The rule set that keeps this from recurring is now `CLAUDE.md` § **Document Compression**: reference
+docs scale with the code uncapped, history docs are capped (`known-issues.md` 200, `changelog.md`
+300, `CLAUDE.md` 200), and two principles govern — **one fact, one home** and **promote before
+deleting**. Reference docs were deliberately untouched; five cross-references into deleted issue
+numbers were repaired.
 
 ## 2026-08-05 — Deleted the mobile scaffold test; it was blocking every `backend-stage` deploy
 
@@ -167,27 +173,6 @@ Chosen over mocking six-plus native modules forever to buy an assertion that `<A
 on import. Verified: `npm test` → 0, `npm run lint` → 0 errors. The surviving coupling (mobile CI
 gating backend deploys) is `known-issues.md` #16. Docs: `testing.md`, `known-issues.md`,
 `deployment.md`.
-
-## 2026-08-04 — `/api/test/*` job triggers no longer mounted in production
-
-**Task:** bug fix (security). **Apps:** backend.
-
-`known-issues.md` #4: three unauthenticated endpoints (`advance-to-next-week`,
-`send-notification-for-weigh-in`, `calculate-points`) invoked scheduled jobs across **every**
-matching challenge and were mounted unconditionally, production included.
-
-- **New `routes/test.route.ts`** — handlers moved out of `routes/index.ts` (the only domain still
-  inlined there); a local `runJob` helper replaces the triplicated body.
-- **`routes/index.ts`** — mounts `/test` only when
-  `['development','stage'].includes(process.env['NODE_ENV'] ?? '')`. An **allowlist**, so an
-  unrecognised or unset value fails *closed*. It reads raw `process.env` deliberately: `env.nodeEnv`'s
-  `|| 'development'` fallback would make an unset var fail **open** (the first cut had this bug).
-
-`NODE_ENV=stage` was chosen over a new `APP_ENV` because `database/config.js` already had a `stage`
-key selected by `NODE_ENV`; no runtime check compares against `'production'`, so stage keeps prod
-behaviour. The endpoints stay unauthenticated on dev/stage **by design** (QA needs to force week
-advances) — documented in `api.md` as behaviour, not as debt. Docs: `api.md`,
-`modules/backend.md`, `deployment.md`.
 
 ## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
 
@@ -214,6 +199,13 @@ deliberately (hotfix-from-a-branch). Full target table in `deployment.md`.
 ## Earlier entries (compressed 2026-08-05)
 
 Full narratives for these are in git history; one line each is enough to locate them.
+
+**2026-08-04** — `/api/test/*` job triggers no longer mounted in production (#4): three
+unauthenticated endpoints that ran scheduled jobs across **every** matching challenge were mounted
+unconditionally. Handlers moved to `routes/test.route.ts`; `/test` now mounts only when `NODE_ENV` is
+in an **allowlist** of `development`/`stage`, so an unset value fails *closed* — it reads raw
+`process.env` because `env.nodeEnv`'s `|| 'development'` fallback would fail **open**. Staying
+unauthenticated on dev/stage is deliberate (QA forces week advances); see `api.md`.
 
 **2026-08-04** — Stage/prod schemas diffed in full against #14's divergence claim: **zero
 divergences** across 15 tables / 174 columns / 43 constraints / 45 indexes (the schemas had converged

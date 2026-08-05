@@ -31,7 +31,7 @@ All three folders hold real values as of 2026-08-04 — no `REPLACE_ME_*` placeh
 and `stage/*` both target the **`healthbingo-stage`** Firebase project (dev differs only in that it is
 the committed default for local builds); `prod/*` targets **`healthbingo-production`**. Client Firebase
 config files are safe to commit — they ship inside the app binary; this is unrelated to the backend
-service-account key (`docs/known-issues.md` #6). `env/README.md` documents the folder.
+service-account key (`docs/firebase-setup.md`). `env/README.md` documents the folder.
 
 ### `apps/mobile/scripts/set-env.mjs` — the switch
 Node ESM script, no dependencies. Resolves the mobile root from `import.meta.url`, so its target paths

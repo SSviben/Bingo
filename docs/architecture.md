@@ -108,5 +108,3 @@ Repo-side deploy artifacts: root `Procfile` + `heroku-postbuild` (backend on Her
 else is dashboard-configured. Full detail in `docs/deployment.md`; rationale in
 `docs/decisions/0003-cicd-and-deployment.md`.
 
-Note: `apps/admin/Procfile` is legacy (admin now deploys to Cloudflare Pages) — see
-`docs/known-issues.md`.

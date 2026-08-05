@@ -116,8 +116,31 @@ and use camelCase client shapes — treat the domain package as the source of tr
 - `play-challenge/` — gameplay UI: `Header`, `Footer`, `Sidebar` (421), `EditChallengeForm`, `PlanSelector`, `ChallengeField`, `ChallengeDetailsView`, `WeekTabBar`, `BadgesPointsSection`, `LeaderboardCard`, `ParticipantCard`/`ParticipantDetailModal`, `InviteModal`, `PaymentModal`, `UpgradeToProModal`, `AddCustomCardModal`, weight views (`WeightInput`/`WeightInputCard`/`WeightChart`/`WeightHistory`), `BoardReadyBanner`, `SetupModeActions`, `PlanButton`, and a `DurationSelector` **duplicate** of the `challenge/` one (diverged contract + styling — known-issues #8).
 
 ## Native config
-- Android: `android/` (Gradle; `google-services.json`, signing keystores committed).
+- Android: `android/` (Gradle; `google-services.json` committed — see *What is and isn't committed*).
 - iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
+
+### What is and isn't committed (signing + Firebase config)
+- **No release keystore is in the repo, and none ever has been** (verified 2026-08-05 across all
+  history). `.gitignore` ignores `*.keystore` in both the root and `apps/mobile`, with a single
+  `!debug.keystore` exception.
+- **`android/app/debug.keystore` is committed deliberately and is not sensitive.** It is the standard
+  Android debug keystore — password `android`, alias `androiddebugkey`, hardcoded in
+  `build.gradle`'s `signingConfigs.debug`. It signs local debug builds only and cannot sign anything
+  distributable.
+- **Release signing is secrets-only.** The `android` Fastlane lane decodes `ANDROID_KEYSTORE_BASE64`
+  to `android/app/upload-keystore.jks`, passes it plus `ANDROID_KEYSTORE_PASSWORD` /
+  `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` as gradle properties, and **deletes the file in an
+  `ensure` block** so it never survives the run. See `docs/deployment.md`.
+- **`google-services.json` / `GoogleService-Info.plist` are not secrets.** They carry a Firebase
+  *client* API key restricted by package name + signing-certificate SHA-1; Google documents
+  committing them as expected. Firebase safety comes from Security Rules, not from hiding these
+  files. The genuinely sensitive artefact was the *service-account* key, resolved 2026-08-04 by
+  deleting the `health-bingo-a4f88` project — the backend now assembles that credential from env
+  vars and reads no key file.
+- **Known local-build snag:** `android/gradle.properties` sets
+  `MYAPP_UPLOAD_STORE_FILE=healthbingo-release.keystore`, which is gitignored and absent. CI is
+  unaffected (Fastlane overrides the property with the decoded path), but a local `assembleRelease`
+  fails looking for it unless you supply your own keystore.
 - **Environments (dev/stage/prod):** `env/<env>/` holds each env's `google-services.json`,
   `GoogleService-Info.plist`, and `app.json` (JS values: `apiBaseUrl`, `stripePublishableKey`,
   `googleWebClientId`, `googleIosClientId`). `scripts/set-env.mjs <env>` copies the Firebase files

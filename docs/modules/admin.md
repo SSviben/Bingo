@@ -80,11 +80,12 @@ management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, 
 - Server state: TanStack Query available; forms: react-hook-form + zod. Path alias `@/*` → `src/*`.
 - UI: Radix primitives + Tailwind (shadcn). `components.json` drives generation.
 - **ESLint 9 flat config** (`eslint.config.js`) — differs from backend/mobile (ESLint 8).
-- Scripts: `dev` (vite --host), `build`, `build:dev`, `lint`, `check` (`tsc -b`), `preview`,
-  `start` (`serve` on `dist`). `check` participates in the root Turbo `check` fan-out.
-- `Procfile` (`web: npm start`) is **legacy** — admin deploys to **Cloudflare Pages** (host-native
-  Git integration), not Heroku, so the Procfile is a dead artifact from the old Heroku setup. See
-  `docs/deployment.md` and `docs/known-issues.md` #12c (slated for removal in a cleanup pass).
+- Scripts: `dev` (vite --host), `build`, `build:dev`, `lint`, `check` (`tsc -b`), `preview`.
+  `check` participates in the root Turbo `check` fan-out.
+- **No `Procfile`, no `start` script, no `serve` dependency** — all three were Heroku leftovers,
+  removed 2026-08-05. Admin deploys to **Cloudflare Pages**, which builds `dist` and serves it
+  statically over the host's own CDN; nothing runs a Node process. Don't reintroduce a `start`
+  script without a runtime that actually needs one. See `docs/deployment.md`.
 
 ## Depends on
 `apps/backend` REST API (runtime); `@healthbingo/domain` (currently only loosely — see drift note).

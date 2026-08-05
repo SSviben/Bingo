@@ -84,9 +84,9 @@ values clearly separated. Never mix a stage value into a prod deploy or vice ver
    - `project_id`  → **`FIREBASE_PROJECT_ID`**
    - `client_email` → **`FIREBASE_CLIENT_EMAIL`**
    - `private_key`  → **`FIREBASE_PRIVATE_KEY`**
-4. **Handle the key file like a password.** Do **not** commit it to git (see `docs/known-issues.md`
-   #6 — a key was leaked this way before). Delete the downloaded file once the values are stored in
-   the host's config vars.
+4. **Handle the key file like a password.** Do **not** commit it to git — a key was leaked exactly
+   this way before (see *Relationship to the leaked key* below). Delete the downloaded file once the
+   values are stored in the host's config vars.
 
 ### 3. Register the mobile apps
 **Android:**
@@ -167,7 +167,7 @@ can only differ by baked-in config, not by applicationId. See `docs/decisions/00
 files and values — no `REPLACE_ME_*` sentinels remain. Client Firebase config files are safe to commit;
 they ship inside the app binary.
 
-## Relationship to the leaked key (`docs/known-issues.md` #6)
+## Relationship to the leaked key
 
 **Closed 2026-08-04.** The old project's service-account key (`health-bingo-a4f88`) was committed to
 git history and was a live credential for as long as that project existed. The whole

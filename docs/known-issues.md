@@ -7,17 +7,6 @@ that reference "#7" keep pointing at the right thing.
 
 ## Risks
 
-### 6. Committed native key material (mobile)
-Mobile `google-services.json`, `GoogleService-Info.plist`, and the signing keystores were carried
-over from the source repo, where they were committed. Treat as sensitive; consider moving to secret
-management. `apps/backend/.env` holds real credentials but is **gitignored** (root `.gitignore`) —
-keep it that way.
-
-The committed Firebase admin service-account key is **fully resolved**: the entire
-`health-bingo-a4f88` project was deleted 2026-08-04, so the blob still reachable in git history is
-inert, and GCP never reuses project IDs. Purging it from history is optional hygiene, not a security
-action. The backend reads no key file — `config/env.ts` assembles the credential from env vars.
-
 ### 12a. No monitoring or alerting on deploys and releases
 Deploys are currently healthy; this is about the **absence of a signal if one stops**. Two known
 blind spots, both silent by design:
@@ -88,16 +77,6 @@ on upgrade.
 `packages/domain/tsconfig.json` and `packages/utils/tsconfig.json` duplicate the same compiler
 options inline instead of extending `@healthbingo/tsconfig/node.json`, which `apps/backend` correctly
 does. Worth a future refactor session.
-
-### 12c. Dead `apps/admin/Procfile`
-Contains `web: npm start` from when admin was Heroku-hosted. Admin now deploys to **Cloudflare
-Pages**, so the file is dead. Remove it (and drop admin's `serve`/`start` Heroku assumption) in a
-cleanup pass.
-
-### 12d. Node 24 first-deploy smoke test
-`.nvmrc` / `.node-version` pin `24.13.1` with `engines.node >=22.9.0` across all members. `check` and
-`lint` pass locally, but the first Cloudflare Pages + Heroku-24 deploy should still be smoke-tested
-on a branch to confirm both build images resolve Node 24. See `docs/deployment.md`.
 
 
 ### 1. Mobile typecheck baseline

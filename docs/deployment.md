@@ -56,15 +56,31 @@ Actions only **validates** (lint / typecheck / build) to gate merges. For mobile
 Fastlane **is** the deploy mechanism (stores have no Git integration) — but unlike the other three,
 it is **never triggered by a push**; a human dispatches it and picks the store target.
 
-**Node version:** pinned in `.node-version` (currently `24.13.1`, Node 24 LTS), the single source of
-truth read by Cloudflare Pages, local asdf/nvm, and both CI workflows (`node-version-file`). It must
-satisfy `packageManager` (`npm@11.8.0` requires Node `^20.17.0 || >=22.9.0`) — `engines.node` is set
-to `>=22.9.0` on **every workspace member** (root, backend, admin, web, `packages/domain`,
-`packages/utils`) plus `apps/mobile`, so all consumers declare the same floor. Heroku reads
-`engines`, not `.node-version`; bump both together. Bumping just one caused the first Cloudflare
-build to fail on `EBADENGINE` (Node 20.16.0 vs npm 11.8.0). **First deploy on 24 should be smoke-
-tested on a branch** to confirm the Cloudflare Pages build image and Heroku-24 stack both resolve
-Node 24.
+**Node version:** pinned in `.node-version` (currently `24.13.1`, Node 24 LTS) with
+`engines.node >= 22.9.0` on **every workspace member** (root, backend, admin, web,
+`packages/domain`, `packages/utils`) plus `apps/mobile`. The pin must satisfy `packageManager`
+(`npm@11.8.0` requires Node `^20.17.0 || >=22.9.0`); bumping just one of the two caused the first
+Cloudflare build to fail on `EBADENGINE` (Node 20.16.0 vs npm 11.8.0), so **bump both together**.
+
+**The two files are read by different hosts, and they do not produce the same version:**
+
+| Consumer | Reads | Result (verified 2026-08-05) |
+|---|---|---|
+| Cloudflare Pages | `.node-version` / `.nvmrc` at repo root, via asdf | **exactly `24.13.1`** — log line `Detected the following tools from environment: nodejs@24.13.1` |
+| Heroku | `engines.node` only — **ignores `.node-version`** | **`24.19.0`** — newest release satisfying `>=22.9.0` |
+| GitHub Actions | `.node-version` via `node-version-file` | pin |
+| Local | `.node-version` via asdf/nvm | pin |
+
+So Heroku **floats forward** on Node 24 minors while everything else stays on the pin. That is
+acceptable (same major, and the floor is what `npm` needs), but it means the pin is not authoritative
+in production — tighten `engines.node` to `24.x` if that is ever unwanted. A Cloudflare project can
+also override the pin with a **`NODE_VERSION` environment variable** in its own settings, which
+silently wins over `.nvmrc` and is configured per project; check there first if one project's build
+resolves a different version from its siblings.
+
+Checking a deployed version: `heroku run -a <app> "node -v"` — the command **must be quoted**, or the
+Heroku CLI parses `-v` as its own flag. Build-time evidence is `heroku releases:output -a <app>`
+(there is no `builds:output`) and, on Cloudflare, Deployments → latest → build log.
 
 ---
 

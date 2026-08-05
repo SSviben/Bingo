@@ -42,7 +42,9 @@ editing — they differ deliberately by stack.
   `FIREBASE_PRIVATE_KEY`. `src/database/index.ts` also builds its Sequelize instance from `env`; the
   only holdout is `src/database/config.js` — read by `sequelize-cli` outside the TS build — which
   keeps its own `require('dotenv')` and duplicates the dialect/SSL settings by necessity. Template at
-  `apps/backend/.env.example`.
+  `apps/backend/.env.example`. **`apps/backend/.env` holds real credentials and is gitignored (root
+  `.gitignore`) — keep it that way;** only `.env.example` is committed, and it carries names, not
+  values.
 - **Lint:** ESLint 8 + `@typescript-eslint`. Scripts: `dev` (ts-node-dev), `build`, `check`
   (`tsc --noEmit`), `lint`, `db:migrate|seed|reset` (sequelize-cli).
 
