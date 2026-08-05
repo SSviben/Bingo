@@ -28,6 +28,17 @@ export const createPayment = async (payment: PaymentCreationAttributes) => {
   }
 };
 
+// Any recorded payment carrying this provider transaction id, regardless of
+// type. Used to detect an Apple receipt being replayed against a second
+// challenge — see docs/features/challenge-payments.md.
+export const getPaymentByStripePaymentId = async (
+  stripe_payment_id: string
+) => {
+  const payment = await Payment.findOne({ where: { stripe_payment_id } });
+
+  return payment;
+};
+
 export const getSucceededPaymentByPaymentIntentId = async (
   payment_intent_id: string
 ) => {
@@ -198,6 +209,7 @@ export const getPaymentsByDateRange = async (
     attributes: [
       'id',
       'user_id',
+      'challenge_id',
       'stripe_payment_id',
       'amount',
       'currency',
@@ -211,17 +223,19 @@ export const getPaymentsByDateRange = async (
 
   const paymentData = payments.map(payment => payment.get());
 
-  const paymentIntentIds = paymentData
-    .map(p => p.payment_intent)
+  // Attribution goes through challenge_id, which both Stripe and Apple rows now
+  // carry. The old payment_intent join only ever resolved Stripe payments.
+  const challengeIds = paymentData
+    .map(p => p.challenge_id)
     .filter((id): id is string => !!id);
 
   let challengesMap: Record<string, unknown> = {};
 
-  if (paymentIntentIds.length > 0) {
+  if (challengeIds.length > 0) {
     const challenges = await Challenge.findAll({
       where: {
-        payment_intent_id: {
-          [Op.in]: paymentIntentIds,
+        id: {
+          [Op.in]: challengeIds,
         },
       },
       attributes: [
@@ -243,17 +257,15 @@ export const getPaymentsByDateRange = async (
 
     challengesMap = challenges.reduce((acc, challenge) => {
       const challengeData = challenge.get();
-      if (challengeData.payment_intent_id) {
-        acc[challengeData.payment_intent_id] = challengeData;
-      }
+      acc[challengeData.id] = challengeData;
       return acc;
     }, {} as Record<string, unknown>);
   }
 
   return paymentData.map(payment => ({
     ...payment,
-    challenge: payment.payment_intent
-      ? challengesMap[payment.payment_intent] || null
+    challenge: payment.challenge_id
+      ? challengesMap[payment.challenge_id] || null
       : null,
   }));
 };

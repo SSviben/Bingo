@@ -20,8 +20,10 @@ behavior is in `docs/features/*.md`.
 - **Response envelope:** most handlers return `{ message, data }`; list endpoints add a sibling
   `pagination` (`{ total, page, limit, totalPages }`). Errors return `{ message, error? }` via the
   central `errorHandler`.
-- **Cross-cutting:** Helmet, CORS (open `cors()`), compression, Morgan, global rate limiter; the Stripe
-  webhook uses a raw-body carve-out.
+- **Cross-cutting:** Helmet, CORS (open `cors()`), compression, Morgan, global rate limiter
+  (`RATE_LIMIT_MAX_REQUESTS` default 100 per `RATE_LIMIT_WINDOW_MS` default 15 min, per IP).
+  `POST /api/payment/webhook` gets `express.raw` **before** the global `express.json()` so its
+  signature can be verified over the exact bytes Stripe signed.
 
 ## System / test
 | Method | Path | Auth | Notes |
@@ -97,8 +99,8 @@ Code format and the mobile redemption flow: `docs/features/promo-codes.md`.
 | POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). |
 | GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). |
 | GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`). |
-| POST | `/apple/verify` | user | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). |
-| POST | `/webhook` | **none** | Stripe webhook (signature-verified, raw body). |
+| POST | `/apple/verify` | user — **must be the challenge's organizer** (403 otherwise) | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). A `transaction_id` already recorded against a **different** challenge is rejected **409** — one purchase activates one challenge. |
+| POST | `/webhook` | **none — signature-verified** | Stripe webhook (raw body + `stripe-signature`). |
 | GET | `/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting. |
 
 Both `/apple/verify` and the Stripe `charge.succeeded` webhook funnel into

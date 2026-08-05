@@ -3,6 +3,7 @@ import { IBase } from '.';
 export interface PaymentAttributes {
   id: string;
   user_id: string;
+  challenge_id?: string;
   stripe_payment_id?: string;
   object: string;
   amount: number;
@@ -22,6 +23,7 @@ export interface PaymentResponse {
   id: string;
   stripe_payment_id?: string;
   user_id: string;
+  challenge_id?: string;
   object: string;
   amount: number;
   currency: string;

@@ -21,6 +21,12 @@ app.options('*', cors());
 
 // Request parsing middleware
 app.use(compression() as unknown as RequestHandler);
+
+// Stripe signs the raw bytes, so this route must see them before express.json
+// consumes the stream. express.raw marks the body as parsed, so the JSON parser
+// below skips it.
+app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

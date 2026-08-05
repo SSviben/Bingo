@@ -1,4 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
+import type { Stripe } from 'stripe';
+import { env } from '../config';
 import { PAYMENT_EVENT_TYPES } from '../constants/payment';
 import {
   APPLE_PRODUCT_IDS,
@@ -15,6 +17,7 @@ import {
 } from '../services/database.service/challenge.service';
 import {
   createPayment,
+  getPaymentByStripePaymentId,
   getDailyRevenue,
   getMonthlyRevenue,
   getPaymentsByDateRange,
@@ -129,6 +132,15 @@ export const verifyApplePayment = async (
       return next(new AppError(new Error('Challenge not found'), 404));
     }
 
+    if (challenge.organizer_id !== req.user?.id) {
+      return next(
+        new AppError(
+          new Error('Only the organizer can pay for this challenge'),
+          403
+        )
+      );
+    }
+
     const verified = await verifyAppleReceipt(receipt);
     const purchases = getReceiptPurchases(verified);
 
@@ -150,6 +162,19 @@ export const verifyApplePayment = async (
       );
     }
 
+    // One receipt activates one challenge. createPayment is idempotent, so a
+    // replayed transaction would otherwise record nothing new yet still fall
+    // through to activation and unlock a second challenge for free.
+    const priorPayment = await getPaymentByStripePaymentId(match.transaction_id);
+    if (priorPayment && priorPayment.challenge_id !== challenge_id) {
+      return next(
+        new AppError(
+          new Error('This purchase has already been used for another challenge'),
+          409
+        )
+      );
+    }
+
     // Record the payment (amount in cents, mirroring the Stripe records).
     const premiumPlan = PaymentPlans.find(p => p.id === CategoryPlan.PREMIUM);
     const proPlan = PaymentPlans.find(p => p.id === CategoryPlan.PRO);
@@ -161,6 +186,7 @@ export const verifyApplePayment = async (
 
     await createPayment({
       user_id: challenge.organizer_id,
+      challenge_id: challenge.id,
       stripe_payment_id: match.transaction_id,
       object: 'apple_iap',
       amount,
@@ -191,13 +217,47 @@ export const verifyApplePayment = async (
 
 export const paymentWebhook = async (req: Request, res: Response) => {
   try {
-    const { body } = req;
+    // Only Stripe can produce a valid signature over the raw payload. Without
+    // this, a forged charge.succeeded activates any challenge for free.
+    const signature = req.header('stripe-signature');
+    const secret = env.stripeWebhookSecret;
 
-    if (PAYMENT_EVENT_TYPES.has(body.type)) {
-      let user_id: string | undefined = body.data.object.metadata?.user_id;
+    if (!secret) {
+      console.error('STRIPE_WEBHOOK_SECRET is not configured; rejecting webhook');
+      return res.status(500).json({ message: 'Webhook secret not configured' });
+    }
+
+    if (!signature) {
+      return res.status(400).json({ message: 'Missing stripe-signature header' });
+    }
+
+    let event: Stripe.Event;
+    try {
+      event = stripeService.constructWebhookEvent(
+        req.body as Buffer,
+        signature,
+        secret
+      );
+    } catch (error) {
+      console.error('Stripe webhook signature verification failed:', error);
+      return res.status(400).json({ message: 'Invalid webhook signature' });
+    }
+
+    const object = event.data.object as unknown as {
+      id: string;
+      object: string;
+      amount: number;
+      currency: string;
+      status: string;
+      payment_intent?: string;
+      metadata?: { user_id?: string };
+    };
+
+    if (PAYMENT_EVENT_TYPES.has(event.type)) {
+      let user_id: string | undefined = object.metadata?.user_id;
       let challenge = null;
-      if (body.data.object.payment_intent) {
-        challenge = await getChallengeByPaymentIntentId(body.data.object.payment_intent);
+      if (object.payment_intent) {
+        challenge = await getChallengeByPaymentIntentId(object.payment_intent);
         if (!user_id) {
           user_id = challenge?.organizer_id;
         }
@@ -206,21 +266,24 @@ export const paymentWebhook = async (req: Request, res: Response) => {
       if (user_id) {
         await createPayment({
           user_id,
-          stripe_payment_id: body.data.object.id,
-          object: body.data.object.object,
-          amount: body.data.object.amount,
-          currency: body.data.object.currency,
-          status: body.data.object.status,
-          payment_intent: body.data.object.payment_intent || null,
-          metadata: body.data.object,
-          type: body.type,
+          ...(challenge?.id && { challenge_id: challenge.id }),
+          stripe_payment_id: object.id,
+          object: object.object,
+          amount: object.amount,
+          currency: object.currency,
+          status: object.status,
+          ...(object.payment_intent && {
+            payment_intent: object.payment_intent,
+          }),
+          metadata: object as unknown as IBase,
+          type: event.type,
         });
       }
     }
 
-    if (body.type === 'charge.succeeded') {
-      const challenge = body.data.object.payment_intent
-        ? await getChallengeByPaymentIntentId(body.data.object.payment_intent)
+    if (event.type === 'charge.succeeded') {
+      const challenge = object.payment_intent
+        ? await getChallengeByPaymentIntentId(object.payment_intent)
         : null;
 
       if (challenge) {
@@ -228,15 +291,21 @@ export const paymentWebhook = async (req: Request, res: Response) => {
       }
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       message: 'Payment webhook received',
     });
   } catch (error) {
-    console.log('error: ', error);
+    console.error('Payment webhook processing failed:', error);
 
+    // Always answer: returning nothing leaves Stripe waiting for its timeout and
+    // retrying for the wrong reason.
     if (!res.headersSent) {
-      res.status(500).json({ message: 'Payment webhook processing failed' });
+      return res
+        .status(500)
+        .json({ message: 'Payment webhook processing failed' });
     }
+
+    return undefined;
   }
 };
 

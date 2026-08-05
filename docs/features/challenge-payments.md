@@ -43,10 +43,25 @@ The admin dashboard's revenue endpoints aggregate `payments` rows filtered to
   the payments list. Stripe upgrades were always counted (they arrive as `charge.succeeded`), so
   Apple upgrades count too, or the two platforms disagree.
 
-**Known gap:** `payments` has no `challenge_id`; the payments list joins challenges through
-`payment_intent`, which Apple rows never set. iOS payments therefore appear in the list with
-`challenge: null`. Amounts and totals are correct — only per-challenge attribution is missing. Closing
-it needs a `challenge_id` column + backfill.
+Attribution runs through `payments.challenge_id` (migration `034`), written by both the Stripe webhook
+and Apple verify. The previous `payment_intent` join resolved Stripe rows only, so every iOS payment
+listed as `challenge: null`. Apple rows created **before** `034` cannot be recovered and stay null.
+
+## Anti-fraud controls
+- **Stripe webhook signatures.** `POST /api/payment/webhook` gets `express.raw` before the global
+  `express.json()`, and `paymentWebhook` calls `stripeService.constructWebhookEvent` over those exact
+  bytes. It **fails closed**: 400 on a bad or missing `stripe-signature`, 500 when
+  `STRIPE_WEBHOOK_SECRET` is unset. Until 2026-08-05 there was no check at all, so a forged
+  `charge.succeeded` naming a challenge's `payment_intent` activated it for free and injected an
+  arbitrary `amount` into revenue.
+- **Apple receipts are single-use per challenge.** `verifyApplePayment` requires the caller to be the
+  organizer (403) and rejects a `transaction_id` already recorded against a different challenge (409).
+  Both were absent: because `createPayment` is idempotent, replaying one genuine receipt recorded
+  nothing new but still fell through to activation — one purchase unlocked unlimited challenges.
+
+> **Deploy requirement:** `STRIPE_WEBHOOK_SECRET` must be set on `backend-stage` and `backend-prod`
+> (Stripe dashboard → Developers → Webhooks → *Signing secret*, `whsec_…`). Without it every webhook
+> 500s and **no Stripe payment can activate a challenge**. Apple IAP is unaffected.
 
 ## Apple receipt verification (`appleIap.service.ts`)
 - `verifyAppleReceipt(receiptData)` posts the base64 receipt to Apple's **production**

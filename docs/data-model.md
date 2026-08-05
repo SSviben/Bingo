@@ -166,16 +166,17 @@ weight-tracking category is now a data change, not a code change.
 | `id` | UUID | no | UUIDV4 | PK |
 | `stripe_payment_id` | STRING | yes | | Stripe object id (`ch_…`/`pi_…`) or Apple `transaction_id`; unique only **with** `type` |
 | `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
+| `challenge_id` | UUID | yes | | FK → `challenges.id` (CASCADE) — migration `034`. The **attribution** link used by the payments report and by the Apple replay check. Nullable because pre-`034` Apple rows have no way to recover it |
 | `amount` | INTEGER | no | | **cents** |
 | `currency` | STRING | no | | |
 | `status` | STRING | no | | |
-| `payment_intent` | STRING | yes | | |
+| `payment_intent` | STRING | yes | | Stripe intent id; **Apple rows never set it** — that is why attribution moved to `challenge_id` |
 | `object` | STRING | no | | Stripe object type |
 | `metadata` | JSON | yes | | |
 | `type` | STRING | yes | | Stripe event type, or `apple_iap.purchase`/`.upgrade` |
 | `created_at` / `updated_at` | DATE | no | `NOW` | explicitly defined (not just auto-timestamps) |
 
-**Indexes:** `(user_id)`, `(stripe_payment_id)`, `(status)`.
+**Indexes:** `(user_id)`, `(stripe_payment_id)`, `(status)`, `(challenge_id)`.
 **Constraints:** `payments_stripe_payment_id_type_unique` on `(stripe_payment_id, type)` — migration
 `033`. One row per Stripe object **per event type**: `charge.succeeded`, `charge.updated` and
 `charge.failed` all carry the same Charge, so the id alone is legitimately repeated and must not be
@@ -242,6 +243,7 @@ Progress *───1 User                 (user_id, as: user)
 Progress *───1 BingoTask            (bingo_task_id, as: bingoTask)
 
 Payment  *───1 User                 (user_id, as: user)
+Payment  *───1 Challenge            (challenge_id — column + FK only, no association alias)
 Message  *───1 User                 (sent_by, as: sender)
 Message  *───1 Challenge            (challenge_id, as: challenge)
 Measure  *───1 User                 (user_id, as: user)
@@ -266,13 +268,14 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 33 sequential files in `apps/backend/src/database/migrations` (`001-*`…`033-*`).
+Schema evolution is 34 sequential files in `apps/backend/src/database/migrations` (`001-*`…`034-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
 verification codes; `026` added category `color`/`icon`; `030` added the `finishing` status; `031`
 fixed the `payment_intent_id` type; `032` added category `tracks_weight` (which retired the hardcoded
 weight-loss category id); `033` added the unique `(stripe_payment_id, type)` payment-event
-constraint that makes `createPayment` idempotent.
+constraint that makes `createPayment` idempotent; `034` added `payments.challenge_id` and backfilled it
+from `payment_intent` (Stripe rows only — Apple rows predating it stay null).
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

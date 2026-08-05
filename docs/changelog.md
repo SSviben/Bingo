@@ -8,22 +8,45 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Pre-publish audit, then fixed both critical payment holes (#21, #22, #20)
+
+**Task:** review → bug fix. **Apps:** backend, `packages/domain`, docs. **Migration `034`.**
+A pre-publish sweep of auth, access control, money paths and docs found two **critical** holes:
+
+- **#21 — the Stripe webhook was not signature-verified.** `STRIPE_WEBHOOK_SECRET` was loaded and
+  never used. A forged `charge.succeeded` naming a challenge's `payment_intent` activated it free and
+  injected an arbitrary `amount` into revenue. `express.raw` now precedes the global `express.json()`
+  on that route and `constructWebhookEvent` verifies the exact bytes — **failing closed** (400 bad
+  signature, 500 unset secret).
+- **#22 — Apple receipts were replayable and unowned.** `verifyApplePayment` never checked `req.user`,
+  and nothing bound a `transaction_id` to a challenge — replaying one receipt recorded nothing new
+  (idempotent `createPayment`) yet still activated a second challenge. Now organizer-only (403) and
+  409 on a transaction already used elsewhere.
+
+That check needed a payment→challenge link, closing **#20**: migration `034` adds
+`payments.challenge_id` (backfilled from `payment_intent`); both paths write it and
+`getPaymentsByDateRange` attributes through it, not the Stripe-only join.
+
+**Three docs asserted signature verification that never existed** (`api.md` ×2, `modules/backend.md`)
+— almost certainly why it survived. Rest clean: codes single-use/expiring/scoped, gating correct,
+deletion guarded, no committed secrets.
+
+> **Deploy gate:** set `STRIPE_WEBHOOK_SECRET` on `backend-stage` and `backend-prod` **before**
+> shipping, or every webhook 500s and no Stripe payment activates a challenge.
+Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
 ## 2026-08-05 — Scoring is idempotent (review #6)
 
 **Task:** bug fix. **Apps:** backend, docs.
 
-`calculatePointsForBingoTask` credited `participant.points + pointsEarned` with no guard, so scoring
-the same bingo task twice paid out twice. Reachable via `POST /api/test/calculate-points` on stage,
-and in production whenever `advanceToNextWeek` failed after `calculatePoints` succeeded — the task
-stays `InProgress` and is scored again on the next matching weekday. Same bug class as the payment
-idempotency work; scoring was the last unguarded running total.
-
-A participant whose `progress.points_earned > 0` is now skipped. That marker works without a
-migration because `points_earned` is `NOT NULL DEFAULT 0` under a unique `(user_id, bingo_task_id)`
-index, and a genuine zero recomputes to zero from unchanged inputs. It also closes the second half of
-the defect: the job rewrote `progress.awards` on every pass, so a re-run after a player un-marked a
-cell wiped their awards and silently broke the **streak** bonus, which reads the previous week's
-awards. Detail in `modules/backend.md`.
+`calculatePointsForBingoTask` credited `points + pointsEarned` with no guard, so scoring a task twice
+paid out twice — reachable via `POST /api/test/calculate-points`, and in production whenever
+`advanceToNextWeek` failed after `calculatePoints` succeeded (the task stays `InProgress` and is
+re-scored on the next matching weekday). Participants with `progress.points_earned > 0` are now
+skipped; that marker needs no migration because the column is `NOT NULL DEFAULT 0` under a unique
+`(user_id, bingo_task_id)` index, and a genuine zero recomputes to zero. It also closes the second
+half: the job rewrote `progress.awards` every pass, so a re-run after a player un-marked a cell wiped
+their awards and broke the next week's **streak** bonus. Detail in `modules/backend.md`.
 Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
 
 ## 2026-08-05 — Apple IAP revenue restored to the dashboard (review #5, new #20)
@@ -33,17 +56,11 @@ Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
 All six revenue aggregations filtered `type: 'charge.succeeded'`, but Apple purchases are recorded as
 `apple_iap.purchase` / `apple_iap.upgrade` — so **every iOS sale was missing** from total, daily,
 weekly, monthly, range, and the payments list. Ship iOS first and the dashboard reads zero. New
-`REVENUE_PAYMENT_TYPES` (`constants/payment.ts`) now drives all six.
-
-The filter is deliberately *not* the same set as `PAYMENT_EVENT_TYPES`: Stripe records several rows
-per purchase (`charge.succeeded` + `payment_intent.succeeded` + `charge.updated`), so only
-`charge.succeeded` counts or totals multiply. Apple records one row per purchase, and Stripe upgrades
-were always counted, so Apple upgrades count too. `getSucceededPaymentByPaymentIntentId` keeps its
-bare literal — it resolves one Stripe charge, not revenue.
-
-Filed **#20**: `payments` has no `challenge_id`, and the payments list attributes a payment to a
-challenge via `payment_intent`, which Apple rows never set — so iOS rows list with `challenge: null`.
-Totals are right; only attribution is missing, and closing it needs a column + backfill.
+`REVENUE_PAYMENT_TYPES` (`constants/payment.ts`) drives all six; it is deliberately *not* the same
+set as `PAYMENT_EVENT_TYPES` (Stripe writes several rows per purchase, so only `charge.succeeded`
+counts or totals multiply) — reasoning in `features/challenge-payments.md`.
+`getSucceededPaymentByPaymentIntentId` keeps its bare literal: it resolves one charge, not revenue.
+Filed **#20** for the missing payment→challenge link on Apple rows.
 Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
 
 ## 2026-08-05 — Promo redemption now activates the challenge (review #4)
@@ -224,23 +241,14 @@ Backfill confirmed on stage and prod after deploy.
 
 **Task:** refactor. **Apps:** backend, web, mobile, docs.
 
-Closed the four remaining `known-issues.md` #11 items, so #11 is gone:
+Closed the four remaining `known-issues.md` #11 items, so #11 is gone: dead mobile
+`writeMessageNotification` deleted (the backend is sole RTDB stub writer — now a rule in
+`features/chat.md`); `SITE.ogImage` repointed off a file that never existed, so social shares stopped
+404'ing their preview; dead `hero-app.png` removed; and the weight-loss category UUID centralised out
+of 6 inlined copies — **since superseded** by the `tracks_weight` column (migration `032`).
 
-- **Dead mobile `writeMessageNotification`** deleted with the `set` import it exclusively used. The
-  backend is the sole RTDB stub writer — `docs/features/chat.md` now states that as a rule, since a
-  mobile-side write would race it.
-- **Broken Open Graph image.** `SITE.ogImage` named `/og-default.png`, which was never added, so
-  every social share 404'd its preview. Repointed to the existing `/hero-poster.png`.
-- **Dead `hero-app.png`** deleted (hero switched to the video reel long ago).
-- **Magic UUID centralised** into `backend/src/constants/challenges.ts` as `WEIGHT_LOSS_CATEGORY_ID`,
-  replacing 6 inlined copies across 4 files. **Not** `@healthbingo/domain`, contrary to what #11
-  proposed: `modules/packages.md` reserves that package for constants shared by more than one app,
-  and this one is backend-only — mobile branches on the server-computed `is_weight_loss_challenge`
-  flag, never the id.
-
-Verified with root `npm run check` (7/7), backend lint unchanged at 0 errors / 13 warnings, and the
-mobile typecheck still at its documented 7-error baseline. This changelog was over its 300-line cap,
-so the 2026-07-17 → 07-22 entries were compressed to one-liners in the same pass.
+Verified with root `check` 7/7 and backend lint unchanged. The 2026-07-17 → 07-22 entries were
+compressed to one-liners in the same pass.
 
 ## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
 

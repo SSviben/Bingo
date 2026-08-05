@@ -45,6 +45,16 @@ class StripeService {
     return paymentIntent;
   }
 
+  // Throws if the payload was not signed by Stripe with this secret. Requires
+  // the raw request body — index.ts mounts express.raw on the webhook path.
+  constructWebhookEvent(
+    payload: Buffer | string,
+    signature: string,
+    secret: string
+  ): Stripe.Event {
+    return this.stripe.webhooks.constructEvent(payload, signature, secret);
+  }
+
   async cancelPaymentIntent(paymentIntentId: string) {
     return this.stripe.paymentIntents.cancel(paymentIntentId);
   }

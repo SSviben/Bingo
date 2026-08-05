@@ -25,6 +25,8 @@ shortcut (needs `heroku labs:enable runtime-dyno-metadata`); allow a grace windo
 flight isn't flagged; GitHub's scheduled-workflow failure notification only emails the workflow
 file's last committer, so wire a real alert. See `docs/deployment.md`.
 
+
+
 ## Tech debt
 
 ### 7. File-size budget violations
@@ -72,17 +74,6 @@ description; edit shows a compact secondary label). Merging is not purely behavi
 mobile cannot be visually verified without a native build. If unified, use a `variant` prop to
 preserve both appearances and update the single edit-flow caller.
 
-### 20. Apple IAP payments cannot be attributed to a challenge
-`payments` has no `challenge_id` column — the admin payments list links a payment to its challenge by
-joining `payments.payment_intent` → `challenges.payment_intent_id`. Apple IAP rows never set
-`payment_intent` (there is no Stripe charge), so every iOS payment shows `challenge: null` in
-`getPaymentsByDateRange`. **Revenue totals are correct** (fixed 2026-08-05, see
-`features/challenge-payments.md`); only per-challenge attribution is missing.
-
-Closing it properly means adding a nullable `challenge_id` to `payments`, writing it from both
-`verifyApplePayment` and the Stripe webhook, and backfilling existing rows from `payment_intent`.
-Do **not** shortcut this by writing the challenge's unused `payment_intent_id` onto Apple rows —
-that intent is never charged, so it would mislead anyone reconciling against Stripe.
 
 ### 2. Client-side types not reconciled with `@healthbingo/domain`
 `apps/admin/src/types` and `apps/mobile/src/types` still declare their own client-side types that

@@ -12,6 +12,7 @@ export class Payment
 {
   public id!: string;
   public user_id!: string;
+  public challenge_id?: string;
   public stripe_payment_id!: string;
   public object!: string;
   public amount!: number;
@@ -58,6 +59,16 @@ Payment.init(
       type: DataTypes.STRING,
       allowNull: false,
     },
+    challenge_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'challenges',
+        key: 'id',
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'CASCADE',
+    },
     payment_intent: {
       type: DataTypes.STRING,
       allowNull: true,
@@ -99,6 +110,9 @@ Payment.init(
       },
       {
         fields: ['status'],
+      },
+      {
+        fields: ['challenge_id'],
       },
     ],
   }
