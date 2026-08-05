@@ -8,6 +8,20 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — `packages/*` tsconfigs extend the shared preset (#12b)
+
+**Task:** refactor. **Apps:** `packages/domain`, `packages/utils`, docs.
+
+Both packages inlined their own copy of the compiler options instead of extending
+`@healthbingo/tsconfig/node.json` as `apps/backend` does. They now `extend` it and keep only
+`outDir`/`rootDir`/`include`/`exclude`, and each declares `@healthbingo/tsconfig` as a devDependency
+(hoisting resolved it regardless, but the declaration makes the dependency real).
+
+Not purely cosmetic: the inlined copies were **weaker**, missing eleven strictness flags including
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Both compiled clean under the stricter
+settings so no source changed — but that was the risk. Verified with both package builds, root
+`check` 7/7, `build` 5/5, mobile `tsc` 0, and `dist` still exporting 19 domain / 6 utils members.
+
 ## 2026-08-05 — Mobile typecheck clean and CI-enforced (#1); fixed a live edit-flow bug
 
 **Task:** bug fix. **Apps:** mobile, CI, docs.
@@ -53,24 +67,30 @@ TypeScript keeps the guard through the `forEach` closure. Also ran the full root
   Cloudflare Pages. Nothing outside admin's own `package.json` referenced them; lockfile refreshed,
   `admin:build` green. Docs synced in `modules/admin.md`, `architecture.md`, `decisions/0003`.
 
-## 2026-08-05 — Payment recording made idempotent; webhook always responds
+## 2026-08-05 — Payment path made idempotent end to end (#11 bullet, #17, #19)
 
-**Task:** bug fix. **Apps:** backend. **Migration `033`.** Closes #17 and #19.
+**Task:** bug fix. **Apps:** backend. **Migration `033`.**
 
-`createPayment` had no idempotency guard, so a redelivered Stripe event or a repeated
-`POST /api/payment/apple/verify` wrote another row. Constraint
-`payments_stripe_payment_id_type_unique` now prevents it; `createPayment` catches
-`UniqueConstraintError`, returns the existing row, and rethrows if the lookup finds nothing.
+Three linked defects on the same path, all triggered by a repeat delivery — and **both** entry points
+are exposed, not just webhooks: Stripe redelivers `charge.succeeded`, and
+`POST /api/payment/apple/verify` is client-callable, so an app retry or double tap re-triggers it.
 
-**The key is `(stripe_payment_id, type)`, not the id alone** — which is what #17 originally proposed.
-`charge.succeeded`, `charge.updated` and `charge.failed` all carry the same Charge object, so that
-would have rejected the `charge.updated` row and 500'd the webhook into a retry loop. Both databases
-were checked first: grouped by id alone stage had 32 collisions and prod none, but grouped by the
-pair both returned **zero**, so no dedupe step was needed.
+- **Activation re-posted the weigh-in message.** `activateChallengeAfterPayment` gated its side
+  effects on `updatedChallenge.status === ACTIVE` — the state *after* its own write, so the check
+  passed on every re-run. Now captures `wasAlreadyActive` **before** the update and gates on the
+  transition.
+- **Payment rows duplicated.** Constraint `payments_stripe_payment_id_type_unique` now prevents it;
+  `createPayment` catches `UniqueConstraintError`, returns the existing row, rethrows if the lookup
+  finds nothing. **The key is `(stripe_payment_id, type)`, not the id alone** — which is what #17
+  originally proposed; `charge.succeeded`/`.updated`/`.failed` share one Charge object, so that would
+  have rejected the `.updated` row and 500'd the webhook into a retry loop. Both databases were
+  checked first: by id alone stage had 32 collisions and prod none, but by the pair both returned
+  **zero**, so no dedupe was needed.
+- **The webhook never responded on error** (#19), leaving Stripe to time out and retry. Shipped with
+  the constraint rather than after, because `createPayment` runs before the activation block — an
+  unhandled throw there would skip activation *and* hang. Now `500`, guarded on `res.headersSent`.
 
-#19 shipped with it rather than after: `createPayment` runs before the activation block, so with the
-constraint an unhandled throw would skip activation *and* return nothing, leaving Stripe to time out
-and retry into the same throw. The catch now responds `500`, guarded on `res.headersSent`. Details in
+Behaviour and the one remaining limit (the activation guard is not race-safe) in
 `features/challenge-payments.md`; constraint rationale in `data-model.md`.
 
 ## 2026-08-05 — Weight-loss category identified by a `tracks_weight` flag, not a hardcoded UUID
@@ -114,23 +134,6 @@ Closed the four remaining `known-issues.md` #11 items, so #11 is gone:
 Verified with root `npm run check` (7/7), backend lint unchanged at 0 errors / 13 warnings, and the
 mobile typecheck still at its documented 7-error baseline. This changelog was over its 300-line cap,
 so the 2026-07-17 → 07-22 entries were compressed to one-liners in the same pass.
-
-## 2026-08-05 — Payment activation no longer re-posts the weigh-in message
-
-**Task:** bug fix. **Apps:** backend.
-
-`activateChallengeAfterPayment` gated its side effects on `updatedChallenge.status === ACTIVE` —
-the state *after* its own write, so the check passed on every re-run and a repeat activation
-re-created the weigh-in system message plus its RTDB write and push. Now captures `wasAlreadyActive`
-from the incoming challenge **before** the update and gates the message on the transition.
-
-Exposure was wider than `known-issues.md` recorded: it named only Stripe webhook retries, but
-`POST /api/payment/apple/verify` is client-callable, so an app retry or double tap re-triggered it
-without any webhook involvement. `challengeActivation.service.ts` only; both callers already pass a
-full challenge row, so no controller change. Behaviour, the two remaining limits (payment rows still
-duplicate; guard is not race-safe), and *why* the post-write check was the wrong shape are in
-`docs/features/challenge-payments.md`. #11's payment bullet replaced by the `createPayment`
-duplicate-row gap, which needs a migration.
 
 ## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
 

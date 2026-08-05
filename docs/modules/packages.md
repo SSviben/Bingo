@@ -8,7 +8,7 @@ must be re-installed when a package changes, and the package's `prepare` build m
 | Package | Kind | Build | Consumed by |
 |---|---|---|---|
 | `@healthbingo/domain` | Domain model: types, enums, domain constants (awards, payment plans, Apple IAP IDs) | tsc → `dist` (has runtime enums + const maps) | backend, admin, web, mobile |
-| `@healthbingo/tsconfig` | TS config presets (`base`/`node`/`react`) | none (JSON) | backend, admin |
+| `@healthbingo/tsconfig` | TS config presets (`base`/`node`/`react`) | none (JSON) | backend, admin, `packages/domain`, `packages/utils` |
 | `@healthbingo/eslint-config` | ESLint configs (`./node` legacy, `./react` flat) | none | backend, admin |
 | `@healthbingo/utils` | Framework-agnostic helpers (currency, dates) | tsc → `dist` | admin, mobile |
 
@@ -76,11 +76,21 @@ returned by the API (secrets/internal fields stripped). Only the non-obvious spe
 | `plan.ts` | `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`, `PaymentPlan`, `PaymentPlans` | Imports `CategoryPlan`. `PaymentPlans` catalogue (price in **cents**): Free $0 / 2wk / 3 players; Premium $24.99 / 12wk / 10; Pro $34.99 / 16wk / 20 (Pro adds weight tracking + badges). `APPLE_PRODUCT_IDS` are the **canonical** IAP defaults; backend layers `APPLE_IAP_*_ID` env overrides on top. |
 
 ## `@healthbingo/tsconfig`
-`base.json` (safe common options) → `node.json` (backend, strict, `module`/`moduleResolution: node16`)
-and `react.json` (admin, Vite/bundler). The presets otherwise mirror each app's prior options; the one
+`base.json` (safe common options) → `node.json` (strict, `module`/`moduleResolution: node16`) and
+`react.json` (admin, Vite/bundler). The presets otherwise mirror each app's prior options; the one
 deliberate change is `node.json` moving to `node16` module resolution (from the deprecated `node10`) to
 clear the `tsc` deprecation that was blocking a clean `npm ci` — this is what requires the backend job
 scheduler's dynamic `import('node-cron')`. Web keeps Astro's preset; mobile keeps the React Native preset.
+
+**`node.json` consumers: `apps/backend`, `packages/domain`, `packages/utils`.** All three reduce to
+`extends` + `outDir`/`rootDir` + `include`/`exclude`; nothing else is set locally. The two packages
+inlined a weaker copy of the options until 2026-08-05 — adopting the preset added eleven strictness
+flags they had been missing (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+`noUnusedLocals`/`Parameters`, `noImplicitReturns`/`This`/`Override`,
+`noPropertyAccessFromIndexSignature`, `allowUnreachableCode: false`, `allowUnusedLabels: false`) and
+both still compiled clean, so no source changed. Each package declares `@healthbingo/tsconfig` as a
+devDependency — workspace hoisting would resolve it anyway, but the declaration is what makes the
+dependency real. **Add compiler options to the preset, not to a consumer**, or this drift returns.
 
 ## `@healthbingo/eslint-config`
 Two entry points because the apps straddle an ESLint major:

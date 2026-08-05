@@ -73,12 +73,6 @@ makes sense — `@healthbingo/tsconfig` (backend + admin), `@healthbingo/eslint-
 backend, `./react` flat for admin); mobile stays on the React Native presets. Align opportunistically
 on upgrade.
 
-### 12b. `packages/*` tsconfigs duplicate the shared preset
-`packages/domain/tsconfig.json` and `packages/utils/tsconfig.json` duplicate the same compiler
-options inline instead of extending `@healthbingo/tsconfig/node.json`, which `apps/backend` correctly
-does. Worth a future refactor session.
-
-
 
 ## How to use this file
 Add open issues with enough context to act on: what, where, why it matters. When an issue is
