@@ -1,4 +1,5 @@
 import { Op, Sequelize, UniqueConstraintError } from 'sequelize';
+import { REVENUE_PAYMENT_TYPES } from '../../constants/payment';
 import { Challenge, Payment, User } from '../../database/models';
 import { PaymentCreationAttributes } from '../../interfaces';
 
@@ -41,7 +42,7 @@ export const getTotalRevenue = async (): Promise<number> => {
   const result = await Payment.sum('amount', {
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
     },
   });
 
@@ -58,7 +59,7 @@ export const getDailyRevenue = async (): Promise<
     ],
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
     },
     group: [Sequelize.fn('DATE', Sequelize.col('created_at'))],
     order: [[Sequelize.fn('DATE', Sequelize.col('created_at')), 'ASC']],
@@ -96,7 +97,7 @@ export const getWeeklyRevenue = async (): Promise<
     ],
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
     },
     group: [Sequelize.literal("DATE_TRUNC('week', created_at)") as never],
     order: [['week', 'ASC']],
@@ -134,7 +135,7 @@ export const getMonthlyRevenue = async (): Promise<
     ],
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
     },
     group: [Sequelize.literal("DATE_TRUNC('month', created_at)") as never],
     order: [['month', 'ASC']],
@@ -164,7 +165,7 @@ export const getRevenueByDateRange = async (
   const result = await Payment.sum('amount', {
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
       created_at: {
         [Op.between]: [startDate, endDate],
       },
@@ -181,7 +182,7 @@ export const getPaymentsByDateRange = async (
   const payments = await Payment.findAll({
     where: {
       status: 'succeeded',
-      type: 'charge.succeeded',
+      type: { [Op.in]: REVENUE_PAYMENT_TYPES },
       created_at: {
         [Op.between]: [startDate, endDate],
       },

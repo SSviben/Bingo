@@ -8,6 +8,26 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-05 — Apple IAP revenue restored to the dashboard (review #5, new #20)
+
+**Task:** bug fix. **Apps:** backend, docs.
+
+All six revenue aggregations filtered `type: 'charge.succeeded'`, but Apple purchases are recorded as
+`apple_iap.purchase` / `apple_iap.upgrade` — so **every iOS sale was missing** from total, daily,
+weekly, monthly, range, and the payments list. Ship iOS first and the dashboard reads zero. New
+`REVENUE_PAYMENT_TYPES` (`constants/payment.ts`) now drives all six.
+
+The filter is deliberately *not* the same set as `PAYMENT_EVENT_TYPES`: Stripe records several rows
+per purchase (`charge.succeeded` + `payment_intent.succeeded` + `charge.updated`), so only
+`charge.succeeded` counts or totals multiply. Apple records one row per purchase, and Stripe upgrades
+were always counted, so Apple upgrades count too. `getSucceededPaymentByPaymentIntentId` keeps its
+bare literal — it resolves one Stripe charge, not revenue.
+
+Filed **#20**: `payments` has no `challenge_id`, and the payments list attributes a payment to a
+challenge via `payment_intent`, which Apple rows never set — so iOS rows list with `challenge: null`.
+Totals are right; only attribution is missing, and closing it needs a column + backfill.
+Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
+
 ## 2026-08-05 — Promo redemption now activates the challenge (review #4)
 
 **Task:** bug fix. **Apps:** backend, docs.

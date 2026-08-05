@@ -31,6 +31,23 @@ retrieves an existing intent, so without this the organizer would settle the *or
 activate on the *new* plan. Once paid, the plan is fixed and only `/upgrade` can move it. See
 `docs/api.md` for the status codes.
 
+## Revenue reporting
+The admin dashboard's revenue endpoints aggregate `payments` rows filtered to
+`status: 'succeeded'` **and** `type IN REVENUE_PAYMENT_TYPES` — `charge.succeeded`,
+`apple_iap.purchase`, `apple_iap.upgrade`. Two traps this encodes:
+- **Stripe writes several rows per purchase** (`charge.succeeded`, `payment_intent.succeeded`,
+  `charge.updated` — see `PAYMENT_EVENT_TYPES`). Counting more than one would multiply revenue, so
+  only `charge.succeeded` represents the money.
+- **Apple writes one row under its own type.** Filtering on `charge.succeeded` alone — the behaviour
+  before 2026-08-05 — silently excluded **all** iOS revenue from total/daily/weekly/monthly/range and
+  the payments list. Stripe upgrades were always counted (they arrive as `charge.succeeded`), so
+  Apple upgrades count too, or the two platforms disagree.
+
+**Known gap:** `payments` has no `challenge_id`; the payments list joins challenges through
+`payment_intent`, which Apple rows never set. iOS payments therefore appear in the list with
+`challenge: null`. Amounts and totals are correct — only per-challenge attribution is missing. Closing
+it needs a `challenge_id` column + backfill.
+
 ## Apple receipt verification (`appleIap.service.ts`)
 - `verifyAppleReceipt(receiptData)` posts the base64 receipt to Apple's **production**
   `verifyReceipt`, and **falls back to sandbox** when Apple returns status `21007` (sandbox receipt
