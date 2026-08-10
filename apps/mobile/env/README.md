@@ -12,15 +12,25 @@ Source of truth for the app's `dev` / `stage` / `prod` environments. Each subfol
 
 ## How the environment is selected
 
-`scripts/set-env.mjs <env>` copies the chosen env's files into the active build locations. The
-committed default is **dev**, which points at the `healthbingo-stage` Firebase project, so local dev
-builds work with no extra step. Fastlane runs the script per lane: `beta` → `stage`, `release` → `prod`.
+`scripts/set-env.mjs <env>` copies the chosen env's files into the active build locations. Every
+entry point selects its own env, so you never have to remember which one is active:
+
+| You run | Env baked in |
+|---|---|
+| `npm run mobile:start` / `mobile:android` / `mobile:ios` | `dev` |
+| Fastlane `beta` (TestFlight / Play internal) | `stage` |
+| Fastlane `release` (App Store / Play production) | `prod` |
+
+`dev` is also the committed default, so a fresh clone builds without running anything. To switch by
+hand — the only way to run stage/prod locally, since the run scripts force `dev`:
 
 ```
 npm run env:dev     # restore the committed dev state
 npm run env:stage
 npm run env:prod
 ```
+
+then launch with `npx react-native start` / `npx react-native run-android` to bypass the wrapper.
 
 Stage = TestFlight / Play internal. Prod = App Store / Play production. Stage and prod **share** the
 store bundle id (`com.healthbingo.app` / package `com.healthbingo`) — they differ only by baked-in

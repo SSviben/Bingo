@@ -183,6 +183,8 @@ and use camelCase client shapes — treat the domain package as the source of tr
 ## Install & run (from repo root)
 `npm run mobile:install`, then `npm run mobile:start` / `npm run mobile:android` / `npm run mobile:ios`.
 Because mobile is outside the workspace, it has its own `node_modules` and `package-lock.json`.
+All three run scripts run `node scripts/set-env.mjs dev` first, so a local build is always **dev** —
+see `docs/features/mobile-environments.md` for the escape hatch to run stage/prod locally.
 
 ## Metro config (monorepo shared packages)
 Mobile consumes the built shared packages `@healthbingo/domain` and `@healthbingo/utils`

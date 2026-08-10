@@ -8,6 +8,15 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-11 — Local mobile runs now force the dev env instead of inheriting working-tree state
+
+**Task:** update. **Apps:** mobile, docs. **No migration.**
+Fastlane already forced its env per lane, but the local scripts forced nothing — `set-env` state was
+sticky, so an `env:stage` run days earlier made the next `npm run mobile:android` silently build stage.
+`apps/mobile/package.json`'s `start` / `android` / `ios` now prefix `node scripts/set-env.mjs dev &&`,
+so the env always comes from the command, never leftover state. Escape hatch and rationale in
+`features/mobile-environments.md`.
+
 ## 2026-08-06 — Mobile chat was entirely dead: RTDB reads had no Firebase identity
 
 **Task:** bug fix. **Apps:** backend, mobile, docs. **No migration.**
@@ -365,34 +374,26 @@ hero switching to a video reel, and the mobile type baseline.
 intervention inside the run; all twelve Apple/Android secrets provisioned. The CI lessons it produced
 live in `deployment.md` as *Fastlane & install-order rules*.
 
-**2026-07-10** — Backend `README.md` synced with code · doc↔code sync + restored an accidentally
-deleted `database/config.js` · env centralized into a `config/` module, Firebase credential assembled
-from discrete env vars · Firebase admin key loaded from env and the key file untracked (security) ·
-admin backend URL made env-configurable · doc↔code sync audit after the Node-24 pass · **migrated
-Node 20 (EOL) → Node 24 LTS** · monorepo config consistency pass after the repo merge · fixed
-`npm run check` failing on admin `SortableTable` (TS2322).
+**2026-07-10** — Env centralized into a `config/` module with the Firebase credential assembled from
+discrete env vars and the key file untracked (security) · admin backend URL made env-configurable ·
+**migrated Node 20 (EOL) → Node 24 LTS** · monorepo config consistency pass after the repo merge.
 
 **2026-07-09** — Cleared the lint errors blocking the CI gate (backend + admin) · fixed the Node/npm
 engine mismatch that broke the Cloudflare build (`EBADENGINE`) · **built the CI/CD pipeline and
 deployment topology** (`deployment.md`, `decisions/0003`) · doc↔code sync + the no-inline-comments
 rule + safe file-size splits · web: header logo, 5-step flow, visual polish, Features + FAQ rewrite.
 
-**2026-07-01** — Security fix: `verifyCode` now validates the code *before* mutating the account ·
-optimized the `CLAUDE.md` entry point · added the WIP lifecycle rule and deleted the completed WIP ·
-authored the exhaustive data model and resolved outstanding `[UNKNOWN]` markers · sync audit
-completing `api.md` and fixing `data-model.md` · authored `features/{user-auth,leaderboard,
-create-challenge,chat,bingo-board,marketing-website}.md` · expanded all module docs to file-level
-depth · project-structure review + safe low-risk cleanups.
+**2026-07-01** — Security fix: `verifyCode` validates before mutating the account · authored the full
+data model, six `features/*.md`, and file-level module docs · added the WIP lifecycle rule.
 
-**2026-06-30** — Fixed Metro failing to resolve `@healthbingo/domain` / `@healthbingo/utils` · fixed
-the Android build failing on `react-native-iap` flavor ambiguity.
+**2026-06-30** — Fixed Metro resolving `@healthbingo/{domain,utils}` and the Android `react-native-iap`
+flavor ambiguity.
 
-**2026-06-28** — Renamed `@healthbingo/types` → `@healthbingo/domain` and consolidated domain
-constants into it (`decisions/0002`) · normalized package file naming · collapsed backend
-`interfaces/` to a single barrel.
+**2026-06-28** — Renamed `@healthbingo/types` → `@healthbingo/domain` and consolidated domain constants
+into it (`decisions/0002`).
 
-**2026-06-27** — Fixed `npm run dev` (Turbo workspace resolution + dev log visibility) · synced Apple
-IAP + Sign in with Apple from `bingo` · doc-sync pass plus the `CLAUDE.md` workflow/standards update.
+**2026-06-27** — Fixed `npm run dev` (Turbo workspace resolution) · synced Apple IAP + Sign in with
+Apple from `bingo`.
 
-**2026-06-19** — **Monorepo port from `bingo`** (`decisions/0001`) · cleaned up the monorepo structure
-(apps-only) · populated `packages/*` with real shared code, superseding the apps-only layout.
+**2026-06-19** — **Monorepo port from `bingo`** (`decisions/0001`) · populated `packages/*` with real
+shared code.

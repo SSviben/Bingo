@@ -1,5 +1,5 @@
 {
-  "apiBaseUrl": "https://backend-stage-f729eeb1c4a3.herokuapp.com",
+  "apiBaseUrl": "http://10.0.2.2:3000",
   "stripePublishableKey": "pk_test_51RplwjRiaGz7dIMQNf4pKP7nYlatsXkTvglRahBsy0qPWv1YvncLsZzmogj2sPYfbDM7ivToYd57kNYH0DaR4Xp500KoW9TDuh",
   "googleWebClientId": "838580427533-q3qpek9spm9k94vdosb64d1te905ads0.apps.googleusercontent.com",
   "googleIosClientId": "838580427533-sid0r3mudl6adk3umrq00ug6det0sip3.apps.googleusercontent.com"

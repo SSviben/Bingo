@@ -60,10 +60,11 @@ export const SignInScreen: React.FC = () => {
 
   const handleGoogleSignIn = async () => {
     try {
+      console.log('handleGoogleSignIn');
       await GoogleSignin.hasPlayServices();
-
+      console.log('hasPlayServices');
       const userInfo = await GoogleSignin.signIn();
-
+      console.log('userInfo', userInfo);
       if (userInfo.data?.idToken) {
         await signInWithGoogle(userInfo.data.idToken);
         navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
