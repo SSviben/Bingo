@@ -125,18 +125,36 @@ On the matching Heroku app (stage app ← Stage project, prod app ← Production
 > **`FIREBASE_PRIVATE_KEY` gotcha:** the backend does `.replace(/\\n/g, '\n')`
 > (`apps/backend/src/config/env.ts`), so store the key with its newlines as the **literal two
 > characters `\n`** (backslash + n), wrapped in one line. If your host stores real newlines instead,
-> the value still works only if those `\n` sequences survive — verify with the healthcheck in step 7.
+> the value still works only if those `\n` sequences survive — verify with the healthcheck in step 8.
 
-### 6. Set the Realtime Database security rules
-Locked mode denies everything. Apply rules matching how the app reads/writes chat + notification
-stubs before testers use it. `[UNKNOWN — needs verification]`: confirm the exact rule set the mobile
-client expects (the backend writes via the admin SDK, which bypasses rules; the mobile client reads
-directly and **is** subject to them). Do not leave it world-readable/writable in production.
+### 6. Enable Authentication (required — the mobile client cannot read the database without it)
+1. Left sidebar → **Build → Authentication** → **Get started**.
+2. **Do not enable any sign-in provider.** The app signs in with a **custom token** minted by the
+   backend (`GET /api/auth/firebase-token`), which needs no provider — but the Identity Platform must
+   be initialized, which is what clicking *Get started* does. Skip this and every mobile sign-in
+   fails with `CONFIGURATION_NOT_FOUND`, which then presents as `permission-denied` on every chat
+   listener.
 
-### 7. Verify
+### 7. Set the Realtime Database security rules
+Locked mode denies everything, including the mobile client — the backend writes with the admin SDK
+and bypasses rules, so a locked database looks fine from the server and is completely dead on the
+app. This is exactly the bug fixed on 2026-08-06.
+
+The rule set is committed at **`database.rules.json` in the repo root**. Committing it does **not**
+deploy it. Apply it per project: **Realtime Database → Rules** tab → paste the file's contents →
+**Publish**. Do this for stage *and* prod.
+
+It grants read on `challenges/$challengeId/messages` and `challenges/$challengeId/update` to
+`auth != null` and denies everything else; there are no client write rules because only the admin SDK
+writes. `messages` carries `.indexOn: ["timestamp"]` for the unread-count query. Do not widen it to
+world-readable — the stubs carry sender user ids and timestamps. See `docs/features/chat.md`.
+
+### 8. Verify
 - Backend boots without the "Failed to initialize Firebase" error (`firebase.service.ts`).
 - A push notification is delivered end-to-end (trigger a challenge update / chat message on stage).
 - The chat/notification RTDB writes appear under the database.
+- On the app: open a challenge chat, send a message from a second account, confirm the unread badge
+  increments and the thread refreshes without a `permission-denied` warning in the Metro log.
 
 ---
 

@@ -8,7 +8,8 @@ import {
   signup,
   verifyCode,
 } from '../controllers/auth.controller';
-import { validateRefreshToken } from '../middleware/auth';
+import { getFirebaseToken } from '../controllers/firebaseAuth.controller';
+import { authMiddleware, validateRefreshToken } from '../middleware/auth';
 import requestValidator from '../middleware/requestValidator';
 import {
   appleLoginSchema,
@@ -44,5 +45,6 @@ router.post(
   verifyCode
 );
 router.post('/refresh-token', validateRefreshToken, refreshToken);
+router.get('/firebase-token', authMiddleware, getFirebaseToken);
 
 export default router;

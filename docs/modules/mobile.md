@@ -44,7 +44,8 @@ Backend services return the unwrapped `data` via `utils/api-fetch`.
 | `payment.service.ts` | `confirmPayment`, `getClientSecret`, `verifyApplePayment`, `getPaymentPlans` (+ request/response interfaces) | Stripe + Apple verify. |
 | `promo.service.ts` | `validatePromoCode`, `payWithPromoCode` (+ interfaces) | Promo-based free activation. |
 | `chat.service.ts` | `getMessages`, `addMessage` | Chat **REST** persistence. |
-| `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). **Read-only** — every writer is server-side (`docs/features/chat.md`); a dead `writeMessageNotification` was removed 2026-08-05. *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
+| `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). **Read-only** — every writer is server-side (`docs/features/chat.md`); a dead `writeMessageNotification` was removed 2026-08-05. Each subscriber takes an optional `onError` and funnels failures through the module-private `handleSubscriptionError` (dev-only `console.warn` + forward); never `console.error`, which red-boxes. All four require a live Firebase session — see `firebase-auth.service.ts`. `subscribeToChallengeMessages` currently has no caller. *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
+| `firebase-auth.service.ts` | `fetchFirebaseCustomToken`, `signInToFirebase`, `signOutFromFirebase` | Exchanges the app JWT for a Firebase session so RTDB reads pass the `auth != null` rules. `fetchFirebaseCustomToken` GETs `/api/auth/firebase-token`; `signInToFirebase(userId)` no-ops when `currentUser.uid` already matches (so a warm start skips the round trip, an account switch does not) and otherwise calls `signInWithCustomToken`. Driven by `useFirebaseAuth`. |
 | `fcm.service.ts` | `requestNotificationPermission`, `getFCMToken`, `registerFCMToken`, `deleteFCMToken` | FCM token lifecycle. |
 | `notification.service.ts` | `requestNotificationPermission`, `displaySystemNotification`, `getInitialNotificationData` | Local/system notification display + cold-start payload. |
 | `iap.service.ts` | `initIapConnection`, `endIapConnection`, `purchaseProduct(sku)`, `completePurchase` | Apple In-App Purchase (`react-native-iap`); receipt verified server-side at `POST /api/payment/apple/verify`. |
@@ -63,6 +64,7 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 | `plans.store.ts` | `usePlansStore` | Payment plans cache (with `getPlanById` selector, used by `usePlans`). |
 | `lastChallenge.store.ts` | `useLastChallengeStore` | Remembers the last opened challenge (persist). |
 | `lastSeen.store.ts` | `useLastSeenStore` | Per-challenge last-seen timestamps → unread counts (persist). |
+| `firebaseAuth.store.ts` | `useFirebaseAuthStore` | `isSignedIn` — whether the Firebase custom-token sign-in has landed. **Not persisted** (a Firebase session is not something to restore from disk). Written only by `useFirebaseAuth`; read as a gate by every RTDB subscriber. |
 | `hostTutorial.store.ts` | `useHostTutorialStore` | Host onboarding tutorial progress (persist). |
 | `welcome.store.ts` | `useWelcomeScreenStore` | First-run welcome seen flag (persist). |
 
@@ -75,6 +77,14 @@ Compose services + stores (barrel `index.ts`). Key ones:
   `useBoardSetup` takes `refreshDataSilent` (not `refreshData`); `useWhatsNextTutorial` takes no
   `shouldShow` — the calling screen gates on it directly.
 - `useMessages` / `useUnreadMessages` — chat (REST + realtime subscribe) and unread badge via `lastSeen.store`.
+- `useFirebaseAuth` — mounted in `App.tsx` **ahead of** the other Firebase hooks. Signs in to Firebase
+  with a backend-minted custom token while the auth store holds a token + user, signs out otherwise,
+  and publishes `firebaseAuth.store.isSignedIn`. Retries a failed sign-in on a 2s/5s/15s backoff, and
+  waits on `auth.store.hasHydrated` — Firebase persists its session natively, so running before
+  rehydration would sign a restored user out and straight back in.
+  `useMessages`, `useUnreadMessages`, and `useChallengeUpdates` all guard on `isSignedIn` **and**
+  carry it in their dep array — subscribing before it is true gets the listener permission-denied and
+  permanently cancelled. See `docs/features/chat.md` § *Authorizing the mobile RTDB reads*.
 - `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
 - `usePromoCode` — promo input state shared by `PayChallenge` and `PaymentModal`: uppercases input,
   auto-validates (400 ms debounce) once the value hits `PROMO_CODE_LENGTH`, clears the valid verdict

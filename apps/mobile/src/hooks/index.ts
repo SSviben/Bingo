@@ -6,6 +6,7 @@ export * from './useCards';
 export * from './useCategories';
 export * from './useChallengeUpdates';
 export * from './useFCM';
+export * from './useFirebaseAuth';
 export * from './useLeaderboard';
 export * from './useMessages';
 export * from './useNotificationHandler';

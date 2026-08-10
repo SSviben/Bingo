@@ -16,6 +16,41 @@ signal**; FCM delivers the background push.
 **Rationale / privacy:** message text never goes through RTDB — the stub is just a change signal, so
 clients know *when* to re-fetch but the content stays behind the authenticated REST API.
 
+## Authorizing the mobile RTDB reads
+
+The backend writes stubs with the **Admin SDK, which bypasses security rules**. The mobile client
+reads the same paths **directly** and is fully subject to them — and the app's own JWT is meaningless
+to Firebase. Without a Firebase identity every mobile listener is rejected with
+`[database/permission-denied]`, which kills *all three* subscriptions at once (unread badges, live
+message refresh, challenge-update signals), not just the one that happens to log.
+
+**The exchange** (added 2026-08-06):
+1. `GET /api/auth/firebase-token` (JWT-protected) → `firebaseService.createCustomToken(user.id)`.
+   The Firebase uid **is** the HealthBingo `user.id`.
+2. Mobile `services/firebase-auth.service.signInToFirebase(userId)` fetches that token and calls
+   `signInWithCustomToken`. It short-circuits when `auth().currentUser?.uid` already equals `userId`,
+   so an account switch re-signs but a warm start does not.
+3. `hooks/useFirebaseAuth` drives it from `App.tsx` — signing in when the auth store holds a token +
+   user, signing out otherwise — and publishes the result to `store/firebaseAuth.store.isSignedIn`.
+   Failures retry on a bounded backoff (2s → 5s → 15s) because a cancelled RTDB listener never
+   recovers on its own; without the retry a single startup network blip would leave chat dead until
+   the next login.
+4. **Every RTDB subscription is gated on `isSignedIn`** — `useMessages`, `useUnreadMessages`, and
+   `useChallengeUpdates` all include it in their effect guard *and* dep array. This ordering matters:
+   subscribing before sign-in completes gets the listener permission-denied and **cancelled**, and
+   Firebase does not retry it when auth later arrives. Flipping `isSignedIn` re-runs the effects,
+   which is what actually establishes the listeners.
+
+**The rules** live at `database.rules.json` (repo root) and must be pasted into **both** Firebase
+projects — stage and prod. Read is `auth != null` on `challenges/$challengeId/{messages,update}`,
+everything else denied, no client writes at all (the backend never needs a rule). `messages` declares
+`.indexOn: ["timestamp"]` for the unread query's `orderByChild('timestamp')`. Committing the file
+does not deploy it — see `docs/firebase-setup.md` step 7.
+
+**Firebase Authentication must be enabled** in each project's console (Build → Authentication → Get
+started). No sign-in provider needs turning on; custom tokens work without one. If it was never
+initialized, `signInWithCustomToken` fails with `CONFIGURATION_NOT_FOUND`.
+
 ## Behavior — sending (`POST /api/challenge/:challenge_id/message`)
 `message.controller.ts → sendMessage`:
 1. Requires non-empty `content` **or** an image (multipart). Rejects empty (400).
@@ -46,6 +81,11 @@ nests a `sender.sender` duplicate — a known quirk, safe but redundant).
   opening/viewing the chat marks it read).
 - **Challenge updates** (`subscribeToChallengeUpdate`, RTDB `challenges/{id}/update`) is a **separate**
   signal channel (challenge state changed) consumed by `useChallengeUpdates`, not chat messages.
+- **Subscription failures.** Every `firebase-chat.service` subscriber takes an optional `onError`, and
+  all of them route through one `handleSubscriptionError` that `console.warn`s under `__DEV__` and
+  forwards to the caller. `useMessages` turns it into its `error` state ("Live chat updates are
+  unavailable"); `useUnreadMessages` falls back to a count of 0. Never use `console.error` here — it
+  red-boxes in dev, which is how the original permission-denied bug presented.
 
 ## Edge cases
 - **Empty message:** rejected server-side (needs content or image).
@@ -59,7 +99,9 @@ nests a `sender.sender` duplicate — a known quirk, safe but redundant).
   through `systemMessage.service.postSystemMessage` — see `docs/modules/backend.md`.
 
 ## Implementation files
-- Backend: `controllers/message.controller.ts` (`sendMessage`, `getMessages`),
+- Backend: `controllers/firebaseAuth.controller.ts` (`getFirebaseToken`),
+  `routes/auth.route.ts` (`GET /firebase-token`),
+  `controllers/message.controller.ts` (`sendMessage`, `getMessages`),
   `services/database.service/message.service.ts` (`createMessage`, `getMessages`),
   `services/firebase.service.ts` (`writeMessageNotification` RTDB stub),
   `services/notification.service.ts` (`sendMessageNotification` FCM),
@@ -69,8 +111,11 @@ nests a `sender.sender` duplicate — a known quirk, safe but redundant).
   domain `message.ts` (`MessageAttributes`, `MessageCreationAttributes`, `MessageResponse`).
 - Mobile: `services/chat.service.ts` (REST `getMessages`/`addMessage`),
   `services/firebase-chat.service.ts` (RTDB subscribe/unread/update),
-  `hooks/useMessages.ts`, `hooks/useUnreadMessages.ts`, `store/lastSeen.store.ts`,
+  `services/firebase-auth.service.ts` (custom-token exchange),
+  `hooks/useMessages.ts`, `hooks/useUnreadMessages.ts`, `hooks/useFirebaseAuth.ts`,
+  `store/lastSeen.store.ts`, `store/firebaseAuth.store.ts`,
   `screens/play-challenge/Chat.tsx`, `utils/firebase.ts` (RTDB accessors).
+- Rules: `database.rules.json` (repo root, applied manually per Firebase project).
 
 ## Config
 Firebase RTDB + Admin SDK (backend credential `env.firebaseServiceAccount`, built in `config/env.ts`

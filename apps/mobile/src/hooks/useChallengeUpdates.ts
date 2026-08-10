@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { subscribeToChallengeUpdate } from '../services/firebase-chat.service';
-import { useAuthStore, useChallengesStore } from '../store';
+import { useAuthStore, useChallengesStore, useFirebaseAuthStore } from '../store';
 
 const DEBOUNCE_MS = 500;
 
 export const useChallengeUpdates = () => {
   const { activeChallenges, fetchChallenges } = useChallengesStore();
   const { user } = useAuthStore();
+  const isFirebaseSignedIn = useFirebaseAuthStore(state => state.isSignedIn);
 
   const subscriptionsRef = useRef<Map<string, () => void>>(new Map());
   const fetchRef = useRef(fetchChallenges);
@@ -25,7 +26,7 @@ export const useChallengeUpdates = () => {
   const idsKey = activeChallenges.map(c => c.id).sort().join(',');
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !isFirebaseSignedIn) return;
 
     const scheduleFetch = () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -75,5 +76,5 @@ export const useChallengeUpdates = () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = null;
     };
-  }, [idsKey, user?.id]);
+  }, [idsKey, user?.id, isFirebaseSignedIn]);
 };

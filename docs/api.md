@@ -44,16 +44,23 @@ behavior is in `docs/features/*.md`.
 > treat stage access accordingly. If it ever needs narrowing, the proposed mechanism is a
 > shared-secret header (`x-test-token` against a `TEST_ROUTES_TOKEN` config var).
 
-## `/api/auth` (`auth.route.ts`) — all public
-| Method | Path | Controller |
-|---|---|---|
-| POST | `/signup` | `signup` (creates unactivated user, emails code) |
-| POST | `/signin` | `signin` (email/password; admin uses `role:'admin'`) |
-| POST | `/google` | `signinWithGoogle` |
-| POST | `/apple` | `signinWithApple` |
-| POST | `/send-verification-code` | `resendVerificationCode` |
-| POST | `/verify-code` | `verifyCode` (activation or password reset) |
-| POST | `/refresh-token` | `refreshToken` (`validateRefreshToken` middleware) |
+## `/api/auth` (`auth.route.ts`) — public except `/firebase-token`
+| Method | Path | Auth | Controller |
+|---|---|---|---|
+| POST | `/signup` | **public** | `signup` (creates unactivated user, emails code) |
+| POST | `/signin` | **public** | `signin` (email/password; admin uses `role:'admin'`) |
+| POST | `/google` | **public** | `signinWithGoogle` |
+| POST | `/apple` | **public** | `signinWithApple` |
+| POST | `/send-verification-code` | **public** | `resendVerificationCode` |
+| POST | `/verify-code` | **public** | `verifyCode` (activation or password reset) |
+| POST | `/refresh-token` | refresh token | `refreshToken` (`validateRefreshToken` middleware) |
+| GET | `/firebase-token` | user | `getFirebaseToken` (`firebaseAuth.controller.ts`) |
+
+**`GET /api/auth/firebase-token`** mints a Firebase **custom token** for `req.user.id` via
+`firebaseService.createCustomToken` and returns `{ message, data: { token } }`. The mobile client
+exchanges it for a Firebase session so its direct RTDB reads satisfy the `auth != null` security
+rules — the app's own JWT means nothing to Firebase. The uid is the HealthBingo `user.id`. See
+`docs/features/chat.md` § *Authorizing the mobile RTDB reads*.
 
 ## `/api/user` (`user.route.ts`)
 | Method | Path | Auth | Controller |

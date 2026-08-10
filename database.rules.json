@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "challenges": {
+      "$challengeId": {
+        "messages": {
+          ".read": "auth != null",
+          ".indexOn": ["timestamp"]
+        },
+        "update": {
+          ".read": "auth != null"
+        }
+      }
+    }
+  }
+}

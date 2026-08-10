@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { getUnreadMessageCount } from '../services/firebase-chat.service';
-import { useAuthStore, useChallengesStore, useLastSeenStore } from '../store';
+import { useAuthStore, useChallengesStore, useFirebaseAuthStore, useLastSeenStore } from '../store';
 
 export const useUnreadMessages = () => {
   const { activeChallenges } = useChallengesStore();
   const { user } = useAuthStore();
+  const isFirebaseSignedIn = useFirebaseAuthStore(state => state.isSignedIn);
   const lastSeenTimes = useLastSeenStore(state => state.lastSeenTimes);
 
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const unsubscribeRefs = useRef<Record<string, (() => void) | null>>({});
 
   useEffect(() => {
-    if (!user?.id) {
-      // Reset counts if user is not logged in
+    if (!user?.id || !isFirebaseSignedIn) {
+      // Reset counts if the user is not logged in, or RTDB reads are not yet authorized
       setUnreadCounts({});
       return;
     }
@@ -67,7 +68,7 @@ export const useUnreadMessages = () => {
       });
       unsubscribeRefs.current = {};
     };
-  }, [activeChallenges, user?.id, lastSeenTimes]);
+  }, [activeChallenges, user?.id, isFirebaseSignedIn, lastSeenTimes]);
 
   // Calculate total unread count
   const totalUnread = Object.values(unreadCounts).reduce((sum, count) => sum + count, 0);

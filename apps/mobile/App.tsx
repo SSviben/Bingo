@@ -10,7 +10,12 @@ import { StripeProvider } from '@stripe/stripe-react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { STRIPE_PUBLISHABLE_KEY } from './src/config';
-import { useChallengeUpdates, useFCM, useNotificationHandler } from './src/hooks';
+import {
+  useChallengeUpdates,
+  useFCM,
+  useFirebaseAuth,
+  useNotificationHandler,
+} from './src/hooks';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ToastProvider } from './src/provider';
 import { preloadSounds } from './src/services/sound.service';
@@ -21,6 +26,7 @@ if (__DEV__) {
 
 // Component that uses hooks that require ToastProvider
 function AppContent(): React.JSX.Element {
+  useFirebaseAuth();
   useFCM();
   useNotificationHandler();
   useChallengeUpdates();

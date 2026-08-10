@@ -8,6 +8,20 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-06 — Mobile chat was entirely dead: RTDB reads had no Firebase identity
+
+**Task:** bug fix. **Apps:** backend, mobile, docs. **No migration.**
+Every mobile RTDB listener failed `[database/permission-denied]`: the app never signed in to Firebase
+at all — `@react-native-firebase/auth` was not installed — so all reads were `auth == null` against a
+Locked-mode database. Unread badges, live message refresh **and** challenge-update signals were all
+dead; only `getUnreadMessageCount` had an error callback, so it was the only one that showed.
+
+Backend mints a custom token at `GET /api/auth/firebase-token`; mobile exchanges it and gates every
+subscriber on `firebaseAuth.store.isSignedIn`. Rules committed at `database.rules.json`. Mechanism in
+`features/chat.md` § *Authorizing the mobile RTDB reads*; the RTDB-rules `[UNKNOWN]` in
+`firebase-setup.md` is resolved (now steps 6–8). **Three manual steps still block the fix** —
+`known-issues.md` #23.
+
 ## 2026-08-05 — Pre-publish audit, then fixed both critical payment holes (#21, #22, #20)
 
 **Task:** review → bug fix. **Apps:** backend, `packages/domain`, docs. **Migration `034`.**
@@ -301,31 +315,15 @@ the test — the untouched `react-native init` scaffold, 13 lines, **zero assert
 since `d7a544e` — over mocking six-plus native modules forever; `test` is now `jest
 --passWithNoTests`. Rationale in `testing.md`.
 
-## 2026-08-04 — Mobile releases are manual-dispatch only, with an explicit store target
-
-**Task:** behaviour change. **Apps:** CI only (`.github/workflows/mobile.yml`).
-
-Store builds used to fire on any push to `main`/`prod` touching `apps/mobile/**`, shipping both
-platforms together. Now nothing ships without someone asking for it by name.
-
-- **`mobile.yml`** — `push` trigger removed; the `workflow_dispatch` `track` input replaced by a
-  required `target` choice of the four real destinations, so **exactly one platform runs per
-  dispatch**. Deploy-job guard tightened to `== 'workflow_dispatch'`. Concurrency re-keyed to
-  ref + target so iOS and Android releases on one ref run in parallel.
-- **Root `package.json`** — four `mobile:release:*` scripts wrapping `gh workflow run`, with the
-  conventional ref baked in.
-- **Unchanged:** the `pull_request` `validate` job stays automatic (and later turned out to gate
-  backend deploys — #16).
-
-**Footgun:** `--ref` picks the code, `target` picks the config; nothing enforces the pairing, so a
-production target dispatched from `main` ships `main`'s code with prod config. Left unenforced
-deliberately (hotfix-from-a-branch). Full target table in `deployment.md`.
-
 ---
 
 ## Earlier entries (compressed 2026-08-05)
 
 Full narratives for these are in git history; one line each is enough to locate them.
+
+**2026-08-04** — Mobile store releases became **manual-dispatch only** with a required `target`
+choice of the four real destinations (`push` trigger removed, four `mobile:release:*` root scripts).
+Target table and the `--ref`-vs-`target` pairing footgun live in `deployment.md`.
 
 **2026-08-04** — `/api/test/*` job triggers no longer mounted in production: three unauthenticated
 endpoints running scheduled jobs across **every** matching challenge are now behind a

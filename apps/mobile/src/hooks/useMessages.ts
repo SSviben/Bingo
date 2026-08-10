@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addMessage, getMessages } from '../services/chat.service';
 import { subscribeToNewMessages } from '../services/firebase-chat.service';
-import { useLastSeenStore } from '../store';
+import { useFirebaseAuthStore, useLastSeenStore } from '../store';
 import { ChatMessage } from '../types/chat.type';
 
 type UseMessagesOptions = {
@@ -28,6 +28,7 @@ export const useMessages = ({
     ((nextPage: number, replace?: boolean) => Promise<void>) | null
   >(null);
   const { updateLastSeen } = useLastSeenStore();
+  const isFirebaseSignedIn = useFirebaseAuthStore(state => state.isSignedIn);
 
   const loadPage = useCallback(
     async (nextPage: number, replace = false) => {
@@ -89,7 +90,7 @@ export const useMessages = ({
   }, [challengeId, auto, loadPage]);
 
   useEffect(() => {
-    if (!challengeId) return;
+    if (!challengeId || !isFirebaseSignedIn) return;
 
     // Clean up existing subscription before creating new one
     if (unsubscribeRef.current) {
@@ -97,11 +98,17 @@ export const useMessages = ({
       unsubscribeRef.current = null;
     }
 
-    const unsubscribe = subscribeToNewMessages(challengeId, () => {
-      if (!loadingRef.current && loadPageRef.current) {
-        loadPageRef.current(1, true);
-      }
-    });
+    const unsubscribe = subscribeToNewMessages(
+      challengeId,
+      () => {
+        if (!loadingRef.current && loadPageRef.current) {
+          loadPageRef.current(1, true);
+        }
+      },
+      // The listener is cancelled by this point: new messages stop arriving live
+      // until the effect re-runs, so tell the user instead of looking idle.
+      () => setError('Live chat updates are unavailable. Pull to refresh.')
+    );
 
     unsubscribeRef.current = unsubscribe;
 
@@ -111,7 +118,7 @@ export const useMessages = ({
         unsubscribeRef.current = null;
       }
     };
-  }, [challengeId]);
+  }, [challengeId, isFirebaseSignedIn]);
 
   const fetchMore = useCallback(() => {
     if (!hasMore || loadingRef.current || isFetchingMoreRef.current) return;
