@@ -2,6 +2,7 @@ export * from './useAuth';
 export * from './useBingoData';
 export * from './useBingoProgress';
 export * from './useBoardSetup';
+export * from './useCardSetupTutorial';
 export * from './useCards';
 export * from './useCategories';
 export * from './useChallengeUpdates';

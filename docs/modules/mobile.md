@@ -20,6 +20,16 @@ composes per-flow navigators:
 | `JoinChallengeNavigator.tsx` | `Join`, `InviteCode`, `ScanQRCode`. |
 | `PlayChallengeNavigator.tsx` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` (+ Header/Footer). |
 
+`LayoutWrapper` (in `PlayChallengeNavigator.tsx`) wraps each play-challenge screen as
+`Header · screen · Footer`, and owns the refs the "what's next" tutorial points at — the two footer
+tab icons plus `weekTabBarRef`, which it passes down to `BingoScreen`. **It also renders
+`HostTutorialOverlay`**, because an overlay can only spotlight targets inside its own layout box:
+mounted inside `BingoScreen` it could not reach the Header or Footer, so the two footer steps drew no
+spotlight and their tooltips were clamped into the content area. The overlay is gated on
+`props.route.name === BINGO` so only the Bingo tab's wrapper instance shows it. `BingoScreen` keeps
+the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it through
+`hostTutorial.store`'s `whatsNextTutorialVisible`, since the state now crosses a component boundary.
+
 ## Screens (`src/screens`) — grouped by flow
 | Flow | Files | Purpose |
 |---|---|---|
@@ -65,7 +75,7 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 | `lastChallenge.store.ts` | `useLastChallengeStore` | Remembers the last opened challenge (persist). |
 | `lastSeen.store.ts` | `useLastSeenStore` | Per-challenge last-seen timestamps → unread counts (persist). |
 | `firebaseAuth.store.ts` | `useFirebaseAuthStore` | `isSignedIn` — whether the Firebase custom-token sign-in has landed. **Not persisted** (a Firebase session is not something to restore from disk). Written only by `useFirebaseAuth`; read as a gate by every RTDB subscriber. |
-| `hostTutorial.store.ts` | `useHostTutorialStore` | Host onboarding tutorial progress (persist). |
+| `hostTutorial.store.ts` | `useHostTutorialStore` | Host onboarding tutorial progress. Only the two `completed*` flags persist; `whatsNextTutorialVisible` is in-memory and exists so `BingoScreen` can trigger a tutorial that `LayoutWrapper` renders. |
 | `welcome.store.ts` | `useWelcomeScreenStore` | First-run welcome seen flag (persist). |
 
 ## Hooks (`src/hooks`)
@@ -91,7 +101,15 @@ Compose services + stores (barrel `index.ts`). Key ones:
   on any edit, and discards stale in-flight responses via a request-id ref. See
   `docs/features/promo-codes.md`.
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
-- `useWhatsNextTutorial` — host tutorial stepper (over `hostTutorial.store`). `useToast` — toast API (see `provider/toast.provider`).
+- `useWhatsNextTutorial` / `useCardSetupTutorial` — the two host-tutorial steppers (both over
+  `hostTutorial.store`). Each owns its step list, step index and handlers, so the caller only wires
+  refs to `HostTutorialOverlay`, and both return the same `dismiss` for Skip and "Got it" since both
+  mark the tutorial completed. They differ in where visibility lives: `useCardSetupTutorial` holds it
+  locally and owns the 500 ms delayed auto-show (gated on store hydration + a `ready` flag for "cards
+  loaded"), because screen and overlay are the same component; `useWhatsNextTutorial` reads it from
+  the store and resets its step index when it flips on, because the trigger (`BingoScreen`) and the
+  renderer (`LayoutWrapper`) are different components. Steps are built with `utils/measure-target`.
+  `useToast` — toast API (see `provider/toast.provider`).
 
 ## Types (`src/types`)
 Client-side API/UI contract types, one file per domain, re-exported by `index.ts`. As with admin
@@ -116,9 +134,58 @@ and use camelCase client shapes — treat the domain package as the source of tr
 | `date.utils.ts` | `getNextOccurrenceOfDay`, `getTimeRemaining`, `getWeekStartDate` | Timezone-aware (`moment-timezone`) date math; also re-exports the pure day/countdown helpers from `@healthbingo/utils`. |
 | `firebase.ts` | `getDatabase`, `getRealtimeDatabaseRef(path)`, `getMessagingSafe()` | RTDB + messaging accessors (`getMessagingSafe` returns null when unavailable, e.g. no Play services). |
 | `appleAuth.ts` | `requestAppleCredential`, `isAppleCancel(err)` | Sign in with Apple credential request + user-cancel detection. |
+| `measure-target.ts` | `measureRefTarget(ref)` | Adapts a ref to the `measureTarget` shape `HostTutorialOverlay` expects. **It must use `measureInWindow`, not `measure`** — the overlay locates its own root with `measureInWindow` and subtracts the two, and RN's two APIs do not share an origin (`measure`'s `pageX/pageY` are relative to the React root view, `measureInWindow`'s to the window). Mixing them left a constant vertical offset that put the spotlight a card-row below its target. Same API on both sides means the difference cancels whatever the origin is. Takes a structural `Measurable` so both `View` and `TouchableOpacity` refs fit; an undefined ref is a no-op (the overlay's 400 ms timeout then applies). |
+| `tooltip-position.ts` | `resolveTooltipPosition`, `TOOLTIP_EDGE_PADDING`, `TOOLTIP_TARGET_GAP` (+ `TooltipPlacement`/`TooltipRect`/`TooltipSize`/`TooltipInsets`) | Pure placement math for `HostTutorialOverlay` — no React, no RN imports, so it is unit-checkable. Given the target rect, tooltip size, screen size and safe-area insets it returns `{x, y, placement}`: it tries the requested side, **flips** to the opposite side when that side has no room, falls back to `bottom`/`top` when neither horizontal side fits, and finally **clamps both axes** into the inset-aware safe box (`inset + padding` … `screen − inset − padding − size`). A `null` target (measurement never arrived) centres the tooltip. Clamping is `min > max ? min : …` so a tooltip taller than the safe box pins to the top edge instead of inverting. |
 
 ## Components (`src/components`) — grouped by domain
 - `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `PromoCodeField` (promo input + tri-state validate button, paired with `usePromoCode`), `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
+  - **`HostTutorialOverlay` — organizer coach-marks.** Dimmed backdrop, rounded-rect spotlight around
+    the step's target, and `TutorialTooltipCard` — the 280-wide card (title, description, Skip /
+    Next-or-"Got it") which owns `TUTORIAL_TOOLTIP_WIDTH` and reports its own height via the
+    `onLayout` the overlay passes down. Steps come from the caller, each supplying
+    `measureTarget(callback)` and an optional `tooltipPosition`: `useCardSetupTutorial` (four) and
+    `useWhatsNextTutorial` (three).
+  - **It is an in-window overlay, not a `Modal` — deliberately.** Targets are located with
+    `View.measure()`, whose `pageX/pageY` are relative to the **app window**; a RN `Modal` is a
+    separate window, so on Android its contents are offset from those coordinates by the status-bar
+    height (the app window is edge-to-edge under `targetSdkVersion 35`, the modal window is not), and
+    the offset flips sign on pre-Android-15 devices. Both the misplaced spotlight and the tooltip
+    clipped off the bottom edge traced back to that. The overlay is now an `absoluteFillObject` view
+    in the same tree as its targets, so there is one coordinate space.
+  - **The overlay's own box is the ground truth, not the window.** `AppNavigator` gives every screen
+    `contentStyle: {paddingTop: insets.top, paddingBottom: insets.bottom}`, and an absolutely
+    positioned child is laid out against its parent's **padding box** — so the overlay is shorter than
+    the window, and clamping against `useWindowDimensions()` let the tooltip overshoot the box and get
+    clipped. `measureInWindow` on the overlay root yields `frame`; targets are converted into that
+    local space (`target − frame.origin`) and clamped against `frame`'s size — and because both sides
+    of that subtraction use `measureInWindow` (see `utils/measure-target`), the origin cancels rather
+    than having to be reasoned about. Safe-area insets are
+    applied only as the *overlap* between the system bars and the box — e.g.
+    `max(0, frame.y + frame.height − (window.height − insets.bottom))` — which is 0 while the
+    navigator already pads, and becomes the real inset automatically if that padding ever goes away.
+    No inset is ever counted twice, and nothing depends on the window and the overlay agreeing.
+    Two consequences of leaving `Modal` behind, both handled: it needs `elevation: 30` (plus
+    `zIndex`) because **Android paints by elevation, not document order**, and `BingoCard` sits at
+    `elevation: 12`; and the hardware back button is caught with a `BackHandler` subscription (routed
+    to `onSkip`) instead of `onRequestClose`.
+  - **Positioning.** Window size from `useWindowDimensions` (not a `Dimensions.get` snapshot, so
+    rotation re-lays-out) and insets from `useSafeAreaInsets` feed `resolveTooltipPosition`
+    (`utils/tooltip-position.ts`), which owns the flip/clamp maths. The tooltip's own height comes
+    from **`onLayout`**, never `View.measure()` — `measure()` on a view inside a `Modal` returns zeros
+    on some Android devices, and a zero height put the card's top at the screen bottom, rendering it
+    half off-screen. Until a height is known the card is laid out but held at `opacity: 0` with
+    `pointerEvents="none"`, so no frame is painted at the wrong position.
+  - **Target measurement.** A step effect (keyed on `visible` + `currentStep` + window size, reading
+    the step through a ref because callers rebuild the step array every render) clears the previous
+    target, calls `measureTarget`, and ignores zero-sized results. If nothing arrives within 400 ms
+    the tooltip falls back to screen-centre with no spotlight, instead of the old behaviour of
+    rendering nothing at all. Every view a step measures must set **`collapsable={false}`**
+    (`BingoBoard`'s container, progress section and first card; `CardSetup`'s reset wrapper;
+    `WeekTabBar`'s root) — Android collapses layout-only views out of the native tree, and
+    `measure()` on one never calls back.
+  - **Mount it where every target of every step is inside its box.** The overlay can only dim and
+    spotlight what it covers, so it belongs at the common ancestor of the whole step list — see
+    `LayoutWrapper` under *Navigation* for the play-challenge case.
 - `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`.
 - `challenge/` — create-wizard field controls: `TitleInput`, `CategorySelector`, `DurationSelector`, `StartingDaySelector`, `BoardLayout`.
   - **`StartingDaySelector.startImmediately` is optional and self-deriving.** When omitted it computes

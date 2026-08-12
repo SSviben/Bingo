@@ -8,6 +8,20 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-11 — Host tutorial tooltip landed off-screen; the overlay left `Modal` behind
+
+**Task:** bug fix + refactor. **Apps:** mobile, docs. **No migration.**
+Coach-mark tooltips rendered half off-screen and spotlit the wrong view — every cause was a
+coordinate space that did not match the one being clamped against: a height from `View.measure()`
+inside a `Modal` (zeros on Android), a `Modal` being a separate window, `AppNavigator` padding every
+screen via `contentStyle` so the overlay box ≠ the window, and `measure()` vs `measureInWindow`
+origins being mixed across one subtraction. `HostTutorialOverlay` is now an in-window overlay clamped
+against **its own measured box**, with all measurement on `measureInWindow`; maths moved to the pure
+`utils/tooltip-position.ts`, the card to `TutorialTooltipCard`. The Bingo tutorial moved up to
+`PlayChallengeNavigator`'s `LayoutWrapper` — two of its steps point at footer icons, outside a
+screen-mounted overlay's box — leaving `BingoScreen` to trigger it via `hostTutorial.store`;
+`useCardSetupTutorial` owns `CardSetup`'s steps (450 → 305 lines). Rules: `modules/mobile.md`.
+
 ## 2026-08-11 — Local mobile runs now force the dev env instead of inheriting working-tree state
 
 **Task:** update. **Apps:** mobile, docs. **No migration.**
@@ -296,22 +310,10 @@ magic-UUID item: it's inlined in 6 places across 4 files, not 2.
 ## 2026-08-05 — Docs: compressed the history files + `CLAUDE.md`, added a compression rule
 
 **Task:** refactor / doc sync. **Apps:** docs only. **No code changes.**
-
-`docs/` was 4,796 lines, **39% of it history** written as full narrative investigations that
-duplicated each other. `known-issues.md` 453 → ~140 (resolved entries deleted, numbers kept stable,
-#12 split into `12a`–`12d`); `changelog.md` 1,399 → ~250; `CLAUDE.md` 330 → 200 (three numbered
-workflows collapsed into **The Core Loop** + three **Task-Type Deltas**, every rule surviving).
-
-Durable lessons were **promoted before deletion** into `deployment.md` — the *Fastlane &
-install-order rules* section, the rbenv non-interactive caveat, and the four-var Firebase note. Also
-corrected a stale blocker there: `npm run lint` was documented as failing on 36 backend errors but
-reports **0 errors / 13 warnings**.
-
-The rule set that keeps this from recurring is now `CLAUDE.md` § **Document Compression**: reference
-docs scale with the code uncapped, history docs are capped (`known-issues.md` 200, `changelog.md`
-300, `CLAUDE.md` 200), and two principles govern — **one fact, one home** and **promote before
-deleting**. Reference docs were deliberately untouched; five cross-references into deleted issue
-numbers were repaired.
+`docs/` was 4,796 lines, 39% of it duplicated history narrative: `known-issues.md` 453 → ~140 (#12
+split into `12a`–`12d`), `changelog.md` 1,399 → ~250, `CLAUDE.md` 330 → 200. Durable lessons were
+promoted into `deployment.md` first. The rules that keep it from recurring are `CLAUDE.md` §
+**Document Compression** (which owns the current caps).
 
 ## 2026-08-05 — Deleted the mobile scaffold test; it was blocking every `backend-stage` deploy
 
@@ -395,5 +397,4 @@ into it (`decisions/0002`).
 **2026-06-27** — Fixed `npm run dev` (Turbo workspace resolution) · synced Apple IAP + Sign in with
 Apple from `bingo`.
 
-**2026-06-19** — **Monorepo port from `bingo`** (`decisions/0001`) · populated `packages/*` with real
-shared code.
+**2026-06-19** — **Monorepo port from `bingo`** (`decisions/0001`) · populated `packages/*` with real shared code.

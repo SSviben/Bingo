@@ -5,12 +5,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 type HostTutorialState = {
   completedCardSetupTutorial: boolean;
   completedWhatsNextTutorial: boolean;
+  whatsNextTutorialVisible: boolean;
   hasHydrated: boolean;
 };
 
 type HostTutorialActions = {
   setCardSetupTutorialCompleted: (completed: boolean) => void;
   setWhatsNextTutorialCompleted: (completed: boolean) => void;
+  setWhatsNextTutorialVisible: (visible: boolean) => void;
   setHasHydrated: (hydrated: boolean) => void;
   reset: () => void;
 };
@@ -20,6 +22,7 @@ export type HostTutorialStore = HostTutorialState & HostTutorialActions;
 const initialState: HostTutorialState = {
   completedCardSetupTutorial: false,
   completedWhatsNextTutorial: false,
+  whatsNextTutorialVisible: false,
   hasHydrated: false,
 };
 
@@ -34,6 +37,10 @@ export const useHostTutorialStore = create<HostTutorialStore>()(
 
       setWhatsNextTutorialCompleted: (completed: boolean) => {
         set({ completedWhatsNextTutorial: completed });
+      },
+
+      setWhatsNextTutorialVisible: (visible: boolean) => {
+        set({ whatsNextTutorialVisible: visible });
       },
 
       setHasHydrated: (hydrated: boolean) => {

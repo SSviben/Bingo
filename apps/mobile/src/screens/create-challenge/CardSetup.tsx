@@ -18,8 +18,8 @@ import { Footer, Header } from '../../components/create-challenge';
 import { DashboardHeader } from '../../components/dashboard';
 import { AddCustomCardModal } from '../../components/play-challenge';
 import { SCREEN_NAMES } from '../../constants/screens';
-import { useCards } from '../../hooks';
-import { useCreateStore, useHostTutorialStore } from '../../store';
+import { useCardSetupTutorial, useCards } from '../../hooks';
+import { useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 import { BingoCard } from '../../types';
 
@@ -29,18 +29,25 @@ export const CardSetup: React.FC = () => {
   const { cards, loading } = useCards(categoryId as string);
   const [showAddCustomModal, setShowAddCustomModal] = useState(false);
 
-  const {
-    completedCardSetupTutorial,
-    setCardSetupTutorialCompleted,
-    hasHydrated,
-  } = useHostTutorialStore();
-  const [tutorialStep, setTutorialStep] = useState(0);
-  const [showTutorial, setShowTutorial] = useState(false);
-
   const boardContainerRef = useRef<View>(null);
   const firstCardRef = useRef<View>(null);
   const progressSectionRef = useRef<View>(null);
   const resetButtonRef = useRef<View>(null);
+
+  const {
+    showTutorial,
+    tutorialStep,
+    tutorialSteps,
+    handleNext: handleTutorialNext,
+    handleSkip: handleTutorialSkip,
+    handleComplete: handleTutorialComplete,
+  } = useCardSetupTutorial({
+    ready: !loading && !!cards && cards.length > 0,
+    boardContainerRef,
+    firstCardRef,
+    progressSectionRef,
+    resetButtonRef,
+  });
 
   useEffect(() => {
     if (cards && cards.length > 0) {
@@ -54,20 +61,6 @@ export const CardSetup: React.FC = () => {
       );
     }
   }, [cards, setBingoCards]);
-
-  useEffect(() => {
-    if (
-      hasHydrated &&
-      !completedCardSetupTutorial &&
-      !loading &&
-      cards &&
-      cards.length > 0
-    ) {
-      setTimeout(() => {
-        setShowTutorial(true);
-      }, 500);
-    }
-  }, [hasHydrated, completedCardSetupTutorial, loading, cards]);
 
   const selectedCardsCount = useMemo(
     () => bingoCards.reduce((total, card) => total + card.count, 0),
@@ -121,144 +114,6 @@ export const CardSetup: React.FC = () => {
       };
       setBingoCards(prev => [...prev, newCard]);
     }
-  };
-
-  const tutorialSteps = [
-    {
-      id: 'card-selection',
-      title: 'Build your Bingo board your way',
-      description:
-        'Start with our default cards, or choose Custom Cards to create your own challenges.',
-      measureTarget: (
-        callback: (layout: {
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-        }) => void
-      ) => {
-        if (boardContainerRef.current) {
-          boardContainerRef.current.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        }
-      },
-      tooltipPosition: 'bottom' as const,
-    },
-    {
-      id: 'add-cards',
-      title: 'Tap to add cards',
-      description:
-        'Tap a card to add it to your board.\n\nWant the same card more than once? Just tap it again.',
-      measureTarget: (
-        callback: (layout: {
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-        }) => void
-      ) => {
-        if (firstCardRef.current) {
-          firstCardRef.current.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        }
-      },
-      tooltipPosition: 'right' as const,
-    },
-    {
-      id: 'card-counter',
-      title: "You're building your board",
-      description:
-        "This counter shows how many cards you've added.\n\nYour board is ready when it's full.",
-      measureTarget: (
-        callback: (layout: {
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-        }) => void
-      ) => {
-        if (progressSectionRef.current) {
-          progressSectionRef.current.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        }
-      },
-      tooltipPosition: 'bottom' as const,
-    },
-    {
-      id: 'reset',
-      title: 'Need a fresh start?',
-      description: 'Tap Reset to clear your board and rebuild it anytime.',
-      measureTarget: (
-        callback: (layout: {
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-        }) => void
-      ) => {
-        if (resetButtonRef.current) {
-          resetButtonRef.current.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        }
-      },
-      tooltipPosition: 'top' as const,
-    },
-  ];
-
-  const handleTutorialNext = () => {
-    if (tutorialStep < tutorialSteps.length - 1) {
-      setTutorialStep(tutorialStep + 1);
-    }
-  };
-
-  const handleTutorialSkip = () => {
-    setShowTutorial(false);
-    setCardSetupTutorialCompleted(true);
-  };
-
-  const handleTutorialComplete = () => {
-    setShowTutorial(false);
-    setCardSetupTutorialCompleted(true);
   };
 
   return (
@@ -323,7 +178,11 @@ export const CardSetup: React.FC = () => {
 
             <Footer>
               <View style={styles.buttonGroup}>
-                <View ref={resetButtonRef} style={styles.resetButtonContainer}>
+                <View
+                  ref={resetButtonRef}
+                  collapsable={false}
+                  style={styles.resetButtonContainer}
+                >
                   <TouchableOpacity
                     onPress={handleReset}
                     style={styles.resetButton}

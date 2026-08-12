@@ -58,7 +58,7 @@ export const WeekTabBar = forwardRef<View, Props>(
     };
 
     return (
-      <View ref={ref} style={styles.container}>
+      <View ref={ref} collapsable={false} style={styles.container}>
         <ScrollView
           ref={scrollViewRef}
           horizontal

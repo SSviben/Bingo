@@ -1,12 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   BingoBoard,
@@ -15,7 +9,6 @@ import {
   BoardSavedConfirmationModal,
   CelebrationModal,
   CountdownTimer,
-  HostTutorialOverlay,
   LoadingCard,
   WelcomeModal,
 } from '../../components/common';
@@ -25,12 +18,7 @@ import {
   SetupModeActions,
   WeekTabBar,
 } from '../../components/play-challenge';
-import {
-  useBingoData,
-  useBingoProgress,
-  useBoardSetup,
-  useWhatsNextTutorial,
-} from '../../hooks';
+import { useBingoData, useBingoProgress, useBoardSetup } from '../../hooks';
 import { createProgress } from '../../services';
 import { playLetsGoSound } from '../../services/sound.service';
 import { useChallengesStore, useHostTutorialStore } from '../../store';
@@ -38,21 +26,14 @@ import { COLORS, FONTS } from '../../theme';
 import { getNextOccurrenceOfDay, getWeekStartDate } from '../../utils/date.utils';
 
 interface BingoScreenProps {
-  invitePlayersTabRef?: React.RefObject<
-    React.ElementRef<typeof TouchableOpacity>
-  >;
-  chatTabRef?: React.RefObject<React.ElementRef<typeof TouchableOpacity>>;
+  weekTabBarRef?: React.RefObject<View | null>;
 }
 
-export const BingoScreen: React.FC<BingoScreenProps> = ({
-  invitePlayersTabRef,
-  chatTabRef,
-}) => {
+export const BingoScreen: React.FC<BingoScreenProps> = ({ weekTabBarRef }) => {
   const { selectedChallenge } = useChallengesStore();
-  const { setWhatsNextTutorialCompleted } = useHostTutorialStore();
+  const { setWhatsNextTutorialVisible } = useHostTutorialStore();
   const isFinished = selectedChallenge?.status === 'finish' || selectedChallenge?.status === 'finishing';
   const isFocused = useIsFocused();
-  const weekTabBarRef = useRef<View>(null);
 
   const [selectedWeek, setSelectedWeek] = useState<number>(
     selectedChallenge?.current_week || 1
@@ -179,17 +160,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
   ]);
 
   const shouldShowTutorialValue = shouldShowTutorial();
-  const {
-    showTutorial,
-    setShowTutorial,
-    tutorialStep,
-    tutorialSteps,
-    handleNext: handleTutorialNext,
-  } = useWhatsNextTutorial({
-    weekTabBarRef,
-    invitePlayersTabRef,
-    chatTabRef,
-  });
 
   useEffect(() => {
     setShowCelebrationModal(false);
@@ -210,7 +180,7 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
       selectedChallenge?.is_organizer
     ) {
       const timer = setTimeout(() => {
-        setShowTutorial(true);
+        setWhatsNextTutorialVisible(true);
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -218,7 +188,7 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
     shouldShowTutorialValue,
     isFocused,
     selectedChallenge?.is_organizer,
-    setShowTutorial,
+    setWhatsNextTutorialVisible,
   ]);
 
   const handleLetsGo = async () => {
@@ -230,16 +200,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
     } finally {
       setShowWelcomeModal(false);
     }
-  };
-
-  const handleTutorialSkip = () => {
-    setShowTutorial(false);
-    setWhatsNextTutorialCompleted(true);
-  };
-
-  const handleTutorialComplete = () => {
-    setShowTutorial(false);
-    setWhatsNextTutorialCompleted(true);
   };
 
   return (
@@ -352,15 +312,6 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({
         weekNumber={boardSavedWeek || selectedWeek}
         startDate={weekStartDate}
         status={boardStatus}
-      />
-
-      <HostTutorialOverlay
-        visible={showTutorial}
-        steps={tutorialSteps}
-        currentStep={tutorialStep}
-        onNext={handleTutorialNext}
-        onSkip={handleTutorialSkip}
-        onComplete={handleTutorialComplete}
       />
 
       <LoadingCard

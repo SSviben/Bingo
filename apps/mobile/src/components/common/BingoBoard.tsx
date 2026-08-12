@@ -43,6 +43,7 @@ const BingoRow = ({
           <View
             key={`${card.id}-${index}`}
             ref={isFirstCard ? firstCardRef : undefined}
+            collapsable={isFirstCard ? false : undefined}
           >
             <BingoCard
               color={card.color}
@@ -109,8 +110,16 @@ export const BingoBoard: React.FC<BingoBoardProps> = ({
   );
 
   return (
-    <View ref={boardContainerRef} style={styles.gridContainer}>
-      <View ref={progressSectionRef} style={styles.progressSection}>
+    <View
+      ref={boardContainerRef}
+      collapsable={false}
+      style={styles.gridContainer}
+    >
+      <View
+        ref={progressSectionRef}
+        collapsable={false}
+        style={styles.progressSection}
+      >
         <Text style={styles.progressText}>
           {selectedCount} of {totalCount} tasks{' '}
           {mode === 'setup' ? 'selected' : 'done'}

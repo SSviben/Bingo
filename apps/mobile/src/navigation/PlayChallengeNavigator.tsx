@@ -1,8 +1,10 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useRef } from 'react';
 import { TouchableOpacity, View } from 'react-native';
+import { HostTutorialOverlay } from '../components/common';
 import { Footer, Header } from '../components/play-challenge';
 import { SCREEN_NAMES } from '../constants/screens';
+import { useWhatsNextTutorial } from '../hooks';
 import { BingoScreen, ChatScreen, LeaderboardScreen, ParticipantManagementScreen, SettingsScreen, WeighInScreen } from '../screens/play-challenge';
 import { useChallengesStore, useLastChallengeStore } from '../store';
 import { ChallengeStackParamList } from '../types/navigation.type';
@@ -16,19 +18,39 @@ export const LayoutWrapper = (Component: React.ComponentType<any>) => {
 
     const invitePlayersTabRef = useRef<React.ComponentRef<typeof TouchableOpacity>>(null);
     const chatTabRef = useRef<React.ComponentRef<typeof TouchableOpacity>>(null);
+    const weekTabBarRef = useRef<View>(null);
+
+    const isBingoTab = props.route.name === SCREEN_NAMES._PLAY_CHALLENGE.BINGO;
+    const {
+      showTutorial,
+      tutorialStep,
+      tutorialSteps,
+      handleNext,
+      handleSkip,
+      handleComplete,
+    } = useWhatsNextTutorial({
+      weekTabBarRef,
+      invitePlayersTabRef,
+      chatTabRef,
+    });
 
     return (
       <View style={{ flex: 1 }}>
         <Header title={title} />
-        <Component
-          {...props}
-          invitePlayersTabRef={invitePlayersTabRef}
-          chatTabRef={chatTabRef}
-        />
+        <Component {...props} weekTabBarRef={weekTabBarRef} />
         <Footer
           currentRoute={props.route.name}
           invitePlayersTabRef={invitePlayersTabRef}
           chatTabRef={chatTabRef}
+        />
+
+        <HostTutorialOverlay
+          visible={showTutorial && isBingoTab}
+          steps={tutorialSteps}
+          currentStep={tutorialStep}
+          onNext={handleNext}
+          onSkip={handleSkip}
+          onComplete={handleComplete}
         />
       </View>
     );

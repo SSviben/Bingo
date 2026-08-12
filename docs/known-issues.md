@@ -60,16 +60,21 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
 - **Admin** (`src/pages`, ≤300) — 3 files: `ChallengeManagement.tsx` (445), `Revenue.tsx` (397),
   `PromoCodeManagement.tsx` (354). These carry tangled page state, so they were excluded from the
   "safe files only" pass. No admin hook/service/store exceeds the logic budget.
-- **Mobile** (`src/`, UI ≤300) — 16 files: `screens/play-challenge/Chat.tsx` (530),
-  `screens/play-challenge/Leaderboard.tsx` (475), `screens/play-challenge/Bingo.tsx` (449),
-  `screens/create-challenge/CardSetup.tsx` (446), `components/play-challenge/Sidebar.tsx` (418),
+- **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
+  `screens/play-challenge/Leaderboard.tsx` (475),
+  `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
   `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (389),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (375),
   `components/play-challenge/InviteModal.tsx` (363), `screens/dashboard/Profile.tsx` (330),
   `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (319),
-  `components/play-challenge/PaymentModal.tsx` (313), `components/common/HostTutorialOverlay.tsx` (305),
+  `components/play-challenge/PaymentModal.tsx` (313),
+  `screens/create-challenge/CardSetup.tsx` (305),
   `components/play-challenge/AddCustomCardModal.tsx` (301).
+  (2026-08-11: `components/common/HostTutorialOverlay.tsx` left the list, 305 → 286, when the
+  placement maths moved to `utils/tooltip-position.ts` and the card to `TutorialTooltipCard.tsx`.
+  `CardSetup.tsx` 450 → 305 and `Bingo.tsx` 449 → 400 the same day, both by moving their tutorial
+  wiring into hooks — so those two are now marginal rather than the worst offenders.)
 - **Mobile** (`src/`, logic ≤200) — 3 files: `services/sound.service.ts` (343), `hooks/useAuth.ts` (266),
   `hooks/useBingoData.ts` (238).
 

@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
-import { useChallengesStore } from '../store';
-import { getNextOccurrenceOfDay } from '../utils/date.utils';
+import type { TutorialStep } from '../components/common/HostTutorialOverlay';
+import { useChallengesStore, useHostTutorialStore } from '../store';
+import { measureRefTarget } from '../utils/measure-target';
+
+type TabRef = React.RefObject<React.ComponentRef<
+  typeof TouchableOpacity
+> | null>;
 
 interface UseWhatsNextTutorialProps {
   weekTabBarRef: React.RefObject<View | null>;
-  invitePlayersTabRef?: React.RefObject<
-    React.ElementRef<typeof TouchableOpacity>
-  >;
-  chatTabRef?: React.RefObject<React.ElementRef<typeof TouchableOpacity>>;
+  invitePlayersTabRef?: TabRef;
+  chatTabRef?: TabRef;
 }
 
 export const useWhatsNextTutorial = ({
@@ -17,18 +20,23 @@ export const useWhatsNextTutorial = ({
   chatTabRef,
 }: UseWhatsNextTutorialProps) => {
   const { selectedChallenge } = useChallengesStore();
-  const [showTutorial, setShowTutorial] = useState(false);
+  const {
+    whatsNextTutorialVisible,
+    setWhatsNextTutorialVisible,
+    setWhatsNextTutorialCompleted,
+  } = useHostTutorialStore();
   const [tutorialStep, setTutorialStep] = useState(0);
 
-  const challengeStartDate = useMemo(() => {
-    if (!selectedChallenge?.starting_day_of_week) {
-      return null;
+  useEffect(() => {
+    if (whatsNextTutorialVisible) {
+      setTutorialStep(0);
     }
-    return getNextOccurrenceOfDay(selectedChallenge.starting_day_of_week);
-  }, [selectedChallenge?.starting_day_of_week]);
+  }, [whatsNextTutorialVisible]);
 
-  const tutorialSteps = useMemo(() => {
-    if (!selectedChallenge) return [];
+  const tutorialSteps: TutorialStep[] = useMemo(() => {
+    if (!selectedChallenge) {
+      return [];
+    }
 
     return [
       {
@@ -36,84 +44,24 @@ export const useWhatsNextTutorial = ({
         title: 'Build next board',
         description:
           'Use the week tabs at the top to build boards for future weeks.',
-        measureTarget: (
-          callback: (layout: {
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-          }) => void
-        ) => {
-          weekTabBarRef.current?.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        },
-        tooltipPosition: 'bottom' as const,
+        measureTarget: measureRefTarget(weekTabBarRef),
+        tooltipPosition: 'bottom',
       },
       {
         id: 'invite-players',
         title: 'Invite players',
         description:
           'Tap the person icon in the footer to add players to your challenge.',
-        measureTarget: (
-          callback: (layout: {
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-          }) => void
-        ) => {
-          invitePlayersTabRef?.current?.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        },
-        tooltipPosition: 'top' as const,
+        measureTarget: measureRefTarget(invitePlayersTabRef),
+        tooltipPosition: 'top',
       },
       {
         id: 'send-message',
         title: 'Send a welcome message',
         description:
           'Use the chat tab to send a group message and get players excited!',
-        measureTarget: (
-          callback: (layout: {
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-          }) => void
-        ) => {
-          chatTabRef?.current?.measure(
-            (
-              _x: number,
-              _y: number,
-              width: number,
-              height: number,
-              pageX: number,
-              pageY: number
-            ) => {
-              callback({ x: pageX, y: pageY, width, height });
-            }
-          );
-        },
-        tooltipPosition: 'top' as const,
+        measureTarget: measureRefTarget(chatTabRef),
+        tooltipPosition: 'top',
       },
     ];
   }, [selectedChallenge, weekTabBarRef, invitePlayersTabRef, chatTabRef]);
@@ -124,13 +72,17 @@ export const useWhatsNextTutorial = ({
     }
   };
 
+  const dismiss = () => {
+    setWhatsNextTutorialVisible(false);
+    setWhatsNextTutorialCompleted(true);
+  };
+
   return {
-    showTutorial,
-    setShowTutorial,
+    showTutorial: whatsNextTutorialVisible,
     tutorialStep,
-    setTutorialStep,
     tutorialSteps,
     handleNext,
-    challengeStartDate,
+    handleSkip: dismiss,
+    handleComplete: dismiss,
   };
 };
