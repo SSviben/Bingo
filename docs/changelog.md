@@ -21,6 +21,11 @@ Forcing 8.x cannot work (`RNIapModule.kt` uses three APIs removed in Billing 8),
 policy reasoning and the resulting `Platform.OS === 'ios'` call-site constraint live in
 `features/challenge-payments.md`.
 
+Shipping that fix then hit an unrelated CI failure: `gradlew` 503'd fetching its own distribution from
+GitHub's release CDN, killing the Play release before compilation. The Android job had **no** Gradle
+cache, so every release re-downloaded ~180MB. Added `gradle/actions/setup-gradle` plus a retrying
+wrapper warm-up to `.github/workflows/mobile.yml`; rationale in `deployment.md`.
+
 ## 2026-08-11 — Host tutorial tooltip landed off-screen; the overlay left `Modal` behind
 
 **Task:** bug fix + refactor. **Apps:** mobile, docs. **No migration.**

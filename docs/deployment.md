@@ -191,6 +191,18 @@ Fastfile are deliberately built, not open issues.
   `build.gradle`'s `versionCode` line in the CI checkout only — mirroring how `increment_build_number`
   edits the iOS project file. `versionName` is untouched (Play doesn't enforce uniqueness on it), so
   bumping it stays a product decision.
+
+  A **failed** Android run therefore leaves nothing to clean up — the bump lives only in that run's
+  checkout, and a re-run recomputes it from the live track codes. Never hand-edit `versionCode` to
+  "recover" a failed release.
+- **The Android job caches Gradle and warms the wrapper before Fastlane.** `gradle/actions/setup-gradle`
+  (with `cache-read-only: false`, so `workflow_dispatch` runs off `dev` still populate the cache — the
+  action defaults to read-only outside the default branch) caches `~/.gradle` including the wrapper
+  distribution. A separate step then runs `./gradlew --version` with three attempts and backoff. Both
+  exist because `gradlew` downloads `gradle-<ver>-all.zip` from `services.gradle.org`, which redirects
+  to GitHub's release CDN: on 2026-08-12 that CDN returned **503** and killed a Play release before
+  compilation started. The cache removes the download on warm runs; the retry covers a cold cache and
+  isolates a bootstrap failure from the long build, so a transient CDN blip cannot fail a release.
 - **The `ios` lane repoints code signing before `build_app`.** `ios/HealthBingo.xcodeproj`'s Release
   config is `CODE_SIGN_STYLE = Manual` with a stale hardcoded `PROVISIONING_PROFILE_SPECIFIER`
   (`healthbingo0325`) left from manual development. `build_app`'s `export_options` only affects the

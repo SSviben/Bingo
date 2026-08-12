@@ -72,6 +72,19 @@ jobs:
           ruby-version: '3.2'
           bundler-cache: true
           working-directory: apps/mobile
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: apps/mobile/android
+          cache-read-only: false
+      - name: Warm Gradle wrapper (retries transient CDN failures)
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --version && exit 0
+            echo "gradlew bootstrap failed (attempt $attempt/3); retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          exit 1
+        working-directory: apps/mobile/android
       - name: Install root deps (builds @healthbingo/domain + @healthbingo/utils)
         run: npm ci
         working-directory: .
