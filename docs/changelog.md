@@ -8,6 +8,19 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-12 — Play Console flagged Google Play Billing 7.0.0; unlinked `react-native-iap` on Android
+
+**Task:** bug fix. **Apps:** mobile, docs. **No migration.**
+Play Console requires Billing Library ≥ 8.0.0 from 2026-08-31, and `react-native-iap@12.16.4` drags
+`billing-ktx:7.0.0` into the AAB — despite Android paying via Stripe and never invoking the module.
+Forcing 8.x cannot work (`RNIapModule.kt` uses three APIs removed in Billing 8), so
+`react-native.config.js` now sets the library's `platforms.android = null`; autolinking drops
+`RNIapPackage` and the Gradle project, and `android/app/build.gradle` sheds the now-orphaned
+`missingDimensionStrategy 'store', 'play'`. Verified `:app:releaseRuntimeClasspath` resolves with zero
+`com.android.billingclient` entries and `tsc --noEmit` clean. iOS StoreKit is untouched. The
+policy reasoning and the resulting `Platform.OS === 'ios'` call-site constraint live in
+`features/challenge-payments.md`.
+
 ## 2026-08-11 — Host tutorial tooltip landed off-screen; the overlay left `Modal` behind
 
 **Task:** bug fix + refactor. **Apps:** mobile, docs. **No migration.**

@@ -236,13 +236,14 @@ and use camelCase client shapes — treat the domain package as the source of tr
   default is **dev**; `npm run env:{dev,stage,prod}` switch it; Fastlane runs it per lane
   (`beta`→stage, `release`→prod). See `docs/features/mobile-environments.md`.
 - `metro.config.js`, `babel.config.js`, `react-native.config.js`, `app.json`, `Gemfile`.
-- Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, `react-native-iap`,
-  image-picker, `react-native-sound` (pinned `0.11.2`), vector-icons.
-- **`react-native-iap` flavor selection:** the library declares a `store` flavor dimension
-  (`amazon` / `play`). The app module has no flavors, so `android/app/build.gradle` `defaultConfig`
-  sets `missingDimensionStrategy 'store', 'play'` to consume the Google Play variant. Without it the
-  Android build fails with a variant-ambiguity error at dependency resolution. Switch to `'amazon'`
-  only for an Amazon Appstore build.
+- Native libs: `@react-native-firebase/*`, Google & Apple sign-in, Stripe, `react-native-iap`
+  (iOS only — see below), image-picker, `react-native-sound` (pinned `0.11.2`), vector-icons.
+- **`react-native-iap` is linked on iOS only.** `react-native.config.js` sets
+  `dependencies['react-native-iap'].platforms.android = null`, so autolinking omits `RNIapPackage`
+  from the generated `PackageList.java` and the library's Android Gradle project — and with it
+  `com.android.billingclient:billing-ktx` — never enters the Android build. Android pays via Stripe
+  and never calls the module; see `docs/features/challenge-payments.md` for the Play-policy reason
+  and the constraint this places on `src/services/iap.service.ts`.
 - **New Architecture is disabled** (`android/gradle.properties` `newArchEnabled=false`; iOS Podfile)
   due to legacy native module compatibility. The iOS app declares the Sign in with Apple +
   In-App Purchase entitlements (`ios/HealthBingo/HealthBingo.entitlements`).

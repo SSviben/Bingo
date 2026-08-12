@@ -9,7 +9,7 @@ import {
   requestPurchase,
 } from 'react-native-iap';
 
-// iOS-only StoreKit helper. Android uses Stripe, so this is never called there.
+// iOS-only StoreKit helper — the Android native module is deliberately unlinked in react-native.config.js.
 
 export const initIapConnection = async (): Promise<void> => {
   await initConnection();

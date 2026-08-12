@@ -85,7 +85,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 9
         versionName "1.2.0"
-        missingDimensionStrategy 'store', 'play'
     }
 
     configurations.all {

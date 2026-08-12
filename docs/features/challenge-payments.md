@@ -106,6 +106,31 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 
+## `react-native-iap` is not linked on Android (Play Billing compliance)
+`react-native-iap`'s Android project pins `com.android.billingclient:billing-ktx` to its own
+`RNIap_playBillingSdkVersion` default — **7.0.0** in 12.16.4. Google Play scans the uploaded AAB for
+that library and, from **2026-08-31**, rejects any upload below **8.0.0**; the app was flagged in Play
+Console for exactly this even though **Android never makes a Play Billing purchase**. Overriding the
+version to 8.x is not an option: `RNIapModule.kt` calls `queryPurchaseHistoryAsync`,
+`PurchaseHistoryRecord`, and the no-arg `enablePendingPurchases()`, all removed in Billing 8.0, so the
+Kotlin no longer compiles.
+
+The fix is therefore to keep the library off Android entirely — `react-native.config.js` sets
+`dependencies['react-native-iap'].platforms.android = null`. Autolinking then drops both `RNIapPackage`
+and the library's Gradle project, and `:app:releaseRuntimeClasspath` resolves with **zero**
+`com.android.billingclient` entries, so nothing is left for Play to flag on any future Billing deadline.
+Removing the library's Gradle project also removes its `store` flavor dimension, which is why
+`android/app/build.gradle` no longer needs `missingDimensionStrategy 'store', 'play'` — it is the only
+dependency in the tree that declared flavors.
+
+**The constraint this creates:** `src/services/iap.service.ts` has no native module on Android, so its
+four exports must stay behind a `Platform.OS === 'ios'` guard at every call site
+(`PayChallenge.tsx:142`, `UpgradeToProModal.tsx:76`). The JS side is import-safe — `react-native-iap`
+only destructures `NativeModules` at module scope and touches the native module inside functions — so
+an unguarded call fails at invocation, not at import. **If Android ever needs Play Billing** (Play
+policy requires it for digital goods sold in-app, which today go through Stripe), re-linking means
+upgrading `react-native-iap` past 12.x for a Billing 8+ native layer, not flipping this flag back.
+
 ## Plan catalogue & product IDs (shared domain constants)
 The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID defaults
 (`APPLE_PRODUCT_IDS` keyed by `CategoryPlan`, `APPLE_UPGRADE_PRODUCT_ID`) live in
