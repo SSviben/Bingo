@@ -55,14 +55,13 @@ Cloudflare Pages Functions — file-based serverless routes deployed alongside t
 Two homes:
 - **`src/assets/`** — imported through `astro:assets` `<Image>` for optimisation/hashing: `logo.png`
   (Header), `icon.png` (Footer + app mark), and `features/check-{coral,navy,green}.png` (feature-list
-  check marks). `hero-app.png` was deleted 2026-08-05 — the landing hero switched to the `public/`
-  video reel, leaving it unimported.
+  check marks). The landing hero is the `public/` video reel, not an imported image.
 - **`public/`** — served verbatim at the site root (no processing): `hero-reel.mp4` + `hero-poster.png`
   (the landing hero video + its poster), `favicon.svg` (referenced by `BaseLayout`), `robots.txt`, and
-  `llms.txt`. **`SITE.ogImage` reuses `/hero-poster.png`** as the Open Graph share image. It previously
-  named `/og-default.png`, which was never added — every social share 404'd on its preview image
-  (fixed 2026-08-05). Whatever `ogImage` names must exist in `public/`; a purpose-built share asset can
-  replace the poster later as a one-line change.
+  `llms.txt`. **`SITE.ogImage` reuses `/hero-poster.png`** as the Open Graph share image. **Whatever
+  `ogImage` names must exist in `public/`** — it once named a file that was never added, and every
+  social share 404'd its preview silently. A purpose-built share asset can replace the poster later as
+  a one-line change.
 
 ## Stack notes
 - Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`. Path alias `@/*` → `src/*`.

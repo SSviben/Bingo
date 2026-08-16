@@ -6,7 +6,47 @@ One entry per session that touches code or documents. Newest first.
 at the canonical doc that now owns the detail. Do **not** re-explain a fix here that
 `known-issues.md`, `deployment.md`, `api.md`, or a `features/*.md` already describes — that
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
-reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
+reasons. Aim for 3–8 lines.
+
+**Retention is by usefulness, not age.** An entry earns its place only while it would still change
+what a session does — typically because it records a *rejected* alternative, links causes across
+issues, or covers work not yet committed. Once its durable content lives in a canonical doc, delete
+it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
+that reason.
+
+## 2026-08-16 — Docs pass: cut decayed history, fixed a phantom file path and a stale ADR
+
+**Task:** refactor. **Apps:** docs only. **No code changes.**
+Removed the *Earlier entries* block (2026-06-19 → 2026-07-29, 74 lines) after verifying every durable
+fact in it was already owned by a canonical doc — the Heroku devDep-prune trap, Metro resolution, the
+`/api/test/*` allowlist, migration `031`, Node 24. It was pointers to pointers. Retention is now by
+usefulness rather than age, in `CLAUDE.md` § *Document Compression*; the every-session mandate now
+permits skipping an entry the canonical docs already cover, which is what produced the filler.
+
+Two real doc↔code defects fell out of the sweep, both of the kind that sends a session hunting:
+`src/config/config.ts` **never existed** (`constants/config.ts` → `config/index.ts` in one commit,
+`a51571d`) yet five reference-doc spots named it; and ADR `0003` still asserted
+`NPM_CONFIG_INCLUDE=dev` was required, contradicting `deployment.md` — amended, not rewritten.
+Reference docs were otherwise left alone: they have no line cap by rule.
+
+## 2026-08-16 — Google sign-in on **dev** Android: diagnosed `DEVELOPER_ERROR`, made it visible
+
+**Task:** bug fix. **Apps:** mobile, docs. **No migration.**
+Dev builds failed with a generic "Google Sign In failed" because `screens/auth/SignIn.tsx` matched
+only the library's four `statusCodes`, and Android's `DEVELOPER_ERROR` is not among them — it arrives
+as the raw string `'10'`. Added that branch; the toast then confirmed the cause on a device. No OAuth
+client in `healthbingo-production` covers the **debug keystore's** SHA-1, so Play Services rejects the
+APK locally and nothing reaches the backend. **Production sign-in works**, which isolates it: dev and
+prod share package and `webClientId` and differ only in signing certificate. Dead ends ruled out and
+recorded so they aren't re-investigated — the `env/*/google-services.json` project mismatch is
+irrelevant (that file is FCM/RTDB only; `@react-native-google-signin` uses the runtime `webClientId`),
+iOS is unaffected, and Play App Signing needs no extra client. Registering the debug key was itself
+blocked — the (package, SHA-1) pair is globally unique and was still reserved by the legacy
+`health-bingo-a4f88` project deleted on 2026-08-04 (`a11417e`), GCP soft-deleting for 30 days, which
+also dates the regression exactly. Freeing it and creating "Android — debug keystore" **fixed dev**
+(verified on device); stage stays untested. Client topology, both fingerprints, and the
+delete-clients-before-deleting-a-project rule now in `features/user-auth.md` § *Google OAuth clients*.
+`tsc --noEmit` clean.
 
 ## 2026-08-16 — Text inputs were invisible on a device in dark mode
 
@@ -307,19 +347,6 @@ on live data; this only adds a column. `is_weight_loss_challenge` keeps its name
 **mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
 Backfill confirmed on stage and prod after deploy.
 
-## 2026-08-05 — Cleared #11's cleanup batch (dead code, broken OG image, magic UUID)
-
-**Task:** refactor. **Apps:** backend, web, mobile, docs.
-
-Closed the four remaining `known-issues.md` #11 items, so #11 is gone: dead mobile
-`writeMessageNotification` deleted (the backend is sole RTDB stub writer — now a rule in
-`features/chat.md`); `SITE.ogImage` repointed off a file that never existed, so social shares stopped
-404'ing their preview; dead `hero-app.png` removed; and the weight-loss category UUID centralised out
-of 6 inlined copies — **since superseded** by the `tracks_weight` column (migration `032`).
-
-Verified with root `check` 7/7 and backend lint unchanged. The 2026-07-17 → 07-22 entries were
-compressed to one-liners in the same pass.
-
 ## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
 
 **Task:** bug fix. **Apps:** CI config + docs.
@@ -358,76 +385,3 @@ failed → `mobile.yml` went red → the promotion PR put that check on `main`'s
 the test — the untouched `react-native init` scaffold, 13 lines, **zero assertions**, never passing
 since `d7a544e` — over mocking six-plus native modules forever; `test` is now `jest
 --passWithNoTests`. Rationale in `testing.md`.
-
----
-
-## Earlier entries (compressed 2026-08-05)
-
-Full narratives for these are in git history; one line each is enough to locate them.
-
-**2026-08-04** — Mobile store releases became **manual-dispatch only** with a required `target`
-choice of the four real destinations (`push` trigger removed, four `mobile:release:*` root scripts).
-Target table and the `--ref`-vs-`target` pairing footgun live in `deployment.md`.
-
-**2026-08-04** — `/api/test/*` job triggers no longer mounted in production: three unauthenticated
-endpoints running scheduled jobs across **every** matching challenge are now behind a
-`development`/`stage` allowlist that fails *closed* on an unset `NODE_ENV` — rationale in `api.md`.
-
-**2026-08-04** — Stage/prod schemas diffed in full: **zero divergences** (15 tables / 174 columns /
-43 constraints / 45 indexes). It did surface stage's `SequelizeMeta` stuck at `030` — stage had not
-deployed since 2026-07-27, inverting the documented flow. Diff method in `deployment.md`.
-
-**2026-08-04** — Leaked Firebase key neutralized by **deleting the `health-bingo-a4f88` project**, so
-the blob in git history authenticates to nothing. Narrative + the four config vars a project move
-changes: `firebase-setup.md`, `deployment.md`.
-
-**2026-08-04** — Fixed-length promo codes + mobile auto-validation: `generateCode` returned **8–13**
-chars from `Math.random()`; now exactly `length` via `crypto.randomInt` over a 32-symbol alphabet.
-Legacy codes stay valid. See `features/promo-codes.md`.
-
-**2026-08-04** — Fixed prod paid-plan challenge creation: migration `022` typed
-`challenges.payment_intent_id` as `UUID`, but Stripe ids (`pi_…`) are not UUIDs (`22P02`) — migration
-`031` converts it to `VARCHAR(255)`. Landed with it: `errorHandler`'s 5xx logging (`modules/backend.md`)
-and mobile reading the real `{ error: { message } }` shape.
-
-**2026-07-29** — Cleared all 55 mobile ESLint errors, unblocking `mobile.yml`'s `validate` lint step;
-its **test** step stayed red for an unrelated reason (fixed 2026-08-05).
-
-**2026-07-22** — Mobile multi-environment config: `env/<env>/` files + `scripts/set-env.mjs` bake
-per-env Firebase config and backend URLs into the build, run by the Fastlane lanes (`beta` → stage,
-`release` → prod) — see `features/mobile-environments.md`, `decisions/0005` · fixed the Heroku
-release-phase migration failure by moving `sequelize-cli` out of devDependencies (Heroku prunes them
-post-build, exit 127), permanently retiring the `NPM_CONFIG_INCLUDE=dev` workaround.
-
-**2026-07-21** — Added the public account/data-deletion page Google Play requires · removed the
-unused OpenAI-backed admin-chat feature end-to-end, dropping the OpenAI dependency.
-
-**2026-07-19** — Doc↔code audit: synced docs to the `moduleResolution: node16` migration, the web
-hero switching to a video reel, and the mobile type baseline.
-
-**2026-07-17** — Mobile CI/CD confirmed green end-to-end (TestFlight + Play internal) with no manual
-intervention inside the run; all twelve Apple/Android secrets provisioned. The CI lessons it produced
-live in `deployment.md` as *Fastlane & install-order rules*.
-
-**2026-07-10** — Env centralized into a `config/` module with the Firebase credential assembled from
-discrete env vars and the key file untracked (security) · admin backend URL made env-configurable ·
-**migrated Node 20 (EOL) → Node 24 LTS** · monorepo config consistency pass after the repo merge.
-
-**2026-07-09** — Cleared the lint errors blocking the CI gate (backend + admin) · fixed the Node/npm
-engine mismatch that broke the Cloudflare build (`EBADENGINE`) · **built the CI/CD pipeline and
-deployment topology** (`deployment.md`, `decisions/0003`) · doc↔code sync + the no-inline-comments
-rule + safe file-size splits · web: header logo, 5-step flow, visual polish, Features + FAQ rewrite.
-
-**2026-07-01** — Security fix: `verifyCode` validates before mutating the account · authored the full
-data model, six `features/*.md`, and file-level module docs · added the WIP lifecycle rule.
-
-**2026-06-30** — Fixed Metro resolving `@healthbingo/{domain,utils}` and the Android `react-native-iap`
-flavor ambiguity.
-
-**2026-06-28** — Renamed `@healthbingo/types` → `@healthbingo/domain` and consolidated domain constants
-into it (`decisions/0002`).
-
-**2026-06-27** — Fixed `npm run dev` (Turbo workspace resolution) · synced Apple IAP + Sign in with
-Apple from `bingo`.
-
-**2026-06-19** — **Monorepo port from `bingo`** (`decisions/0001`) · populated `packages/*` with real shared code.

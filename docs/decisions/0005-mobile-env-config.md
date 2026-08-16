@@ -4,7 +4,7 @@
 - **Date:** 2026-07-22
 
 ## Context
-`apps/mobile` had no environment system: `src/config/config.ts` (then in `src/constants/`) hardcoded the backend URL, Stripe
+`apps/mobile` had no environment system: `src/constants/config.ts` (now `src/config/index.ts`) hardcoded the backend URL, Stripe
 key, and Google client IDs, and the repo shipped a single committed `google-services.json` +
 `GoogleService-Info.plist` pointing at the old `health-bingo-a4f88` Firebase project. New **Stage** and
 **Production** Firebase projects now exist (`docs/firebase-setup.md`), and the app must ship stage

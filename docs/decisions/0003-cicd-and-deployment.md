@@ -46,11 +46,17 @@ which have no Git integration and require Fastlane.
 - Deploy configuration for backend/web/admin lives in the Heroku and Cloudflare dashboards, not in
   the repo — the repo holds only the `Procfile`, `heroku-postbuild` script, and the CI/mobile
   workflows. `docs/deployment.md` is the canonical record of the dashboard setup.
-- The CI lint gate is blocking and the backend currently has 36 lint errors, so CI is red until that
-  debt is cleared (`docs/known-issues.md`).
+- The CI lint gate is blocking and the backend had 36 lint errors at decision time, so CI was red
+  until that debt was cleared.
 - Heroku's `release`-phase migration depends on a devDependency (`sequelize-cli`), so the Heroku apps
   must set `NPM_CONFIG_INCLUDE=dev`.
 - A legacy `apps/admin/Procfile` predated this decision (admin deploys to Cloudflare Pages, not
   Heroku); it was removed 2026-08-05 along with admin's `start` script and `serve` dependency.
+
+## Amendment — 2026-08-16: two Consequences no longer hold
+- **Lint debt is cleared**; the CI gate is green. The bullet above is decision-time context only.
+- **`NPM_CONFIG_INCLUDE=dev` is no longer required.** `sequelize-cli` moved out of devDependencies on
+  2026-07-22 so it survives Heroku's post-build devDep pruning; setting the var is harmless but
+  unnecessary. `docs/deployment.md` is authoritative.
 
 See `docs/deployment.md` for the operational detail.

@@ -60,11 +60,8 @@ export const SignInScreen: React.FC = () => {
 
   const handleGoogleSignIn = async () => {
     try {
-      console.log('handleGoogleSignIn');
       await GoogleSignin.hasPlayServices();
-      console.log('hasPlayServices');
       const userInfo = await GoogleSignin.signIn();
-      console.log('userInfo', userInfo);
       if (userInfo.data?.idToken) {
         await signInWithGoogle(userInfo.data.idToken);
         navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
@@ -76,6 +73,11 @@ export const SignInScreen: React.FC = () => {
         showToast('Sign in is already in progress', 'info');
       } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
         showToast('Play services not available', 'error');
+      } else if (error.code === '10') {
+        showToast(
+          'Google Sign In is misconfigured for this build (DEVELOPER_ERROR)',
+          'error'
+        );
       } else {
         showToast('Google Sign In failed', 'error');
       }

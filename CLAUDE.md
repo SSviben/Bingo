@@ -144,7 +144,8 @@ is not optional.
 ## Document Maintenance Rules
 
 - **Never leave docs stale.** If you changed code, you changed docs. No exceptions.
-- **`changelog.md` gets an entry every session** that modifies code or documents.
+- **`changelog.md` gets an entry every session** that modifies code or documents — unless the canonical
+  docs and the commit message already carry everything durable, in which case skip it rather than pad.
 - **The Document Map is the table of contents.** Create a doc → add it. Delete one → remove it.
 - **`README.md` reflects the current user-facing state.** Update it when anything user-visible changes.
 - **Mark unknowns** as `[UNKNOWN — needs verification]` rather than guessing.
@@ -169,7 +170,7 @@ longer exists. Their required depth is **Documentation Depth** above.
 | File | Cap | Rule |
 |---|---|---|
 | `known-issues.md` | 200 lines | **Open items only.** Delete an entry when resolved — never archive it here. Keep item numbers stable so older references resolve; suffix splits (`12a`, `12b`) instead of renumbering. |
-| `changelog.md` | 500 lines | Entries are **3–8 lines**. Compress entries older than ~6 weeks to one line. |
+| `changelog.md` | 500 lines | Entries are **3–8 lines**. Retention is by **usefulness, not age**: an entry stays only while it would still change what a session does — it records a *rejected* alternative, links causes across issues, or covers uncommitted work. Once its durable content lives in a canonical doc, delete it; `git log` holds the narrative. |
 | `CLAUDE.md` | 250 lines | Loaded every session unconditionally — the only unavoidable doc cost in the repo. |
 
 **One fact, one home.** Never write the same investigation into two documents — this is the biggest

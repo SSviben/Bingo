@@ -97,3 +97,52 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRES_IN`, `GOOGLE_CLIENT_ID`,
 `APPLE_CLIENT_ID` (bundle id), `APPLE_SERVICE_ID`, plus SMTP (Nodemailer) for verification emails. See
 `apps/backend/.env.example`.
+
+### Google OAuth clients — one project for every environment
+**All three mobile environments use the `healthbingo-production` GCP project (`838580427533`).** The
+stage project (`healthbingo-stage`, `820428742986`) has **no OAuth clients** and no configured consent
+screen; building one out would also trap dev behind a *Testing*-status allowlist. Google sign-in here
+is identity-only (no scopes reaching project data), so the clients are shared. Accepted trade-off: a
+token minted by the dev app is audience-valid at the prod backend — not a privilege leak, since the
+backend only reads an email claim and provisions a user in its own database, but auth-layer
+environment isolation is nominal, not real.
+
+| Client | ID | Consumed by |
+|---|---|---|
+| Web (server) | `838580427533-q3qp…` | `GoogleSignin.configure({ webClientId })` **and** backend `GOOGLE_CLIENT_ID` — these two **must match**, it is the `aud` claim the backend verifies |
+| iOS | `838580427533-sid0…` | `googleIosClientId` in every `env/*/app.json`; its reversed form is hardcoded as the `CFBundleURLSchemes` entry in `ios/HealthBingo/Info.plist` (correct for all environments precisely *because* the clients are shared, so `set-env.mjs` does not template it) |
+| Android | one per package + **SHA-1** pair | nothing at runtime — Play Services matches the calling APK against it |
+
+`env/*/google-services.json` and `GoogleService-Info.plist` are **irrelevant to sign-in** —
+`@react-native-google-signin/google-signin` uses the runtime `webClientId`, never those files. They
+carry FCM/RTDB config only, which is why they legitimately point at `healthbingo-stage` for dev/stage.
+
+**Android needs one OAuth client per signing certificate**, each holding a single package + SHA-1
+(they cannot be edited to add a second fingerprint). Package is `com.healthbingo` — the Android
+`applicationId`, **not** the `com.healthbingo.app` iOS bundle id. A missing client is the sole cause of
+`DEVELOPER_ERROR`, surfaced by `screens/auth/SignIn.tsx` as `error.code === '10'`
+(`CommonStatusCodes.DEVELOPER_ERROR`; the library's `statusCodes` export does **not** include it).
+Fingerprints, from `apps/mobile/android/app/`:
+
+| Keystore | SHA-1 | OAuth client |
+|---|---|---|
+| `debug.keystore` (all dev/debug builds) | `CB:40:C2:94:95:87:B2:63:8F:2A:09:06:5C:97:C1:54:0A:D4:03:0D` | "Android — debug keystore" |
+| `healthbingo-release.keystore` (upload key) | `3B:FA:80:B6:6A:52:F4:6D:D0:68:E6:5B:77:F0:7C:36:6F:3C:E0:CD` | "Android — upload keystore" |
+
+Both are in `healthbingo-production`. **Dev and prod sign-in verified working 2026-08-16; stage is
+`[UNKNOWN — needs verification]`** — it is release-signed and shares every client, so its only
+unverified dependency is `backend-stage`'s Heroku `GOOGLE_CLIENT_ID` matching the web client above.
+Play App Signing needs no additional client — whichever certificate Play ships with is already
+covered. Debug and release share the package name (`build.gradle` sets no `applicationIdSuffix`), so
+the signing certificate is the only thing distinguishing them to Google.
+
+**The (package name, SHA-1) pair is globally unique across all of Google Cloud**, and a **deleted
+project holds its reservation for the full 30-day soft-delete window**. Creating a client then fails
+with *"the Android package name and fingerprint are already in use"*, naming no culprit. This cost a
+session in Aug 2026: dev sign-in regressed the day `health-bingo-a4f88` was deleted, because that
+legacy project owned the debug key's client, and re-registering it in `healthbingo-production` was
+blocked by its own tombstone. **Before deleting a Firebase/GCP project, delete its Android OAuth
+clients first** — otherwise recover by restoring the project from IAM & Admin → Manage Resources
+(*pending deletion* filter), deleting the client, and deleting the project again. Failing that,
+regenerate `debug.keystore` for a fresh fingerprint; it is tracked in git, and changing it forces
+everyone to uninstall existing debug builds.

@@ -52,13 +52,13 @@ Written by `set-env.mjs`. Header comment marks it auto-generated. Committed with
 fresh checkout / local build needs no extra step; CI regenerates it per lane (an ephemeral working-tree
 change, never committed from CI).
 
-### `apps/mobile/src/config/config.ts` — consumer-facing constants
+### `apps/mobile/src/config/index.ts` — consumer-facing constants
 Re-exports `APP_ENV`, `API_BASE_URL`, `STRIPE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`,
 `GOOGLE_IOS_CLIENT_ID` from `./env.generated` (same export names as before). Env-invariant constants
 stay inline: `STRIPE_MERCHANT_IDENTIFIER`, `APPLE_SERVICE_ID`, `APPLE_REDIRECT_URI`,
-`APPLE_IAP_PRODUCT_IDS`, `APPLE_IAP_UPGRADE_PRODUCT_ID`, `DEFAULT_TIMEZONE`. Barrel
-`src/config/index.ts` re-exports it; every consumer imports config symbols from `../config` (the
-`src/constants` barrel no longer re-exports config).
+`APPLE_IAP_PRODUCT_IDS`, `APPLE_IAP_UPGRADE_PRODUCT_ID`, `DEFAULT_TIMEZONE`. It is both the barrel and
+the constants file — there is no separate `config.ts`. Every consumer imports config symbols from
+`../config` (the `src/constants` barrel no longer re-exports config).
 
 ### `apps/mobile/package.json` — scripts
 `env:dev` / `env:stage` / `env:prod` → `node scripts/set-env.mjs <env>`, for switching by hand.
