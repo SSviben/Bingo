@@ -26,6 +26,7 @@ export const PromoCodeField: React.FC<PromoCodeFieldProps> = ({
       <View style={styles.inputRow}>
         <TextInput
           placeholder="Enter promo code"
+          placeholderTextColor={COLORS.gray.mediumDark}
           value={value}
           onChangeText={onChangeText}
           style={styles.input}
@@ -77,6 +78,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 14,
     fontFamily: FONTS.family.poppinsRegular,
+    color: COLORS.text.primary,
     backgroundColor: COLORS.primary.white,
   },
   validateButton: {

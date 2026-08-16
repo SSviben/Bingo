@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '100%',
+    color: COLORS.text.primary,
   },
   inputWithIcon: {
     paddingRight: 44,

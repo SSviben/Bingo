@@ -47,6 +47,7 @@ export const WeightInputCard: React.FC<WeightInputCardProps> = ({
           onChangeText={onWeightChange}
           keyboardType="numeric"
           placeholder="0"
+          placeholderTextColor={COLORS.gray.mediumDark}
           selectTextOnFocus={true}
           returnKeyType="done"
           underlineColorAndroid="transparent"

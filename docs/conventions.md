@@ -84,6 +84,12 @@ editing — they differ deliberately by stack.
 - **API/native integration:** `src/services/*` (one service per backend domain, plus `fcm`,
   `firebase-chat`, `sound`). Theme in `src/theme`, shared types in `src/types`.
 - **Lint/format:** ESLint 8 (`@react-native/eslint-config`) + Prettier 2.8.8.
+- **The UI is light-only — never rely on a platform default colour.** Every `TextInput` sets an
+  explicit `color` **and** `placeholderTextColor` from `src/theme`; every `Text` on a coloured
+  surface sets `color`. Unset colours resolve from the OS theme, so on a device in dark mode they
+  render light-on-light and vanish. Both platforms are also pinned to the light appearance in native
+  config (see `docs/modules/mobile.md` § *Native config*) — that pin is the safety net, not the
+  licence to omit the style.
 - **Native config lives in `android/` and `ios/`.** `google-services.json`,
   `GoogleService-Info.plist`, and signing keystores are committed (as in the source repo) — treat
   as sensitive.

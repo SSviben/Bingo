@@ -8,6 +8,21 @@ at the canonical doc that now owns the detail. Do **not** re-explain a fix here 
 duplication is what made this file 1,400 lines. Git history holds the diffs; this file holds the
 reasons. Aim for 3–8 lines; entries older than ~six weeks get compressed to one line.
 
+## 2026-08-16 — Text inputs were invisible on a device in dark mode
+
+**Task:** bug fix. **Apps:** mobile, docs. **No migration.**
+Reported on Profile → *Display Name*: typing worked, the text did not appear. Android's `AppTheme`
+inherited `Theme.AppCompat.DayNight.NoActionBar`, so in system dark mode the platform text colour
+resolved to white — and the shared `components/common/Input.tsx` never set a `color`, leaving white
+text on the app's hardcoded white background. Fixed at both layers: `styles.xml` now uses
+`Theme.AppCompat.Light.NoActionBar` with `android:forceDarkAllowed=false` (the opt-out is required
+*because* the theme is light), iOS `Info.plist` pins `UIUserInterfaceStyle=Light` against the same
+defect, and `Input`/`PromoCodeField` gained explicit `color` + `placeholderTextColor`
+(`WeightInputCard` the placeholder only). Rationale in `modules/mobile.md` § *Native config*; the
+"never rely on a platform default colour" rule in `conventions.md` § `apps/mobile`. `tsc --noEmit`
+clean; **needs a real dark-mode device check on both platforms** — the change is native-side and
+cannot be verified from Metro alone.
+
 ## 2026-08-12 — Play Console flagged Google Play Billing 7.0.0; unlinked `react-native-iap` on Android
 
 **Task:** bug fix. **Apps:** mobile, docs. **No migration.**

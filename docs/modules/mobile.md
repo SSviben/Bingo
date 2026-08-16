@@ -204,6 +204,25 @@ and use camelCase client shapes — treat the domain package as the source of tr
 - Android: `android/` (Gradle; `google-services.json` committed — see *What is and isn't committed*).
 - iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
 
+### Appearance is pinned to light on both platforms
+The JS layer has no dark palette — `src/theme/colors.ts` is a single light set and screens hardcode
+white surfaces — so a device in dark mode must not be allowed to re-resolve native defaults.
+
+- **Android** (`android/app/src/main/res/values/styles.xml`): `AppTheme` inherits
+  `Theme.AppCompat.Light.NoActionBar`. Under the previous `…DayNight…` parent, a phone in dark mode
+  resolved the platform text colour to white, so every `TextInput` that did not set its own `color`
+  drew white text on the app's white background — typing worked, the text was simply invisible
+  (reported on the Profile *Display Name* field). `Theme.AppCompat.Light.NoActionBar` also affects
+  native `Alert.alert` dialogs, the caret, and selection handles, which had the same problem.
+- `android:forceDarkAllowed=false` is set in the same style. It matters **because** the theme is now
+  a light one: force-dark applies only to light themes, and without the opt-out Android would be
+  free to auto-invert the very views the theme change just fixed. Requires API 29+; ignored below.
+- **iOS** (`ios/HealthBingo/Info.plist`): `UIUserInterfaceStyle` = `Light`, for the identical reason
+  — an unstyled `UITextField` resolves to the dynamic label colour, which is white in dark mode.
+
+Removing either pin requires a real dark palette first. Even with them in place, components still
+set their own colours explicitly (`conventions.md` § `apps/mobile`); the pins are defence in depth.
+
 ### What is and isn't committed (signing + Firebase config)
 - **No release keystore is in the repo, and none ever has been** (verified 2026-08-05 across all
   history). `.gitignore` ignores `*.keystore` in both the root and `apps/mobile`, with a single
