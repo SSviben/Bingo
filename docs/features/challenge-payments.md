@@ -106,6 +106,36 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 
+## `iap.service.ts` must fetch products before purchasing them
+`purchaseProduct(sku)` calls `getProducts({ skus: [sku] })` before `requestPurchase({ sku })`. This
+is required, not defensive: `react-native-iap`'s iOS StoreKit-2 layer keeps its own cache of
+products seen via `getProducts`/`getSubscriptions`, and `requestPurchase` only resolves a SKU
+already in that cache — otherwise it rejects with `E_DEVELOPER_ERROR` / `"Invalid product ID."`
+(`node_modules/react-native-iap/ios/RNIapIosSk2.swift:833`). This bit every iOS purchase path
+(Premium, Pro, and the upgrade product) until fixed 2026-09-01, since none of them ever called
+`getProducts` first. Both `PayChallenge.tsx`'s `handleApplePurchase` and
+`UpgradeToProModal.tsx`'s `handleUpgrade` call the shared `purchaseProduct`, so this one fix covers
+every product.
+
+## Apple Pay / PassKit is deliberately not enabled on iOS
+`StripeProvider` in `apps/mobile/App.tsx` is initialized **without** `merchantIdentifier` — comment
+there explains why: iOS purchases go through Apple IAP (see above), not Apple Pay, and adding PassKit
+support without a real use of it previously triggered an App Store Guideline 2.1 review finding.
+Consequently, **no `initPaymentSheet` call on iOS may request `applePay`** — doing so forces the
+native Stripe SDK to require a `merchantIdentifier` that doesn't exist, which throws `Failed to
+initialize payment: 'merchantIdentifier' is required` the moment the sheet tries to init. Fixed
+2026-09-01 in `components/play-challenge/PaymentModal.tsx` (the pay-for-existing-challenge modal),
+which had an orphaned `applePay: { merchantCountryCode: 'AU' }` block that
+`screens/create-challenge/PayChallenge.tsx`'s equivalent call never had — the two `initPaymentSheet`
+call sites must stay in sync on this (`googlePay` is fine on both; `applePay` on neither).
+
+**Known loose end:** `apps/mobile/ios/HealthBingo/Info.plist` still declares
+`NSApplePayMerchantIdentifiers` (`merchant.com.healthbingo.app`) with no matching
+`com.apple.developer.in-app-payments` entitlement and no `merchantIdentifier` wired anywhere — an
+orphaned artifact from before Apple Pay was dropped. It's inert today, but worth removing next time
+this area is touched, since a declared-but-unentitled Apple Pay merchant ID is the kind of mismatch
+App Store review has flagged before on this app (see the Guideline 2.1 comment above).
+
 ## `react-native-iap` is not linked on Android (Play Billing compliance)
 `react-native-iap`'s Android project pins `com.android.billingclient:billing-ktx` to its own
 `RNIap_playBillingSdkVersion` default — **7.0.0** in 12.16.4. Google Play scans the uploaded AAB for

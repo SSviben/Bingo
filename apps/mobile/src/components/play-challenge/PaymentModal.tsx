@@ -55,9 +55,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       defaultBillingDetails: {
         name: 'Challenge Payment',
       },
-      applePay: {
-        merchantCountryCode: 'AU',
-      },
       googlePay: {
         merchantCountryCode: 'AU',
         testEnv: __DEV__,

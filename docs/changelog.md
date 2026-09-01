@@ -14,6 +14,52 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-01 — Fixed iOS IAP "Invalid product ID" (E_DEVELOPER_ERROR): missing getProducts call
+
+**Task:** bug fix. **Apps:** mobile (iOS). Every native IAP purchase (Premium, Pro, and
+Upgrade-to-Pro) failed with `{ code: 'E_DEVELOPER_ERROR', message: 'Invalid product ID.' }` on
+`requestPurchase`. Root cause: `react-native-iap`'s iOS StoreKit-2 layer
+(`RNIapIosSk2.swift:833`) only recognizes a SKU that a prior `getProducts` call already cached —
+`services/iap.service.ts`'s `purchaseProduct` went straight to `requestPurchase` and never called
+`getProducts` first. Fixed by awaiting `getProducts({ skus: [sku] })` before `requestPurchase` in
+`purchaseProduct`. Both call sites (`screens/create-challenge/PayChallenge.tsx`'s
+`handleApplePurchase` and `components/play-challenge/UpgradeToProModal.tsx`'s `handleUpgrade`) share
+this function, so the one fix covers all three products. See
+`docs/features/challenge-payments.md`.
+
+## 2026-09-01 — Fixed iOS "Pay Now" crash: orphaned Apple Pay block in PaymentModal
+
+**Task:** bug fix. **Apps:** mobile. Tapping "Pay Now" in the play-challenge payment modal on iOS
+threw `Failed to initialize payment: 'merchantIdentifier' is required`. Cause:
+`components/play-challenge/PaymentModal.tsx`'s `initPaymentSheet` call requested `applePay:
+{ merchantCountryCode: 'AU' }`, but `App.tsx` deliberately never sets `merchantIdentifier` on
+`StripeProvider` (iOS uses Apple IAP, not Apple Pay — see `docs/features/challenge-payments.md` §
+*Apple Pay / PassKit is deliberately not enabled on iOS*). The sibling call site,
+`screens/create-challenge/PayChallenge.tsx`, never had this `applePay` block; `PaymentModal.tsx`'s was
+an inconsistency, not intentional. Removed it — `googlePay` config is untouched, Android unaffected.
+
+Left an orphaned `NSApplePayMerchantIdentifiers` entry in `ios/HealthBingo/Info.plist` undisturbed for
+now (documented in the feature doc as a known loose end) rather than editing native Apple-Pay-adjacent
+config outside this fix's scope.
+
+## 2026-08-31 — Fixed iOS simulator build: missing RNFBAuth install + Podfile fmt-header permission bug
+
+**Task:** bug fix. **Apps:** mobile (iOS). Xcode reported a generic
+`PhaseScriptExecution failed with a nonzero exit code` on simulator build. Root cause was two stacked
+bugs, not one:
+
+1. `apps/mobile/node_modules/@react-native-firebase/auth` was never actually installed, even though
+   it was declared in `package.json`/`package-lock.json` — so CocoaPods autolinking silently skipped
+   `RNFBAuth` on every `pod install`. Fixed with `npm ci` in `apps/mobile`.
+2. `apps/mobile/ios/Podfile`'s `post_install` hook patches every `fmt/*.h` header via `File.write`,
+   but CocoaPods extracts the `fmt` pod's headers read-only — so the hook throws `Permission denied`
+   on any clean `pod install` (fresh checkout, or a cache-cleared self-hosted Mac CI run). Fixed by
+   adding `File.chmod(0644, file)` before the write.
+
+Verified with a full `xcodebuild -sdk iphonesimulator build` (**BUILD SUCCEEDED**). Closes the
+pod-link half of known-issues #23 — the two Firebase-console steps (RTDB rules, enable Auth) are
+still outstanding.
+
 ## 2026-08-16 — Docs pass: cut decayed history, fixed a phantom file path and a stale ADR
 
 **Task:** refactor. **Apps:** docs only. **No code changes.**

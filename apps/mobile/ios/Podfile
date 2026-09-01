@@ -38,6 +38,7 @@ target 'HealthBingo' do
     Dir.glob("#{installer.sandbox.root}/**/fmt/*.h").each do |file|
       content = File.read(file)
       content = content.gsub(/^#\s*define\s+FMT_CONSTEVAL\s+consteval\b/, '#define FMT_CONSTEVAL constexpr')
+      File.chmod(0644, file)
       File.write(file, content)
     end
     # https://github.com/facebook/react-native/blob/main/packages/react-native/scripts/react_native_pods.rb#L197-L202

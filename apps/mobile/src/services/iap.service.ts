@@ -2,6 +2,7 @@ import type { EmitterSubscription } from 'react-native';
 import {
   endConnection,
   finishTransaction,
+  getProducts,
   initConnection,
   type Purchase,
   purchaseErrorListener,
@@ -26,8 +27,13 @@ export const endIapConnection = async (): Promise<void> => {
 // Promise-wraps a single consumable purchase. Resolves with the StoreKit
 // purchase (whose `transactionReceipt` we send to the backend for validation),
 // or rejects on error/cancellation.
-export const purchaseProduct = (sku: string): Promise<Purchase> =>
-  new Promise<Purchase>((resolve, reject) => {
+export const purchaseProduct = async (sku: string): Promise<Purchase> => {
+  // iOS's requestPurchase only recognizes a SKU already cached by a prior
+  // getProducts call (react-native-iap RNIapIosSk2.swift:833) — otherwise it
+  // rejects with E_DEVELOPER_ERROR "Invalid product ID."
+  await getProducts({ skus: [sku] });
+
+  return new Promise<Purchase>((resolve, reject) => {
     let purchaseSub: EmitterSubscription | undefined;
     let errorSub: EmitterSubscription | undefined;
 
@@ -51,6 +57,7 @@ export const purchaseProduct = (sku: string): Promise<Purchase> =>
       reject(error);
     });
   });
+};
 
 // Marks the transaction finished so StoreKit stops re-delivering it.
 export const completePurchase = async (purchase: Purchase): Promise<void> => {

@@ -25,21 +25,25 @@ shortcut (needs `heroku labs:enable runtime-dyno-metadata`); allow a grace windo
 flight isn't flagged; GitHub's scheduled-workflow failure notification only emails the workflow
 file's last committer, so wire a real alert. See `docs/deployment.md`.
 
-### 23. Firebase chat auth — console + iOS pod steps still outstanding
+### 23. Firebase chat auth — console steps still outstanding
 The 2026-08-06 fix for `permission-denied` on every mobile RTDB listener is complete **in code**, but
-three steps cannot be done from this repo and chat stays broken until all three land. See
+two steps cannot be done from this repo and chat stays broken until both land. See
 `docs/features/chat.md` § *Authorizing the mobile RTDB reads*.
 
 - **Publish the rules** in `database.rules.json` to the RTDB **Rules** tab of *both* Firebase
   projects (stage and prod). Committing the file does not deploy it.
 - **Enable Authentication** (Build → Authentication → Get started) in both projects. No sign-in
   provider is needed; without this, custom-token sign-in fails `CONFIGURATION_NOT_FOUND`.
-- **`pod install`** — `@react-native-firebase/auth@23.7.0` was added to `apps/mobile`, but
-  `ios/Podfile.lock` is tracked and can only be regenerated on macOS. Until someone runs
-  `cd apps/mobile/ios && pod install` and commits the lock, **iOS builds will fail to link
-  `RNFBAuth`.** Android autolinks and needs nothing. Keep the auth module pinned to the exact version
-  of its `@react-native-firebase/*` siblings (all four are 23.7.0) — mixed versions break the native
-  build.
+
+The iOS pod-link step (2026-08-31) is resolved: `RNFBAuth` now builds. Two independent bugs were
+stacked — `apps/mobile/node_modules` never actually had `@react-native-firebase/auth@23.7.0`
+installed despite it being in `package.json`/`package-lock.json` (autolinking silently skipped it,
+so `pod install` never saw it either), and separately the `Podfile`'s `post_install` `fmt`-header
+patch (`ios/Podfile:38-43`) writes over files CocoaPods extracts read-only, which fails
+`PhaseScriptExecution`-style on *any* clean `pod install` — including a cache-cleared self-hosted Mac
+CI run. Fixed by running `npm ci` in `apps/mobile` and adding `File.chmod(0644, file)` before the
+`File.write` in the Podfile. `ios/Podfile`, `ios/Podfile.lock`, and `ios/HealthBingo.xcodeproj/project.pbxproj`
+now reflect the relinked `RNFBAuth`/`FirebaseAuth`/`FirebaseAuthInterop` pods.
 
 ## Tech debt
 
