@@ -226,6 +226,14 @@ Fastfile are deliberately built, not open issues.
   `skip_app_version_update: true` skips `verify_version` entirely (guarded in `deliver/runner.rb:58`),
   so the lane only uploads the binary; the version itself must already exist in App Store Connect with
   the same string as `MARKETING_VERSION` before dispatching, or the build has nothing to attach to.
+- **`upload_to_app_store` also runs with `run_precheck_before_submit: false`.** `precheck` (deliver's
+  automated guideline scanner) refuses to check In-App Purchases under API-key auth — "Precheck
+  cannot check In-app purchases with the App Store Connect API Key (yet)" — and this repo's security
+  hardening rules forbid the alternative (personal Apple ID login on the CI runner). Since
+  `submit_for_review: false` already means this lane never actually submits anything, precheck had
+  nothing to gate and was just a guaranteed failure once the app carried IAPs. The binary upload
+  itself succeeds independently of this — confirmed 2026-09-02 the `.ipa` reached App Store Connect
+  before precheck failed and killed the job.
 
 ### Required GitHub secrets (mobile)
 

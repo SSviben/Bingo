@@ -122,7 +122,12 @@ platform :ios do
         # already exists there); deliver's own create-or-update-version step
         # (ensure_version!) fails with "version number has been previously
         # used" against an existing version it doesn't recognize as a match.
-        skip_app_version_update: true
+        skip_app_version_update: true,
+        # precheck can't scan In-App Purchases under API-key auth ("Precheck
+        # cannot check In-app purchases with the App Store Connect API Key"),
+        # and it's pointless here anyway since submit_for_review is false —
+        # nothing is actually being submitted by this lane for it to gate.
+        run_precheck_before_submit: false
       )
     end
   end
