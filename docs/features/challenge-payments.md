@@ -13,7 +13,14 @@ A third path bypasses both: redeeming a **promo code** activates a challenge for
    (`POST /api/payment/confirm`); Stripe later calls `POST /api/payment/webhook`
    (`charge.succeeded`).
 3. **Apple IAP path (iOS):** the app buys via `react-native-iap` (`apps/mobile/src/services/iap.service.ts`)
-   and sends the receipt to `POST /api/payment/apple/verify`.
+   and sends the receipt to `POST /api/payment/apple/verify`. **Every iOS purchase entry point uses
+   this path, never Stripe** — App Store Guideline 3.1.1 requires IAP for all in-app digital-content
+   purchases. Three call sites share `purchaseProduct`/`verifyApplePayment`:
+   `screens/create-challenge/PayChallenge.tsx` (initial Premium/Pro purchase),
+   `components/play-challenge/PaymentModal.tsx` (paying for an already-created `UNPAID` challenge —
+   fixed 2026-09-01, previously always used Stripe here regardless of platform, which is what got a
+   prior submission rejected under 3.1.1), and `components/play-challenge/UpgradeToProModal.tsx`
+   (Premium→Pro upgrade). Stripe is Android-only for all three.
 4. **Activation (shared):** the Stripe webhook, the Apple verify endpoint, **and promo redemption**
    (`POST /api/promo/pay`, since 2026-08-05) all call
    `activateChallengeAfterPayment` (`challengeActivation.service.ts`), which:

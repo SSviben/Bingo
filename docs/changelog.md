@@ -14,6 +14,19 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-01 — Fixed App Store Guideline 3.1.1 rejection: PaymentModal used Stripe on iOS
+
+**Task:** bug fix (App Review compliance). **Apps:** mobile. A prior App Store submission (Jun 11)
+was rejected on three guidelines. Two were already fixed in code before today (Sign in with Apple
+in `SignIn.tsx`, real self-service account deletion via `DELETE /user/me`) — verified while
+investigating, no changes needed. The third, **3.1.1** ("subscriptions can be purchased ... using
+payment mechanisms other than In-App Purchase"), was still live:
+`components/play-challenge/PaymentModal.tsx` (paying for an existing `UNPAID` challenge) always used
+Stripe, on every platform, unlike its two sibling purchase screens which already branched
+`Platform.OS === 'ios'` to Apple IAP. Fixed by adding the same branch, mirroring
+`PayChallenge.tsx`'s `handleApplePurchase` — Stripe now only runs on Android in this modal too. See
+`docs/features/challenge-payments.md`.
+
 ## 2026-09-01 — Fixed iOS IAP "Invalid product ID" (E_DEVELOPER_ERROR): missing getProducts call
 
 **Task:** bug fix. **Apps:** mobile (iOS). Every native IAP purchase (Premium, Pro, and

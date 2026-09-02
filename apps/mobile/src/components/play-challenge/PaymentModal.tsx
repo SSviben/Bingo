@@ -1,9 +1,18 @@
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { usePlans, usePromoCode, useToast } from '../../hooks';
-import { confirmPayment, getClientSecret, payWithPromoCode } from '../../services';
+import {
+  completePurchase,
+  confirmPayment,
+  getClientSecret,
+  initIapConnection,
+  payWithPromoCode,
+  purchaseProduct,
+  verifyApplePayment,
+} from '../../services';
 import { useChallengesStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 import { CustomButton, Modal, PromoCodeField } from '../common';
@@ -73,6 +82,45 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     return true;
   };
 
+  const handleApplePurchase = async () => {
+    if (!selectedChallenge) return;
+
+    const productId = APPLE_IAP_PRODUCT_IDS[selectedChallenge.plan as string];
+    if (!productId) {
+      showToast('This plan is not available for purchase', 'error');
+      return;
+    }
+
+    setIsProcessingPayment(true);
+    try {
+      await initIapConnection();
+      const purchase = await purchaseProduct(productId);
+
+      const receipt = purchase.transactionReceipt;
+      if (!receipt) {
+        showToast('No purchase receipt received', 'error');
+        return;
+      }
+
+      const result = await verifyApplePayment(selectedChallenge.id, receipt);
+      if (result.success) {
+        await completePurchase(purchase);
+        showToast('Payment successful!', 'success');
+        await fetchChallenges();
+        selectChallenge(selectedChallenge.id);
+        onPaymentSuccess();
+      } else {
+        showToast(result.error || 'Payment verification failed', 'error');
+      }
+    } catch (error: any) {
+      if (error?.code !== 'E_USER_CANCELLED') {
+        showToast('Payment failed. Please try again.', 'error');
+      }
+    } finally {
+      setIsProcessingPayment(false);
+    }
+  };
+
   const handlePayNow = async () => {
     if (!selectedChallenge) return;
 
@@ -100,6 +148,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       } finally {
         setIsProcessingPayment(false);
       }
+    } else if (Platform.OS === 'ios') {
+      // iOS uses Apple In-App Purchase (StoreKit) instead of Stripe — App Store
+      // Guideline 3.1.1 requires IAP for all digital-content purchases on iOS.
+      await handleApplePurchase();
     } else {
       setIsProcessingPayment(true);
 
