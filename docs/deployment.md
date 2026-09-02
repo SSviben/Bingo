@@ -215,6 +215,17 @@ Fastfile are deliberately built, not open issues.
   `ios` job uses a plain `bundle install` against the runner's rbenv Ruby. `ruby/setup-ruby@v1` is
   **not** usable on the self-hosted Mac — its macOS support hardcodes `/Users/runner`, which does not
   exist there, so it fails `EACCES: permission denied, mkdir '/Users/runner'`.
+- **`upload_to_app_store` runs with `skip_app_version_update: true`.** Without it, `deliver` calls
+  `ensure_version!` to create-or-match an App Store version from `app_version` (the Xcode project's
+  `MARKETING_VERSION`) before uploading the binary. The App Store version for this app is managed by
+  hand in App Store Connect (App Review's own UI is the only place to fix a rejected submission's
+  flagged items, attach IAPs, or reply to review notes), so `ensure_version!`'s own version lookup
+  doesn't reliably recognize an already-existing version created/renamed through the web UI —
+  2026-09-02 it failed with both "You cannot create a new version of the App in the current state"
+  and "The version number has been previously used" against a version that already existed. Setting
+  `skip_app_version_update: true` skips `verify_version` entirely (guarded in `deliver/runner.rb:58`),
+  so the lane only uploads the binary; the version itself must already exist in App Store Connect with
+  the same string as `MARKETING_VERSION` before dispatching, or the build has nothing to attach to.
 
 ### Required GitHub secrets (mobile)
 

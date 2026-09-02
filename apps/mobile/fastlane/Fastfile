@@ -117,7 +117,12 @@ platform :ios do
         automatic_release: false,
         force: true,
         skip_screenshots: true,
-        skip_metadata: true
+        skip_metadata: true,
+        # The App Store version is managed manually in App Store Connect (it
+        # already exists there); deliver's own create-or-update-version step
+        # (ensure_version!) fails with "version number has been previously
+        # used" against an existing version it doesn't recognize as a match.
+        skip_app_version_update: true
       )
     end
   end

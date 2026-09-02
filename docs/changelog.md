@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-02 — Fixed appstore-release upload: skip deliver's own version creation
+
+**Task:** bug fix (CI/deploy). **Apps:** mobile. `npm run mobile:release:appstore` failed at
+`upload_to_app_store` with "You cannot create a new version of the App in the current state" and
+"The version number has been previously used," even though the `1.2.0` version already existed in
+App Store Connect (renamed by hand from a stale `1.1.3` draft). Cause: `deliver`'s `ensure_version!`
+tries to create-or-match a version from `MARKETING_VERSION` before every upload, and didn't recognize
+the manually-managed version as a match. Fixed by adding `skip_app_version_update: true` to
+`upload_to_app_store` in `fastlane/Fastfile` — confirmed via `deliver/runner.rb:58` that this flag
+guards the exact call that was failing. See `docs/deployment.md` § *Fastlane & install-order rules*.
+
 ## 2026-09-01 — Fixed App Store Guideline 3.1.1 rejection: PaymentModal used Stripe on iOS
 
 **Task:** bug fix (App Review compliance). **Apps:** mobile. A prior App Store submission (Jun 11)
