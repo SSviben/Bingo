@@ -4,7 +4,9 @@ Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either
 (card) or **Apple In-App Purchase** on iOS. Both paths converge on one server-side activation step.
 
 A third path bypasses both: redeeming a **promo code** activates a challenge for free — see
-`docs/features/promo-codes.md`.
+`docs/features/promo-codes.md`. **Android-only since 2026-09-16** — a promo redemption has no App
+Store transaction behind it, which App Store Guideline 3.1.1 does not allow, so iOS organizers only
+ever see the Apple IAP button on these screens.
 
 ## Behavior
 

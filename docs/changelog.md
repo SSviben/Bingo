@@ -14,6 +14,24 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-16 — Removed promo code redemption from iOS (App Store Guideline 3.1.1 rejection)
+
+**Task:** bug fix (App Review compliance). **Apps:** mobile. Submission `1.2.0 (15)` rejected
+2026-09-06: promo codes unlock Premium/Pro without an App Store transaction, which 3.1.1 disallows.
+Client decision: block promo code redemption on iOS only; Android keeps the full feature (it never
+touched Play Billing to begin with — see `docs/features/challenge-payments.md`). `PromoCodeField` is
+now gated behind `Platform.OS !== 'ios'` in `screens/create-challenge/PayChallenge.tsx` and
+`components/play-challenge/PaymentModal.tsx`, and `handlePayNow` in both won't take the promo branch
+on iOS even if `isValidatePromoCode` were somehow true. Backend/admin promo endpoints and dashboard
+are untouched — still fully used by Android. Rejected alternative: gating a $0 App Store product
+behind the custom code (keeps admin-managed expiration/usage-limits) — deferred as higher-risk of a
+repeat rejection; client may revisit Apple's own IAP Offer/Promo Codes for iOS later. See
+`docs/features/promo-codes.md`.
+
+Same submission also cited 5.1.1 (missing account deletion evidence) — app already has the flow;
+client supplied the required screen recording, which only needs attaching to App Store Connect's
+Notes field on resubmission, no code change.
+
 ## 2026-09-02 — Fixed appstore-release upload: skip deliver's own version creation + precheck
 
 **Task:** bug fix (CI/deploy). **Apps:** mobile. `npm run mobile:release:appstore` failed at

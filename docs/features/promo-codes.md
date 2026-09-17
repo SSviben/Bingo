@@ -4,6 +4,24 @@ Admins mint promo codes in the dashboard; organizers redeem one on a paid challe
 for free. A redemption activates the challenge exactly as a real payment would (`ACTIVE` if it starts today,
 else `PENDING`) and decrements the code's remaining uses — it never touches Stripe or Apple IAP.
 
+## iOS restriction (App Store Guideline 3.1.1)
+
+**Redemption is Android-only in the mobile app**, fixed 2026-09-16 after submission `1.2.0 (15)` was
+rejected: unlocking Premium/Pro via a promo code with no App Store transaction behind it is exactly
+what 3.1.1 prohibits. `PromoCodeField` is gated behind `Platform.OS !== 'ios'` in both consumers
+(`PayChallenge.tsx`, `PaymentModal.tsx`), and `handlePayNow` in both won't take the promo branch on
+iOS regardless of `isValidatePromoCode`. iOS organizers only ever see the Apple IAP purchase button.
+
+The backend endpoints, `promos` table, and admin dashboard are **unchanged and still fully active** —
+Android continues to redeem codes exactly as before. This is a mobile-client-only restriction, not a
+platform capability gap: Android was never inside this guideline to begin with, since Android
+purchases go through Stripe, not Play Billing (`docs/features/challenge-payments.md`).
+
+**Not yet implemented:** an App-Store-compliant path for iOS (e.g. Apple's own IAP Offer/Promo Codes,
+generated in App Store Connect rather than this dashboard) is deferred pending the client's marketing
+requirements — Apple's codes cannot be edited/expired/toggled from `PromoCodeManagement.tsx` the way
+the current ones can, so it's a real workflow change, not just a code change.
+
 ## Code format
 
 Promo codes are **fixed length: 12 characters** (`PROMO_CODE_LENGTH` in `@healthbingo/domain`
@@ -107,6 +125,8 @@ edge is what makes auto-validation fire reliably. The button renders three state
 | Valid | `primary` variant, white `check-circle` icon |
 
 ### Consumers
+Both consumers render `PromoCodeField` only when `Platform.OS !== 'ios'` — see *iOS restriction* above.
+
 - `screens/create-challenge/PayChallenge.tsx` — shown while `challenge.status === 'unpaid'`. A valid
   code switches the price display to struck-through original + `$0.00` and retargets "Pay Now" to
   `payWithPromoCode`; otherwise the screen falls through to Apple IAP (iOS) or the Stripe payment

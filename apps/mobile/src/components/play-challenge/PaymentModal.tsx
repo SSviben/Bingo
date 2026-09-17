@@ -124,7 +124,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const handlePayNow = async () => {
     if (!selectedChallenge) return;
 
-    if (isValidatePromoCode) {
+    // Promo codes bypass Apple IAP, which App Store Guideline 3.1.1 does not
+    // allow — restricted to Android until an App Store-compliant offer-code
+    // flow is implemented for iOS (see docs/features/promo-codes.md).
+    if (Platform.OS !== 'ios' && isValidatePromoCode) {
       if (!promoCode.trim()) {
         showToast('Please enter a promo code', 'error');
         return;
@@ -266,13 +269,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </View>
         </View>
 
-        <PromoCodeField
-          value={promoCode}
-          onChangeText={setPromoCode}
-          onValidate={validateNow}
-          isValid={isValidatePromoCode}
-          isValidating={isValidatingPromo}
-        />
+        {Platform.OS !== 'ios' && (
+          <PromoCodeField
+            value={promoCode}
+            onChangeText={setPromoCode}
+            onValidate={validateNow}
+            isValid={isValidatePromoCode}
+            isValidating={isValidatingPromo}
+          />
+        )}
 
         <View style={styles.modalButtonGroup}>
           <CustomButton

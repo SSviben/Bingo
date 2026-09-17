@@ -117,7 +117,10 @@ export const PayChallenge: React.FC = () => {
   };
 
   const handlePayNow = async () => {
-    if (isValidatePromoCode) {
+    // Promo codes bypass Apple IAP, which App Store Guideline 3.1.1 does not
+    // allow — restricted to Android until an App Store-compliant offer-code
+    // flow is implemented for iOS (see docs/features/promo-codes.md).
+    if (Platform.OS !== 'ios' && isValidatePromoCode) {
       // Pay with promo code
       if (!promoCode.trim()) {
         showToast('Please enter a promo code', 'error');
@@ -240,7 +243,7 @@ export const PayChallenge: React.FC = () => {
           </View>
         </View>
 
-        {challenge?.status === 'unpaid' && (
+        {challenge?.status === 'unpaid' && Platform.OS !== 'ios' && (
           <PromoCodeField
             value={promoCode}
             onChangeText={setPromoCode}
