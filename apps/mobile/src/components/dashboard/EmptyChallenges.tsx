@@ -20,43 +20,40 @@ export const EmptyChallenges: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {mode === 'active' ? (
-        <>
+        <View style={styles.readyContainer}>
+          <Text style={styles.readyHeadline}>Ready to play?</Text>
+          <Text style={styles.readySubtitle}>
+            Join a challenge from a friend or host one of your own.
+          </Text>
+
           <View style={styles.imageContainer}>
             <Image
-              source={require('../../assets/images/dashboard/image.png')}
+              source={require('../../assets/images/dashboard/phone-mockup.png')}
               style={styles.image}
+              resizeMode="contain"
             />
           </View>
 
-          <View style={styles.transitionIcon}>
-            <Image
-              source={require('../../assets/images/dashboard/mark.png')}
-              style={styles.smallIcon}
+          <View style={styles.buttonColumn}>
+            <CustomButton
+              text="Join a Challenge  →"
+              buttonStyle={styles.button}
+              textStyle={styles.buttonText}
+              onPress={handleJoinChallenge}
+            />
+            <CustomButton
+              text="Host a Challenge  →"
+              variant="outline"
+              buttonStyle={[styles.button, styles.outlineButton]}
+              textStyle={[styles.buttonText, styles.outlineButtonText]}
+              onPress={handleHostChallenge}
             />
           </View>
 
-          <View style={[styles.textContainer, { backgroundColor: '#7Ed957' }]}>
-            <Text style={styles.headline}>
-              You haven't joined any challenges yet.
-            </Text>
-
-            <View style={styles.buttonRow}>
-              <CustomButton
-                text="Join a Challenge"
-                buttonStyle={styles.button}
-                textStyle={styles.buttonText}
-                onPress={handleJoinChallenge}
-              />
-              <CustomButton
-                text="Host a Challenge"
-                variant="outline"
-                buttonStyle={[styles.button, styles.outlineButton]}
-                textStyle={[styles.buttonText, styles.outlineButtonText]}
-                onPress={handleHostChallenge}
-              />
-            </View>
-          </View>
-        </>
+          <Text style={styles.readyCaption}>
+            Players join free. Hosts pay once.
+          </Text>
+        </View>
       ) : (
         <View style={styles.archivedContainer}>
           <Text style={styles.archivedTitle}>No Completed Challenges</Text>
@@ -75,49 +72,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
+  readyContainer: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  readyHeadline: {
+    fontSize: 26,
+    textAlign: 'center',
+    fontFamily: FONTS.family.poppinsBold,
+    color: COLORS.primary.blue,
+  },
+  readySubtitle: {
+    fontSize: 15,
+    textAlign: 'center',
+    lineHeight: 20,
+    fontFamily: FONTS.family.poppinsRegular,
+    color: COLORS.gray.dark,
+    marginTop: 8,
+    paddingHorizontal: 12,
+  },
   imageContainer: {
-    width: DEVICE_WIDTH,
-    height: DEVICE_HEIGHT * 0.4,
+    width: DEVICE_WIDTH * 0.7,
+    height: DEVICE_HEIGHT * 0.38,
     justifyContent: 'center',
     alignItems: 'center',
+    marginVertical: 16,
   },
   image: {
     width: '100%',
     height: '100%',
-    resizeMode: 'stretch',
   },
-  transitionIcon: {
-    position: 'absolute',
-    top: DEVICE_HEIGHT * 0.4 - 25,
-    borderRadius: 12,
-    zIndex: 1,
-    alignSelf: 'center',
-  },
-  smallIcon: {
-    width: 60,
-    height: 60,
-    resizeMode: 'contain',
-  },
-  textContainer: {
-    flex: 1,
+  buttonColumn: {
     width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 28,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-  },
-  headline: {
-    fontSize: 22,
-    textAlign: 'center',
-    lineHeight: 28,
-    fontFamily: FONTS.family.poppinsRegular,
-    paddingHorizontal: 30,
-    color: COLORS.primary.blue,
-  },
-  buttonRow: {
-    width: DEVICE_WIDTH * 0.88,
-    gap: 14,
+    gap: 12,
   },
   button: {
     height: 50,
@@ -126,7 +116,6 @@ const styles = StyleSheet.create({
     color: COLORS.primary.white,
     fontSize: 16,
     fontFamily: FONTS.family.poppinsMedium,
-    textTransform: 'uppercase',
   },
   outlineButton: {
     backgroundColor: COLORS.primary.white,
@@ -135,6 +124,13 @@ const styles = StyleSheet.create({
   },
   outlineButtonText: {
     color: COLORS.primary.green,
+  },
+  readyCaption: {
+    fontSize: 13,
+    fontFamily: FONTS.family.poppinsRegular,
+    color: COLORS.gray.dark,
+    marginTop: 14,
+    textAlign: 'center',
   },
   archivedContainer: {
     flex: 1,

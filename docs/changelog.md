@@ -14,6 +14,21 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-22 — Redesigned post-signup empty state, cut welcome carousel to one slide
+
+**Task:** update (client-requested UX cleanup). **Apps:** mobile. Client felt the "Active Challenges"
+empty state (`components/dashboard/EmptyChallenges.tsx`, active mode) read like an ad, not a landing
+page — replaced the hero photo + green banner with a "Ready to play?" layout built around a
+phone-mockup screenshot (`assets/images/dashboard/phone-mockup.png`) and stacked
+Join/Host buttons; the 'completed' (archived) mode is unchanged. Client also decided the 4-slide
+first-run welcome carousel (`screens/Welcome/index.tsx`) was redundant since users arriving from
+ads/reels already know the product — cut it down to just the first slide (logo + "Get Started"),
+removing the Skip/Next step machinery and the three "Turn Habits/Track Wins/Stay Motivated" slides.
+Removed now-orphaned assets (`dashboard/image.png`, `dashboard/mark.png`, `welcome/image-{1,2,3}.png`,
+`welcome/mark-{2,3}.png`) and the now-dead `welcomeScreenStep` field from `welcome.store.ts` — nothing
+else read it. No feature doc existed for either flow to update; `docs/modules/mobile.md`'s `Welcome/`
+table row now reflects the single-slide behavior.
+
 ## 2026-09-16 — Removed promo code redemption from iOS (App Store Guideline 3.1.1 rejection)
 
 **Task:** bug fix (App Review compliance). **Apps:** mobile. Submission `1.2.0 (15)` rejected

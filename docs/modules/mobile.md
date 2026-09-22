@@ -33,7 +33,7 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 ## Screens (`src/screens`) — grouped by flow
 | Flow | Files | Purpose |
 |---|---|---|
-| `Welcome/` | `index.tsx` | First-run welcome. |
+| `Welcome/` | `index.tsx` | First-run welcome — single static slide (logo + "Get Started"), no carousel. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
 | `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile edit. |
 | `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
