@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-22 — Second 5.1.1 (account deletion) rejection, submission 56b675cb (build 1.2.0/16)
+
+**Task:** App Review response investigation. **Apps:** mobile/backend. Apple rejected 1.2.0 (16) again
+for "does not include an option to initiate account deletion" — same guideline as the 2026-09-16
+rejection. Verified the flow is still fully intact and unchanged since then: `DELETE /api/user/me` →
+`deleteMyAccount` does a real cascade delete (DB `ON DELETE CASCADE` + S3 image cleanup), reachable
+from Profile → "Delete Account" with a confirmation dialog. No code defect found; this is the same
+evidence-attachment gap as last time — see the new **App Review resubmission checklist** in
+`docs/deployment.md` for the reply-and-resubmit steps and the "don't record with a hosting account"
+gotcha. No code changed this session for this item.
+
 ## 2026-09-22 — Redesigned post-signup empty state, cut welcome carousel to one slide
 
 **Task:** update (client-requested UX cleanup). **Apps:** mobile. Client felt the "Active Challenges"

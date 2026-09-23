@@ -235,6 +235,21 @@ Fastfile are deliberately built, not open issues.
   itself succeeds independently of this — confirmed 2026-09-02 the `.ipa` reached App Store Connect
   before precheck failed and killed the job.
 
+#### App Review resubmission checklist
+
+- **Guideline 5.1.1(v) (account deletion) has been flagged twice** (2026-09-16 and 2026-09-22) even
+  though the app has had real, permanent self-service deletion the whole time
+  (`DELETE /api/user/me` → `deleteMyAccount` in `apps/backend/src/controllers/user.controller.ts`,
+  triggered from the "Delete Account" button on the mobile Profile screen — see
+  `docs/features/user-auth.md`). Both times the fix was **not a code change**: App Review wants a
+  screen recording of the complete flow attached to the **Notes field of the App Store Connect App
+  Review Information section**, and that attachment does not appear to carry over automatically
+  between submissions — attach it again on every resubmission, not just the first.
+  - `deleteMyAccount` refuses to delete while the account is **hosting a live challenge** (409, to
+    protect other participants — see `docs/features/user-auth.md`). Record with an account that
+    either hosts nothing or has finished/cancelled its hosted challenges first, or the recorded flow
+    will end in a visible error instead of a completed deletion.
+
 ### Required GitHub secrets (mobile)
 
 
