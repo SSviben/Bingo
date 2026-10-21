@@ -35,7 +35,7 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 |---|---|---|
 | `Welcome/` | `index.tsx` | First-run welcome — single static slide (logo + "Get Started"), no carousel. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
-| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile edit. |
+| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" renders in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion*. |
 | `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
 | `join-challenge/` | `Join`, `InviteCode`, `ScanQRCode` | Join via code or QR. |
 | `play-challenge/` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` | Gameplay: mark the board, chat, standings, weigh-ins, settings, roster. `Chat` (535) + `Leaderboard` (478) are the top split candidates. |

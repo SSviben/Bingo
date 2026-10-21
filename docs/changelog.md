@@ -14,6 +14,18 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-10-21 — Third 5.1.1 rejection: Delete Account was hidden from every new account
+
+**Task:** bug fix (App Review compliance). **Apps:** mobile. Apple rejected 1.2.0 (16) a third time
+(2026-10-19, same submission `56b675cb`) for "no option to initiate account deletion" despite a working
+hard-delete and an attached recording. Root cause was in the app, not the paperwork: `Profile.tsx`
+rendered "Delete Account" only in `view` mode, but every freshly created account opens Profile in
+`setup` mode (no sign-up path sets `country`/`timezone`), so a reviewer creating a new account never
+saw it. One-condition fix (`mode !== 'edit'`). Ruled out first: the prod `DELETE /api/user/me` route is
+live (401 unauthenticated), the demo account hosted no live challenge, and the 409 host-guard was not
+triggered. Mechanism + the 409 guard now documented in `docs/features/user-auth.md` § *Account
+deletion*; resubmission guidance in `docs/deployment.md` § *App Review resubmission checklist*.
+
 ## 2026-09-23 — iOS in-app prices now show Apple's StoreKit price, not the USD catalogue
 
 **Task:** bug fix (client-reported pre-launch pricing issue). **Apps:** mobile. Client tested the full
@@ -28,17 +40,6 @@ untouched (Stripe there, USD is the real charge). Display-only fix — the actua
 still whatever price tier is set on each product ID in App Store Connect; worth the client
 double-checking those tiers separately if $39.99 AUD itself looks off. See
 `docs/features/challenge-payments.md` § *Displayed price on iOS uses Apple's StoreKit price*.
-
-## 2026-09-22 — Second 5.1.1 (account deletion) rejection, submission 56b675cb (build 1.2.0/16)
-
-**Task:** App Review response investigation. **Apps:** mobile/backend. Apple rejected 1.2.0 (16) again
-for "does not include an option to initiate account deletion" — same guideline as the 2026-09-16
-rejection. Verified the flow is still fully intact and unchanged since then: `DELETE /api/user/me` →
-`deleteMyAccount` does a real cascade delete (DB `ON DELETE CASCADE` + S3 image cleanup), reachable
-from Profile → "Delete Account" with a confirmation dialog. No code defect found; this is the same
-evidence-attachment gap as last time — see the new **App Review resubmission checklist** in
-`docs/deployment.md` for the reply-and-resubmit steps and the "don't record with a hosting account"
-gotcha. No code changed this session for this item.
 
 ## 2026-09-22 — Redesigned post-signup empty state, cut welcome carousel to one slide
 

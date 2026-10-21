@@ -249,6 +249,13 @@ Fastfile are deliberately built, not open issues.
     protect other participants — see `docs/features/user-auth.md`). Record with an account that
     either hosts nothing or has finished/cancelled its hosted challenges first, or the recorded flow
     will end in a visible error instead of a completed deletion.
+  - **The third rejection (2026-10-19, same build 1.2.0/16) was a real bug, not evidence:** the
+    "Delete Account" button only rendered in Profile's `view` mode, and every *fresh* account opens
+    Profile in `setup` mode (no account-creation path sets country/timezone) — so a reviewer who
+    creates a new account, as Apple's message invites, never sees it. Fixed 2026-10-21 by rendering
+    it in every mode but `edit`; mechanism in `docs/features/user-auth.md` § *Account deletion*. When
+    recording the evidence, use a **brand-new account** so the recording shows the same screen a
+    reviewer gets, not a completed profile.
 
 ### Required GitHub secrets (mobile)
 

@@ -74,6 +74,28 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 - Social buttons: `components/auth/{GoogleSignInButton,AppleSignInButton}.tsx`; Apple credential request
   via `utils/appleAuth.ts` (`requestAppleCredential`, `isAppleCancel`). Screens: `screens/auth/*`.
 
+## Account deletion (App Store Guideline 5.1.1(v))
+`DELETE /api/user/me` → `deleteMyAccount` (`controllers/user.controller.ts`) is a **hard delete**:
+`User.destroy` (the model is not paranoid) with DB-level `ON DELETE CASCADE` removing the user's
+challenges, participants, payments, progress, measures, bingo cards and verification codes; the S3
+profile image is removed best-effort first. It refuses with **409** while the caller is *hosting* a
+live challenge (`countLiveChallengesByOrganizer` — `ACTIVE`/`PENDING`/`INACTIVE`; `UNPAID`, `FINISH`
+and `FINISHING` don't count) so other participants aren't stranded; the organizer clears that with
+"End Challenge" in the challenge Settings screen.
+
+Mobile: `hooks/useAuth.deleteAccount` calls `services/user.service.deleteAccount`, then `logout()`.
+The entry point is the **"Delete Account" button at the bottom of `screens/dashboard/Profile.tsx`**,
+behind a native confirm `Alert` (Cancel / Delete) — no password re-entry, no support contact.
+
+**The button must render in every Profile mode except `edit`.** `Profile.tsx` opens in `setup` mode
+when the signed-in user has no `displayName`, `country` or `timezone` — and **no creation path sets
+`country` or `timezone`** (email sign-up sets neither of the three; Google/Apple set only a generated
+`display_name`), so *every new account* lands in `setup` on its first Profile visit. Until 2026-10-21
+the button was gated on `mode === 'view'`, which hid it from exactly the account an App Review
+tester creates fresh; the app was rejected three times under 5.1.1(v) ("does not include an option to
+initiate account deletion") on a build where deletion worked for any completed profile — see
+`docs/deployment.md` § *App Review resubmission checklist*.
+
 ## Edge cases
 - **Unactivated email accounts** cannot obtain tokens; each signin attempt re-sends a fresh code
   (invalidating the previous one).

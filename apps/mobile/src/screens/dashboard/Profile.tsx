@@ -243,7 +243,7 @@ export const ProfileScreen: React.FC = () => {
           )}
         </View>
 
-        {mode === 'view' && (
+        {mode !== 'edit' && (
           <TouchableOpacity
             style={styles.deleteAccountButton}
             onPress={handleDeleteAccount}
