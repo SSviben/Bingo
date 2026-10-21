@@ -180,13 +180,34 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
 - **Mobile** (`config/index.ts`) imports the same canonical strings (no env layer) and re-exposes
   them as `APPLE_IAP_PRODUCT_IDS` / `APPLE_IAP_UPGRADE_PRODUCT_ID` for its IAP service.
 
+## Displayed price on iOS uses Apple's StoreKit price, not the USD catalogue
+`PaymentPlans` prices are always `'USD'` cents — that's what Stripe charges on Android, but it is
+**not** what Apple actually charges, since each product's real price is set by a price tier in App
+Store Connect and converted to the buyer's storefront currency by Apple. Showing the raw catalogue
+figure on iOS let the in-app price (e.g. "$24.99") visibly disagree with the price StoreKit's own
+purchase sheet shows at checkout (e.g. "$39.99 AUD") — flagged by the client 2026-09-23 as a likely
+cause of purchase abandonment.
+
+Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (added as
+`iap.service.ts`'s `getProduct`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
+which returns `{ [sku]: localizedPrice }` — iOS only; empty on Android, where the USD catalogue price
+is still correct (Stripe is the actual charge there). Every iOS price display falls back to the USD
+catalogue figure only until StoreKit resolves, then swaps in Apple's own formatted string — four call
+sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a user sees, fetched via
+one `useApplePrices` call over `Object.values(APPLE_IAP_PRODUCT_IDS)`), `PayChallenge.tsx`,
+`PaymentModal.tsx`, and `UpgradeToProModal.tsx` (the upgrade product). This does not change what Apple
+actually charges — only what the app displays beforehand; the App Store Connect price tier for each
+product ID remains the source of truth for the charged amount.
+
 ## Implementation files
 - Shared: `@healthbingo/domain` `plan.ts` (`PaymentPlans`, `PaymentPlan`, `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`).
 - Backend: `controllers/payment.controller.ts` (`verifyApplePayment`), `routes/payment.route.ts`,
   `schemas/payment.schema.ts` (`verifyApplePaymentSchema`), `services/appleIap.service.ts`,
   `services/challengeActivation.service.ts`, `services/stripe.service.ts`, `constants/plan.ts` (env-override shim).
-- Mobile: `services/iap.service.ts`, `services/payment.service.ts`, `config/index.ts`,
-  `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/UpgradeToProModal.tsx`.
+- Mobile: `services/iap.service.ts` (`getProduct`), `hooks/useApplePrices.ts`, `services/payment.service.ts`,
+  `config/index.ts`, `screens/create-challenge/ChoosePlan.tsx` + `components/create-challenge/PriceCard.tsx`,
+  `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx`,
+  `components/play-challenge/UpgradeToProModal.tsx`.
 
 ## Config
 Requires `APPLE_IAP_SHARED_SECRET`, `APPLE_IAP_PREMIUM_ID`, `APPLE_IAP_PRO_ID`,

@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
-import { usePlans, usePromoCode, useToast } from '../../hooks';
+import { useApplePrices, usePlans, usePromoCode, useToast } from '../../hooks';
 import {
   completePurchase,
   confirmPayment,
@@ -55,6 +55,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   } = usePromoCode({ onInvalid: handleInvalidPromo });
 
   const planDetails = getPlanById(selectedChallenge?.plan || '');
+
+  const applePlanSku =
+    Platform.OS === 'ios'
+      ? APPLE_IAP_PRODUCT_IDS[selectedChallenge?.plan as string]
+      : undefined;
+  const applePrices = useApplePrices(applePlanSku ? [applePlanSku] : []);
+  const applePrice = applePlanSku ? applePrices[applePlanSku] : undefined;
 
   const initializePaymentSheet = async (client_secret: string) => {
     const { error } = await initPaymentSheet({
@@ -259,11 +266,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </>
             ) : (
               <Text style={styles.planPrice}>
-                $
-                {planDetails?.price
-                  ? (planDetails.price / 100).toFixed(2)
-                  : '0.00'}{' '}
-                USD
+                {applePrice ??
+                  `$${
+                    planDetails?.price
+                      ? (planDetails.price / 100).toFixed(2)
+                      : '0.00'
+                  } USD`}
               </Text>
             )}
           </View>

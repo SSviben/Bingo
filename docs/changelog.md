@@ -14,6 +14,21 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-09-23 — iOS in-app prices now show Apple's StoreKit price, not the USD catalogue
+
+**Task:** bug fix (client-reported pre-launch pricing issue). **Apps:** mobile. Client tested the full
+iOS purchase flow: Premium showed "$24.99 USD" in-app but Apple's purchase sheet showed "$39.99 AUD"
+at checkout — every iOS price display had always shown the backend's hardcoded USD catalogue
+(`@healthbingo/domain` `PaymentPlans`), never StoreKit's actual localized price, so the two numbers
+could never have matched on any non-US storefront. Added `getProduct` to `iap.service.ts` and a new
+`useApplePrices(skus)` hook that reads `localizedPrice` from `react-native-iap`'s `getProducts`;
+wired into all four iOS price displays (`ChoosePlan`/`PriceCard`, `PayChallenge`, `PaymentModal`,
+`UpgradeToProModal`), falling back to the USD figure only until StoreKit resolves. Android is
+untouched (Stripe there, USD is the real charge). Display-only fix — the actual charged amount is
+still whatever price tier is set on each product ID in App Store Connect; worth the client
+double-checking those tiers separately if $39.99 AUD itself looks off. See
+`docs/features/challenge-payments.md` § *Displayed price on iOS uses Apple's StoreKit price*.
+
 ## 2026-09-22 — Second 5.1.1 (account deletion) rejection, submission 56b675cb (build 1.2.0/16)
 
 **Task:** App Review response investigation. **Apps:** mobile/backend. Apple rejected 1.2.0 (16) again
@@ -264,20 +279,6 @@ deletion guarded, no committed secrets.
 > shipping, or every webhook 500s and no Stripe payment activates a challenge.
 Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
 
-## 2026-08-05 — Scoring is idempotent (review #6)
-
-**Task:** bug fix. **Apps:** backend, docs.
-
-`calculatePointsForBingoTask` credited `points + pointsEarned` with no guard, so scoring a task twice
-paid out twice — reachable via `POST /api/test/calculate-points`, and in production whenever
-`advanceToNextWeek` failed after `calculatePoints` succeeded (the task stays `InProgress` and is
-re-scored on the next matching weekday). Participants with `progress.points_earned > 0` are now
-skipped; that marker needs no migration because the column is `NOT NULL DEFAULT 0` under a unique
-`(user_id, bingo_task_id)` index, and a genuine zero recomputes to zero. It also closes the second
-half: the job rewrote `progress.awards` every pass, so a re-run after a player un-marked a cell wiped
-their awards and broke the next week's **streak** bonus. Detail in `modules/backend.md`.
-Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
-
 ## 2026-08-05 — Apple IAP revenue restored to the dashboard (review #5, new #20)
 
 **Task:** bug fix. **Apps:** backend, docs.
@@ -493,14 +494,3 @@ magic-UUID item: it's inlined in 6 places across 4 files, not 2.
 split into `12a`–`12d`), `changelog.md` 1,399 → ~250, `CLAUDE.md` 330 → 200. Durable lessons were
 promoted into `deployment.md` first. The rules that keep it from recurring are `CLAUDE.md` §
 **Document Compression** (which owns the current caps).
-
-## 2026-08-05 — Deleted the mobile scaffold test; it was blocking every `backend-stage` deploy
-
-**Task:** bug fix. **Apps:** mobile (+ docs).
-
-#13 turned out to be the **root cause of #16**, not a separate CI annoyance: `__tests__/App.test.tsx`
-failed → `mobile.yml` went red → the promotion PR put that check on `main`'s HEAD → `backend-stage`'s
-"wait for checks" gate never opened. An earlier guess (integration disconnected) was wrong. Deleted
-the test — the untouched `react-native init` scaffold, 13 lines, **zero assertions**, never passing
-since `d7a544e` — over mocking six-plus native modules forever; `test` is now `jest
---passWithNoTests`. Rationale in `testing.md`.

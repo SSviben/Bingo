@@ -4,6 +4,7 @@ import {
   finishTransaction,
   getProducts,
   initConnection,
+  type Product,
   type Purchase,
   purchaseErrorListener,
   purchaseUpdatedListener,
@@ -24,6 +25,14 @@ export const endIapConnection = async (): Promise<void> => {
   }
 };
 
+// Fetches a single product's StoreKit metadata, including `localizedPrice` —
+// Apple's price for the user's actual storefront (e.g. "$39.99" in AUD),
+// which is what the native purchase sheet will show.
+export const getProduct = async (sku: string): Promise<Product | undefined> => {
+  const products = await getProducts({ skus: [sku] });
+  return products[0];
+};
+
 // Promise-wraps a single consumable purchase. Resolves with the StoreKit
 // purchase (whose `transactionReceipt` we send to the backend for validation),
 // or rejects on error/cancellation.
@@ -31,7 +40,7 @@ export const purchaseProduct = async (sku: string): Promise<Purchase> => {
   // iOS's requestPurchase only recognizes a SKU already cached by a prior
   // getProducts call (react-native-iap RNIapIosSk2.swift:833) — otherwise it
   // rejects with E_DEVELOPER_ERROR "Invalid product ID."
-  await getProducts({ skus: [sku] });
+  await getProduct(sku);
 
   return new Promise<Purchase>((resolve, reject) => {
     let purchaseSub: EmitterSubscription | undefined;

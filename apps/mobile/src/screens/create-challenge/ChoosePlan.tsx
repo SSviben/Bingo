@@ -9,16 +9,20 @@ import {
 } from 'react-native';
 import { PriceCard } from '../../components/create-challenge';
 import { DashboardHeader } from '../../components/dashboard';
+import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { usePlans } from '../../hooks';
+import { useApplePrices, usePlans } from '../../hooks';
 import { useCardsStore, useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
+
+const APPLE_PLAN_SKUS = Object.values(APPLE_IAP_PRODUCT_IDS);
 
 export const ChoosePlan: React.FC = () => {
   const navigation = useNavigation();
   const { setPlan, reset } = useCreateStore();
   const { setLoading: setCardsLoading } = useCardsStore();
   const { formatPrices } = usePlans();
+  const applePrices = useApplePrices(APPLE_PLAN_SKUS);
 
   useEffect(() => {
     reset();
@@ -46,27 +50,31 @@ export const ChoosePlan: React.FC = () => {
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.priceCardsContainer}>
             <Text style={styles.title}>Choose how you want to play!</Text>
-            {formatPrices?.map(plan => (
-              <PriceCard
-                key={plan.id}
-                title={plan.name}
-                description={plan.description}
-                subtitle={plan.subtitle}
-                price={plan.price / 100}
-                features={plan.features}
-                buttonText={plan.buttonText}
-                bgColor={plan.bgColor}
-                borderColor={plan.borderColor}
-                titleColor={plan.titleColor}
-                showHostPays={plan.showHostPays}
-                onPress={() => {
-                  setPlan(plan.id);
-                  navigation.navigate(
-                    SCREEN_NAMES._CREATE_CHALLENGE.DEFINE_CHALLENGE as never
-                  );
-                }}
-              />
-            ))}
+            {formatPrices?.map(plan => {
+              const sku = APPLE_IAP_PRODUCT_IDS[plan.id];
+              return (
+                <PriceCard
+                  key={plan.id}
+                  title={plan.name}
+                  description={plan.description}
+                  subtitle={plan.subtitle}
+                  price={plan.price / 100}
+                  applePrice={sku ? applePrices[sku] : undefined}
+                  features={plan.features}
+                  buttonText={plan.buttonText}
+                  bgColor={plan.bgColor}
+                  borderColor={plan.borderColor}
+                  titleColor={plan.titleColor}
+                  showHostPays={plan.showHostPays}
+                  onPress={() => {
+                    setPlan(plan.id);
+                    navigation.navigate(
+                      SCREEN_NAMES._CREATE_CHALLENGE.DEFINE_CHALLENGE as never
+                    );
+                  }}
+                />
+              );
+            })}
           </View>
         </ScrollView>
       </View>

@@ -100,6 +100,9 @@ Compose services + stores (barrel `index.ts`). Key ones:
   auto-validates (400 ms debounce) once the value hits `PROMO_CODE_LENGTH`, clears the valid verdict
   on any edit, and discards stale in-flight responses via a request-id ref. See
   `docs/features/promo-codes.md`.
+- `useApplePrices(skus)` — StoreKit `localizedPrice` per sku (iOS only, empty on Android) so the
+  in-app price matches Apple's purchase sheet instead of the USD catalogue. See
+  `docs/features/challenge-payments.md` § *Displayed price on iOS uses Apple's StoreKit price*.
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
 - `useWhatsNextTutorial` / `useCardSetupTutorial` — the two host-tutorial steppers (both over
   `hostTutorial.store`). Each owns its step list, step index and handlers, so the caller only wires

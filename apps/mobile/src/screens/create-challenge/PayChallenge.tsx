@@ -6,7 +6,7 @@ import { CustomButton, PromoCodeField } from '../../components/common';
 import { DashboardHeader } from '../../components/dashboard';
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { usePlans, usePromoCode, useToast } from '../../hooks';
+import { useApplePrices, usePlans, usePromoCode, useToast } from '../../hooks';
 import {
   completePurchase,
   confirmPayment,
@@ -47,6 +47,13 @@ export const PayChallenge: React.FC = () => {
   } = usePromoCode({ onInvalid: handleInvalidPromo });
 
   const planDetails = getPlanById(challenge.plan as string);
+
+  const applePlanSku =
+    Platform.OS === 'ios'
+      ? APPLE_IAP_PRODUCT_IDS[challenge.plan as string]
+      : undefined;
+  const applePrices = useApplePrices(applePlanSku ? [applePlanSku] : []);
+  const applePrice = applePlanSku ? applePrices[applePlanSku] : undefined;
 
   const initializePaymentSheet = async () => {
     if (!challenge?.client_secret) {
@@ -228,7 +235,8 @@ export const PayChallenge: React.FC = () => {
                 </>
               ) : (
                 <Text style={styles.planPrice}>
-                  ${((planDetails?.price ?? 0) / 100).toFixed(2)} USD
+                  {applePrice ??
+                    `$${((planDetails?.price ?? 0) / 100).toFixed(2)} USD`}
                 </Text>
               )}
             </View>

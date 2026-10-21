@@ -1,3 +1,4 @@
+export * from './useApplePrices';
 export * from './useAuth';
 export * from './useBingoData';
 export * from './useBingoProgress';
