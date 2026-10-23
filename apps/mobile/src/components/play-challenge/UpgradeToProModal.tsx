@@ -10,7 +10,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
 import { APPLE_IAP_UPGRADE_PRODUCT_ID } from '../../config';
-import { useApplePrices, useToast } from '../../hooks';
+import { applePriceLabel, useApplePrices, useToast } from '../../hooks';
 
 import {
   completePurchase,
@@ -48,10 +48,11 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
 
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const applePrices = useApplePrices(
+  const { prices: applePrices, failed: applePricesFailed } = useApplePrices(
     Platform.OS === 'ios' ? [APPLE_IAP_UPGRADE_PRODUCT_ID] : []
   );
-  const applePrice = applePrices[APPLE_IAP_UPGRADE_PRODUCT_ID];
+  const upgradePrice = applePrices[APPLE_IAP_UPGRADE_PRODUCT_ID];
+  const applePrice = applePriceLabel(upgradePrice, applePricesFailed);
 
   const initializePaymentSheet = async (clientSecret: string) => {
     const { error } = await initPaymentSheet({
@@ -199,8 +200,9 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
       </View>
 
       <Text style={styles.note}>
-        Pay only the {applePrice ?? '$10.00'} difference from your current
-        Premium plan.
+        {Platform.OS === 'ios' && !upgradePrice && !applePricesFailed
+          ? 'Pay only the difference from your current Premium plan.'
+          : `Pay only the ${upgradePrice ?? '$10.00'} difference from your current Premium plan.`}
       </Text>
 
       <CustomButton

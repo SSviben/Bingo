@@ -14,6 +14,18 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-10-23 — iOS price display: retry StoreKit, never show the USD figure on iOS
+
+**Task:** bug fix (client-reported, build 17). **Apps:** mobile. Client saw "$34.99" in-app vs a
+"$59.99" purchase sheet for Pro — the 2026-09-23 fix fell back to the USD string the instant StoreKit
+hadn't answered, and Pro's USD and AUD prices are both "$…", so that reads as a wrong price.
+`useApplePrices` now retries a cold/empty `getProducts` (1.5 s, 4 s) and exposes `failed`;
+`applePriceLabel` shows StoreKit's price, "…" while retrying, and USD only after definitive failure.
+Rejected same day: a "Price at checkout" label — a real price in the wrong currency beats a placeholder.
+Also found the app runs `react-native-iap` in **StoreKit 1 mode** (no `setup()` call); docs had
+credited SK2. Simulator "…" → USD is expected without a StoreKit Configuration file. Android
+unchanged. Detail in `docs/features/challenge-payments.md` § *Displayed price on iOS*.
+
 ## 2026-10-21 — Third 5.1.1 rejection: Delete Account was hidden from every new account
 
 **Task:** bug fix (App Review compliance). **Apps:** mobile. Apple rejected 1.2.0 (16) a third time
@@ -107,8 +119,9 @@ Stripe, on every platform, unlike its two sibling purchase screens which already
 
 **Task:** bug fix. **Apps:** mobile (iOS). Every native IAP purchase (Premium, Pro, and
 Upgrade-to-Pro) failed with `{ code: 'E_DEVELOPER_ERROR', message: 'Invalid product ID.' }` on
-`requestPurchase`. Root cause: `react-native-iap`'s iOS StoreKit-2 layer
-(`RNIapIosSk2.swift:833`) only recognizes a SKU that a prior `getProducts` call already cached —
+`requestPurchase`. Root cause: `react-native-iap`'s iOS layer (StoreKit 1 mode — `setup()` is never
+called; `RNIapIos.swift`, corrected 2026-10-23 from an SK2 attribution) only recognizes a SKU that a
+prior `getProducts` call already cached —
 `services/iap.service.ts`'s `purchaseProduct` went straight to `requestPurchase` and never called
 `getProducts` first. Fixed by awaiting `getProducts({ skus: [sku] })` before `requestPurchase` in
 `purchaseProduct`. Both call sites (`screens/create-challenge/PayChallenge.tsx`'s
@@ -383,17 +396,6 @@ helper — those endpoints gain an FCM round-trip, but an unawaited rejection wa
 tsconfig consumers + mobile typecheck status; `chat.md`'s stub-writer list 4 entry points → 2.
 
 Verified: root `check` 7/7, `build` 5/5, backend `lint` 0 errors (13 pre-existing `any` warnings).
-
-## 2026-08-05 — `packages/*` tsconfigs extend the shared preset (#12b)
-
-**Task:** refactor. **Apps:** `packages/domain`, `packages/utils`, docs.
-
-Both packages inlined their own compiler options instead of extending
-`@healthbingo/tsconfig/node.json`; they now `extend` it and keep only `outDir`/`rootDir`/
-`include`/`exclude`. Not cosmetic — the inlined copies were **weaker**, missing eleven strictness
-flags (listed in `modules/packages.md`). Both compiled clean under the stricter settings, so no
-source changed — but that was the risk. Verified: package builds, root `check` 7/7, `build` 5/5,
-mobile `tsc` 0, `dist` still exporting 19 domain / 6 utils members.
 
 ## 2026-08-05 — Mobile typecheck clean and CI-enforced (#1); fixed a live edit-flow bug
 

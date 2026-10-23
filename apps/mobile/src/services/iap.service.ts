@@ -38,8 +38,8 @@ export const getProduct = async (sku: string): Promise<Product | undefined> => {
 // or rejects on error/cancellation.
 export const purchaseProduct = async (sku: string): Promise<Purchase> => {
   // iOS's requestPurchase only recognizes a SKU already cached by a prior
-  // getProducts call (react-native-iap RNIapIosSk2.swift:833) — otherwise it
-  // rejects with E_DEVELOPER_ERROR "Invalid product ID."
+  // getProducts call (react-native-iap RNIapIos.swift, StoreKit 1 mode) —
+  // otherwise it rejects with E_DEVELOPER_ERROR "Invalid product ID."
   await getProduct(sku);
 
   return new Promise<Purchase>((resolve, reject) => {

@@ -3,7 +3,13 @@ import React, { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
-import { useApplePrices, usePlans, usePromoCode, useToast } from '../../hooks';
+import {
+  applePriceLabel,
+  useApplePrices,
+  usePlans,
+  usePromoCode,
+  useToast,
+} from '../../hooks';
 import {
   completePurchase,
   confirmPayment,
@@ -60,8 +66,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     Platform.OS === 'ios'
       ? APPLE_IAP_PRODUCT_IDS[selectedChallenge?.plan as string]
       : undefined;
-  const applePrices = useApplePrices(applePlanSku ? [applePlanSku] : []);
-  const applePrice = applePlanSku ? applePrices[applePlanSku] : undefined;
+  const { prices: applePrices, failed: applePricesFailed } = useApplePrices(
+    applePlanSku ? [applePlanSku] : []
+  );
+  const applePrice = applePlanSku
+    ? applePriceLabel(applePrices[applePlanSku], applePricesFailed)
+    : undefined;
 
   const initializePaymentSheet = async (client_secret: string) => {
     const { error } = await initPaymentSheet({

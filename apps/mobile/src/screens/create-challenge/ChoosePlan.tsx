@@ -11,7 +11,7 @@ import { PriceCard } from '../../components/create-challenge';
 import { DashboardHeader } from '../../components/dashboard';
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { useApplePrices, usePlans } from '../../hooks';
+import { applePriceLabel, useApplePrices, usePlans } from '../../hooks';
 import { useCardsStore, useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 
@@ -22,7 +22,8 @@ export const ChoosePlan: React.FC = () => {
   const { setPlan, reset } = useCreateStore();
   const { setLoading: setCardsLoading } = useCardsStore();
   const { formatPrices } = usePlans();
-  const applePrices = useApplePrices(APPLE_PLAN_SKUS);
+  const { prices: applePrices, failed: applePricesFailed } =
+    useApplePrices(APPLE_PLAN_SKUS);
 
   useEffect(() => {
     reset();
@@ -59,7 +60,11 @@ export const ChoosePlan: React.FC = () => {
                   description={plan.description}
                   subtitle={plan.subtitle}
                   price={plan.price / 100}
-                  applePrice={sku ? applePrices[sku] : undefined}
+                  applePrice={
+                    sku
+                      ? applePriceLabel(applePrices[sku], applePricesFailed)
+                      : undefined
+                  }
                   features={plan.features}
                   buttonText={plan.buttonText}
                   bgColor={plan.bgColor}

@@ -2,13 +2,33 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { getProduct, initIapConnection } from '../services';
 
-// Apple's StoreKit-localized prices for a set of product SKUs, keyed by sku
-// (e.g. "$39.99" for an Australian storefront) — iOS only, so the displayed
-// price matches what the native purchase sheet shows instead of the app's
-// USD catalogue price. Android has no linked IAP module (see
-// docs/features/challenge-payments.md), so this always resolves empty there.
-export const useApplePrices = (skus: string[]) => {
+const RETRY_DELAYS_MS = [1500, 4000];
+const PENDING_PRICE_LABEL = '…';
+
+export interface ApplePrices {
+  prices: Record<string, string>;
+  failed: boolean;
+}
+
+const wait = (ms: number) =>
+  new Promise<void>(resolve => setTimeout(resolve, ms));
+
+const fetchLocalizedPrices = async (skus: string[]) => {
+  await initIapConnection();
+  const entries = await Promise.all(
+    skus.map(
+      async sku => [sku, (await getProduct(sku))?.localizedPrice] as const
+    )
+  );
+  return Object.fromEntries(
+    entries.filter((entry): entry is readonly [string, string] => !!entry[1])
+  );
+};
+
+// See docs/features/challenge-payments.md § "Displayed price on iOS".
+export const useApplePrices = (skus: string[]): ApplePrices => {
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
   const key = skus.join(',');
 
   useEffect(() => {
@@ -17,27 +37,34 @@ export const useApplePrices = (skus: string[]) => {
     }
 
     let cancelled = false;
+    const wanted = key.split(',');
 
     (async () => {
-      try {
-        await initIapConnection();
-        const entries = await Promise.all(
-          key.split(',').map(async sku => {
-            const product = await getProduct(sku);
-            return [sku, product?.localizedPrice] as const;
-          })
-        );
-        if (!cancelled) {
-          setPrices(prev => ({
-            ...prev,
-            ...Object.fromEntries(
-              entries.filter((entry): entry is [string, string] => !!entry[1])
-            ),
-          }));
+      let found: Record<string, string> = {};
+
+      for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+        try {
+          const missing = wanted.filter(sku => !found[sku]);
+          found = { ...found, ...(await fetchLocalizedPrices(missing)) };
+        } catch {
+          // StoreKit unreachable; retried below, then reported as failed.
         }
-      } catch {
-        // StoreKit unreachable (simulator, offline) — callers fall back to
-        // the USD catalogue price.
+        if (cancelled) {
+          return;
+        }
+        if (Object.keys(found).length) {
+          setPrices(prev => ({ ...prev, ...found }));
+        }
+        if (wanted.every(sku => found[sku])) {
+          return;
+        }
+        if (attempt < RETRY_DELAYS_MS.length) {
+          await wait(RETRY_DELAYS_MS[attempt]);
+        }
+      }
+
+      if (!cancelled) {
+        setFailed(true);
       }
     })();
 
@@ -46,5 +73,17 @@ export const useApplePrices = (skus: string[]) => {
     };
   }, [key]);
 
-  return prices;
+  return { prices, failed };
+};
+
+// undefined means "use the caller's USD catalogue string": always on Android,
+// and on iOS only once StoreKit has definitively failed.
+export const applePriceLabel = (
+  applePrice: string | undefined,
+  failed: boolean
+): string | undefined => {
+  if (Platform.OS !== 'ios' || failed) {
+    return applePrice;
+  }
+  return applePrice ?? PENDING_PRICE_LABEL;
 };

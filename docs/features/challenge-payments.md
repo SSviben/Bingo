@@ -117,10 +117,12 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
 
 ## `iap.service.ts` must fetch products before purchasing them
 `purchaseProduct(sku)` calls `getProducts({ skus: [sku] })` before `requestPurchase({ sku })`. This
-is required, not defensive: `react-native-iap`'s iOS StoreKit-2 layer keeps its own cache of
-products seen via `getProducts`/`getSubscriptions`, and `requestPurchase` only resolves a SKU
-already in that cache — otherwise it rejects with `E_DEVELOPER_ERROR` / `"Invalid product ID."`
-(`node_modules/react-native-iap/ios/RNIapIosSk2.swift:833`). This bit every iOS purchase path
+is required, not defensive: `react-native-iap`'s iOS layer keeps its own cache of products seen
+via `getProducts`/`getSubscriptions`, and `requestPurchase` only resolves a SKU already in that
+cache — otherwise it rejects with `E_DEVELOPER_ERROR` / `"Invalid product ID."`. The app never calls
+`react-native-iap`'s `setup()`, so it runs in the library's default **StoreKit 1 mode**
+(`node_modules/react-native-iap/ios/RNIapIos.swift:220-232`, `validProducts`); the StoreKit 2 module
+(`RNIapIosSk2.swift`) has the same precondition but is not the one in use. This bit every iOS purchase path
 (Premium, Pro, and the upgrade product) until fixed 2026-09-01, since none of them ever called
 `getProducts` first. Both `PayChallenge.tsx`'s `handleApplePurchase` and
 `UpgradeToProModal.tsx`'s `handleUpgrade` call the shared `purchaseProduct`, so this one fix covers
@@ -190,14 +192,48 @@ cause of purchase abandonment.
 
 Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (added as
 `iap.service.ts`'s `getProduct`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
-which returns `{ [sku]: localizedPrice }` — iOS only; empty on Android, where the USD catalogue price
-is still correct (Stripe is the actual charge there). Every iOS price display falls back to the USD
-catalogue figure only until StoreKit resolves, then swaps in Apple's own formatted string — four call
-sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a user sees, fetched via
-one `useApplePrices` call over `Object.values(APPLE_IAP_PRODUCT_IDS)`), `PayChallenge.tsx`,
-`PaymentModal.tsx`, and `UpgradeToProModal.tsx` (the upgrade product). This does not change what Apple
-actually charges — only what the app displays beforehand; the App Store Connect price tier for each
-product ID remains the source of truth for the charged amount.
+which returns `{ prices: { [sku]: localizedPrice }, failed }` — iOS only; on Android `prices` stays
+empty and `failed` false, since the USD catalogue price is correct there (Stripe is the actual
+charge). Four call sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a
+user sees, one `useApplePrices` call over `Object.values(APPLE_IAP_PRODUCT_IDS)`), `PayChallenge.tsx`,
+`PaymentModal.tsx`, and `UpgradeToProModal.tsx` (the upgrade product). This does not change what
+Apple actually charges — only what the app displays beforehand; the App Store Connect price tier for
+each product ID remains the source of truth for the charged amount.
+
+**iOS shows no USD figure while StoreKit is still being asked** (since 2026-10-23). The first version
+of the fix fell back to `"$34.99 USD"` the instant the screen rendered, so the client's build-17 test
+showed "$34.99" next to a "$59.99" purchase sheet — Pro's USD price and its AUD price look like the
+same currency, so an early fallback is indistinguishable from a wrong price. Every call site now
+routes through `applePriceLabel(price, failed)` (same file): `undefined` on Android (the caller's USD
+string wins), otherwise StoreKit's string, `"…"` while the retries below are still running, and the
+caller's USD string again only once the hook has **definitively failed** (e.g. simulator with no
+StoreKit configuration — see below). A "Price at checkout" label for the failed state was tried and
+dropped the same day: a real price, even in the wrong currency, beats a placeholder on the plan
+cards. `UpgradeToProModal`'s "Pay only the … difference" sentence drops the amount on iOS while
+pending rather than embedding "…" in prose.
+
+**The hook retries.** `getProducts` (`react-native-iap` 12.16.4, StoreKit 1 mode) can return an
+empty product list or throw on a cold first call right after `initConnection`, and the first version
+swallowed that silently with no second attempt — so a single flaky fetch left the USD fallback on
+screen for the whole visit. `useApplePrices` now makes up to three attempts (`RETRY_DELAYS_MS` =
+1.5 s, then 4 s) for whichever skus are still missing, publishes partial results as they arrive, and
+sets `failed` only after the last attempt. `[UNKNOWN — needs verification]` whether build 17's
+"$34.99" was this fallback or the storefront effect below; the retry + label change covers both.
+
+**On the iOS Simulator, StoreKit never returns products** unless a StoreKit Configuration file is
+attached to the run scheme — there is none in `ios/` today, so a simulator run shows `"…"` for ~5.5 s
+and then the USD catalogue price, by design. To see real prices locally: Xcode → File → New → File →
+*StoreKit Configuration File*, tick *Sync this file with an app in App Store Connect* (it pulls the
+three products and their price tiers), then Product → Scheme → Edit Scheme → Run → Options → *StoreKit
+Configuration*. A failed simulator fetch is **not** evidence of a device-side problem.
+
+**Sandbox storefront caveat (testing only).** StoreKit's `displayPrice` is formatted for the storefront
+of whichever account StoreKit is using at fetch time, and the purchase sheet uses the **sandbox
+tester's** storefront. If the device's App Store account and the sandbox tester are in different
+countries, the pre-purchase price and the sheet can legitimately disagree in sandbox; for real users
+both come from the same Apple ID, so this cannot happen in production. When reproducing a price
+mismatch, confirm the device is signed into the sandbox tester (Settings → App Store → Sandbox
+Account) before judging the in-app figure.
 
 ## Implementation files
 - Shared: `@healthbingo/domain` `plan.ts` (`PaymentPlans`, `PaymentPlan`, `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`).

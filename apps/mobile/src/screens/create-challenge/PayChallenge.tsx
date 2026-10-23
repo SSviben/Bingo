@@ -6,7 +6,13 @@ import { CustomButton, PromoCodeField } from '../../components/common';
 import { DashboardHeader } from '../../components/dashboard';
 import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { useApplePrices, usePlans, usePromoCode, useToast } from '../../hooks';
+import {
+  applePriceLabel,
+  useApplePrices,
+  usePlans,
+  usePromoCode,
+  useToast,
+} from '../../hooks';
 import {
   completePurchase,
   confirmPayment,
@@ -52,8 +58,12 @@ export const PayChallenge: React.FC = () => {
     Platform.OS === 'ios'
       ? APPLE_IAP_PRODUCT_IDS[challenge.plan as string]
       : undefined;
-  const applePrices = useApplePrices(applePlanSku ? [applePlanSku] : []);
-  const applePrice = applePlanSku ? applePrices[applePlanSku] : undefined;
+  const { prices: applePrices, failed: applePricesFailed } = useApplePrices(
+    applePlanSku ? [applePlanSku] : []
+  );
+  const applePrice = applePlanSku
+    ? applePriceLabel(applePrices[applePlanSku], applePricesFailed)
+    : undefined;
 
   const initializePaymentSheet = async () => {
     if (!challenge?.client_secret) {
