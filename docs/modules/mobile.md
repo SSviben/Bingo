@@ -35,7 +35,7 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 |---|---|---|
 | `Welcome/` | `index.tsx` | First-run welcome — single static slide (logo + "Get Started"), no carousel. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
-| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" renders in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion*. |
+| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" (and, iOS only, "Restore Purchases" above it) render in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion* and `docs/features/challenge-payments.md` § *Restore purchases*. |
 | `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
 | `join-challenge/` | `Join`, `InviteCode`, `ScanQRCode` | Join via code or QR. |
 | `play-challenge/` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` | Gameplay: mark the board, chat, standings, weigh-ins, settings, roster. `Chat` (535) + `Leaderboard` (478) are the top split candidates. |
@@ -100,6 +100,9 @@ Compose services + stores (barrel `index.ts`). Key ones:
   auto-validates (400 ms debounce) once the value hits `PROMO_CODE_LENGTH`, clears the valid verdict
   on any edit, and discards stale in-flight responses via a request-id ref. See
   `docs/features/promo-codes.md`.
+- `useRestorePurchases()` — iOS "Restore Purchases": re-verifies unfinished StoreKit transactions
+  against the one challenge each can belong to, then re-syncs challenges. See
+  `docs/features/challenge-payments.md` § *Restore purchases*.
 - `useApplePrices(skus)` — StoreKit `localizedPrice` per sku (iOS only, empty on Android) so the
   in-app price matches Apple's purchase sheet instead of the USD catalogue. See
   `docs/features/challenge-payments.md` § *Displayed price on iOS uses Apple's StoreKit price*.

@@ -70,7 +70,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (389),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (375),
-  `components/play-challenge/InviteModal.tsx` (363), `screens/dashboard/Profile.tsx` (330),
+  `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
   `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (319),
   `components/play-challenge/PaymentModal.tsx` (313),
   `screens/create-challenge/CardSetup.tsx` (305),

@@ -14,6 +14,30 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-11-03 — Build 18 review: 5.1.1 cleared; added "Restore Purchases" (3.1.1), Upgrade-to-Pro not found (2.1b)
+
+**Task:** bug fix (App Review compliance). **Apps:** mobile, docs. Account deletion finally passed.
+New 3.1.1 finding: consumable challenge products with no restore mechanism. Purchases were already
+account-bound server-side, but there was no affordance and no recovery for a transaction Apple
+completed that the app never finished (listener lives only inside `purchaseProduct`) — organizer
+charged, challenge stuck `UNPAID`. Added `getPendingPurchases` (`iap.service.ts`),
+`hooks/useRestorePurchases.ts` (match each pending transaction to the single challenge it can belong
+to, re-verify via the existing idempotent endpoint, finish it), and an iOS-only "Restore Purchases"
+button + account-linked hint on Profile. Rejected: `getAvailablePurchases` — SK1 restore never returns
+consumables. 2.1(b) "Upgrade to Pro not found" needs no code: it's only reachable from a *paid Premium*
+challenge's Settings; checklist + recording requirements in `docs/deployment.md`. Detail in
+`docs/features/challenge-payments.md` § *Restore purchases*.
+
+## 2026-10-25 — iOS price now names its currency ("$39.99 AUD"); build-18 mismatch was the storefront
+
+**Task:** bug fix / diagnosis. **Apps:** mobile. Client reported "$24.99" in-app vs "A$39.99" sheet
+again on build 18. Both her screenshots lack the `" USD"` suffix the fallback always carries, so
+StoreKit **was** answering — with the US storefront of the device's own Apple ID, while the sandbox
+sheet used the AU sandbox tester. Sandbox-only; impossible in production (one Apple ID for both).
+Fix for the ambiguity rather than the (non-)bug: `useApplePrices` now appends the product's ISO
+`currency` to `localizedPrice`, so the screen itself says which storefront priced it. Diagnosis
+steps + the "no suffix ⇒ StoreKit" tell in `docs/features/challenge-payments.md` § *Displayed price*.
+
 ## 2026-10-23 — iOS price display: retry StoreKit, never show the USD figure on iOS
 
 **Task:** bug fix (client-reported, build 17). **Apps:** mobile. Client saw "$34.99" in-app vs a
@@ -411,19 +435,6 @@ scheduled. The prop now derives itself from `startingDayOfWeek`; rationale in `m
 The rest were mechanical, but note `COLORS.primary.main` → `primary.green` is **a visual choice
 worth eyeballing on device**.
 
-## 2026-08-05 — Three risk items verified and closed (#6, #12c, #12d)
-
-**Task:** refactor / verification. **Apps:** admin, docs.
-
-- **#6 — the "committed key material" risk did not exist.** Every commit yields only the standard
-  Android *debug* keystore, which cannot sign anything distributable; release signing was already
-  secrets-only. Facts promoted to `modules/mobile.md`, `conventions.md`, `firebase-setup.md`.
-- **#12d — Node 24 confirmed, but the hosts differ.** Cloudflare installs exactly `24.13.1` from
-  `.node-version`; Heroku ignores it, resolves `engines.node` and floats forward on Node 24 minors.
-  Mapping + two CLI traps now in `deployment.md`.
-- **#12c — admin's Heroku leftovers removed** (`Procfile`, `start` script, `serve` dep) — nothing
-  referenced them since admin moved to Cloudflare Pages. See `modules/admin.md`.
-
 ## 2026-08-05 — Payment path made idempotent end to end (#11 bullet, #17, #19)
 
 **Task:** bug fix. **Apps:** backend. **Migration `033`.**
@@ -469,26 +480,6 @@ deterministic because that would mean mutating primary keys that `challenges.cat
 on live data; this only adds a column. `is_weight_loss_challenge` keeps its name and shape, so
 **mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
 Backfill confirmed on stage and prod after deploy.
-
-## 2026-08-05 — Decoupled `backend-stage` auto-deploy from mobile CI
-
-**Task:** bug fix. **Apps:** CI config + docs.
-
-Confirmed stage caught up (`backend-stage` is on `fdef069`, so auto-deploy resumed after the mobile
-jest fix), then removed the mechanism that stalled it. `mobile.yml`'s `pull_request` trigger is now
-scoped to `branches: [dev, main]` — mobile validation still runs on every PR that introduces mobile
-code, but the `main → prod` promotion PR no longer attaches a mobile check to `main`'s HEAD, which is
-the commit `backend-stage` deploys with check-waiting enabled.
-
-Heroku's *"Wait for GitHub checks to pass"* was **kept ticked** — it's the guard that stops a broken
-`main` reaching stage. The entry's suggested alternative (scoping check-waiting to the `CI` workflow)
-turned out not to exist: Heroku's integration has one global toggle, no per-workflow selection, so
-the fix had to be GitHub-side. That, and the `pull_request`-checks-attach-to-*head*-SHA rule behind
-the whole bug, now live in `deployment.md`; the stage↔prod schema-diff recipe was promoted there too.
-**#16 deleted — resolved.** Its one still-open remnant (no automated deploy-drift detection,
-deliberately deferred) folded into **#12a**, which already owned the same fact for the Mac VDS
-runner; #12a is now "no monitoring or alerting on deploys and releases". Also corrected #11's
-magic-UUID item: it's inlined in 6 places across 4 files, not 2.
 
 ## 2026-08-05 — Docs: compressed the history files + `CLAUDE.md`, added a compression rule
 

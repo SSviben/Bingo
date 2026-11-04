@@ -16,9 +16,13 @@ const wait = (ms: number) =>
 const fetchLocalizedPrices = async (skus: string[]) => {
   await initIapConnection();
   const entries = await Promise.all(
-    skus.map(
-      async sku => [sku, (await getProduct(sku))?.localizedPrice] as const
-    )
+    skus.map(async sku => {
+      const product = await getProduct(sku);
+      const label = product?.localizedPrice
+        ? [product.localizedPrice, product.currency].filter(Boolean).join(' ')
+        : undefined;
+      return [sku, label] as const;
+    })
   );
   return Object.fromEntries(
     entries.filter((entry): entry is readonly [string, string] => !!entry[1])

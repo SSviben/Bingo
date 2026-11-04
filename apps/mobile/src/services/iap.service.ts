@@ -2,6 +2,7 @@ import type { EmitterSubscription } from 'react-native';
 import {
   endConnection,
   finishTransaction,
+  getPendingPurchasesIOS,
   getProducts,
   initConnection,
   type Product,
@@ -24,6 +25,11 @@ export const endIapConnection = async (): Promise<void> => {
     // ignore
   }
 };
+
+// Transactions Apple completed that the app never finished (verify call
+// failed, app killed mid-purchase). They stay in the queue until finished.
+export const getPendingPurchases = (): Promise<Purchase[]> =>
+  getPendingPurchasesIOS();
 
 // Fetches a single product's StoreKit metadata, including `localizedPrice` —
 // Apple's price for the user's actual storefront (e.g. "$39.99" in AUD),

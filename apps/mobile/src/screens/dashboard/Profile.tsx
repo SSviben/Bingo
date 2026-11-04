@@ -20,7 +20,7 @@ import {
   TimezoneSelector,
 } from '../../components/dashboard';
 import { SCREEN_NAMES } from '../../constants';
-import { useAuth, useUser } from '../../hooks';
+import { useAuth, useRestorePurchases, useUser } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
 
 type ProfileMode = 'setup' | 'view' | 'edit';
@@ -45,6 +45,7 @@ export const ProfileScreen: React.FC = () => {
   } = useUser();
 
   const { deleteAccount } = useAuth();
+  const { restore: restorePurchases, restoring } = useRestorePurchases();
 
   const [mode, setMode] = useState<ProfileMode>('view');
 
@@ -97,6 +98,25 @@ export const ProfileScreen: React.FC = () => {
         },
       ]
     );
+  };
+
+  const handleRestorePurchases = async () => {
+    try {
+      const { restored, unresolved } = await restorePurchases();
+      Alert.alert(
+        'Restore Purchases',
+        restored
+          ? `Restored ${restored} purchase${restored === 1 ? '' : 's'}.`
+          : unresolved
+            ? 'A purchase could not be matched to one of your challenges. Please contact support@healthbingo.com.au.'
+            : 'Nothing to restore. Your challenges and purchases are linked to your HealthBingo account and are available on any device you sign in to.'
+      );
+    } catch {
+      Alert.alert(
+        'Restore Purchases',
+        'Could not reach the App Store. Please try again.'
+      );
+    }
   };
 
   const handleRemoveImage = async () => {
@@ -243,6 +263,24 @@ export const ProfileScreen: React.FC = () => {
           )}
         </View>
 
+        {Platform.OS === 'ios' && mode !== 'edit' && (
+          <>
+            <TouchableOpacity
+              style={styles.restoreButton}
+              onPress={handleRestorePurchases}
+              disabled={restoring}
+            >
+              <Text style={styles.restoreText}>
+                {restoring ? 'Restoring…' : 'Restore Purchases'}
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.restoreHint}>
+              Purchases are linked to your account and available on any device
+              you sign in to.
+            </Text>
+          </>
+        )}
+
         {mode !== 'edit' && (
           <TouchableOpacity
             style={styles.deleteAccountButton}
@@ -316,6 +354,23 @@ const styles = StyleSheet.create({
   },
   buttonTextStyle: {
     fontSize: FONTS.size.base,
+  },
+  restoreButton: {
+    marginTop: 32,
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  restoreText: {
+    color: COLORS.primary.green,
+    fontFamily: FONTS.family.poppinsMedium,
+    fontSize: FONTS.size.base,
+  },
+  restoreHint: {
+    color: COLORS.text.secondary,
+    fontFamily: FONTS.family.poppinsRegular,
+    fontSize: FONTS.size.sm,
+    textAlign: 'center',
+    paddingHorizontal: 24,
   },
   deleteAccountButton: {
     marginTop: 32,

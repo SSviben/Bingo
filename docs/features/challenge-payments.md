@@ -115,6 +115,38 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
 - Sandbox vs production receipts are handled by the `21007` fallback.
 - Apple Sign In and Apple IAP are iOS-only; the Android build keeps Google sign-in / Stripe.
 
+## Restore purchases (App Store Guideline 3.1.1)
+Added 2026-11-03 after build 1.2.0 (18) was rejected: "limited-duration consumable products, but
+does not include a restore mechanism." Apple's prescribed shape for consumables is an **account** the
+purchase is bound to, so it follows the user to any device — which this app already has: a paid
+challenge is server-side state activated by `verifyApplePayment`, and signing in on another device
+shows it. What was missing was (a) any restore affordance, and (b) handling for a StoreKit transaction
+that Apple completed but the app never finished — `purchaseUpdatedListener` is only registered for the
+lifetime of `purchaseProduct`, so a verify call that failed (network drop, app killed) left the
+transaction in `SKPaymentQueue` forever, the organizer charged, and the challenge `UNPAID`.
+
+- `services/iap.service.ts` `getPendingPurchases()` — `getPendingPurchasesIOS()`, the unfinished
+  transactions still in the queue (`RNIapIos.swift` `getPendingTransactions`), each with its
+  `productId` and `transactionReceipt`.
+- `hooks/useRestorePurchases.ts` — `restore()` (iOS only; resolves `{0,0}` elsewhere): opens the
+  connection, lists pending purchases, and matches each to **exactly one** organized challenge via
+  `findChallengeFor`: a Premium/Pro create product → the user's single `UNPAID` challenge on that plan
+  (`PLAN_BY_PRODUCT_ID` inverts `APPLE_IAP_PRODUCT_IDS`); the upgrade product → the user's single paid
+  `premium` challenge. A match is re-sent to `POST /api/payment/apple/verify` (idempotent per
+  `transaction_id` + challenge — see *Anti-fraud controls*; the backend decides create-vs-upgrade from
+  the receipt) and, on success, `completePurchase` finishes the transaction. Zero or several candidates
+  → the transaction is left pending and counted as `unresolved` rather than guessed. Ends with a silent
+  `fetchChallenges(true)`. Returns `{ restored, unresolved }`.
+- `screens/dashboard/Profile.tsx` — iOS-only **"Restore Purchases"** button above "Delete Account"
+  (every mode but `edit`), with the hint *"Purchases are linked to your account and available on any
+  device you sign in to."* — the registration wording Apple asked for. The result alert says what
+  happened: restored N / nothing to restore (account-linked explanation) / unmatched → contact
+  support.
+
+`getAvailablePurchases` is deliberately not used: under StoreKit 1 it is `restoreCompletedTransactions`,
+which never returns consumables, so it would always be empty here. Android has no IAP module and the
+button is not rendered there.
+
 ## `iap.service.ts` must fetch products before purchasing them
 `purchaseProduct(sku)` calls `getProducts({ skus: [sku] })` before `requestPurchase({ sku })`. This
 is required, not defensive: `react-native-iap`'s iOS layer keeps its own cache of products seen
@@ -207,7 +239,12 @@ same currency, so an early fallback is indistinguishable from a wrong price. Eve
 routes through `applePriceLabel(price, failed)` (same file): `undefined` on Android (the caller's USD
 string wins), otherwise StoreKit's string, `"…"` while the retries below are still running, and the
 caller's USD string again only once the hook has **definitively failed** (e.g. simulator with no
-StoreKit configuration — see below). A "Price at checkout" label for the failed state was tried and
+StoreKit configuration — see below). **StoreKit's string carries its ISO currency code** (since
+2026-10-25): `fetchLocalizedPrices` builds `"<localizedPrice> <currency>"` from the product payload
+(`RNIapIos.swift` returns both), so an Australian storefront shows `"$39.99 AUD"` and a US one
+`"$24.99 USD"`. Apple's own formatting uses bare symbols, and `$` is shared by a dozen currencies —
+without the code, a US-storefront answer is pixel-identical to the app's USD fallback, which is
+exactly what sent the client's build-17/18 reports down the wrong path (below). A "Price at checkout" label for the failed state was tried and
 dropped the same day: a real price, even in the wrong currency, beats a placeholder on the plan
 cards. `UpgradeToProModal`'s "Pay only the … difference" sentence drops the amount on iOS while
 pending rather than embedding "…" in prose.
@@ -217,8 +254,10 @@ empty product list or throw on a cold first call right after `initConnection`, a
 swallowed that silently with no second attempt — so a single flaky fetch left the USD fallback on
 screen for the whole visit. `useApplePrices` now makes up to three attempts (`RETRY_DELAYS_MS` =
 1.5 s, then 4 s) for whichever skus are still missing, publishes partial results as they arrive, and
-sets `failed` only after the last attempt. `[UNKNOWN — needs verification]` whether build 17's
-"$34.99" was this fallback or the storefront effect below; the retry + label change covers both.
+sets `failed` only after the last attempt. Build 17's "$34.99" and build 18's "$24.99" were **not**
+this fallback: both screenshots lacked the `" USD"` suffix the fallback string always carries, so
+StoreKit answered — with a US-storefront price (the storefront effect below). The retry still earns
+its place for the cold-fetch case.
 
 **On the iOS Simulator, StoreKit never returns products** unless a StoreKit Configuration file is
 attached to the run scheme — there is none in `ios/` today, so a simulator run shows `"…"` for ~5.5 s
@@ -227,13 +266,17 @@ and then the USD catalogue price, by design. To see real prices locally: Xcode �
 three products and their price tiers), then Product → Scheme → Edit Scheme → Run → Options → *StoreKit
 Configuration*. A failed simulator fetch is **not** evidence of a device-side problem.
 
-**Sandbox storefront caveat (testing only).** StoreKit's `displayPrice` is formatted for the storefront
-of whichever account StoreKit is using at fetch time, and the purchase sheet uses the **sandbox
-tester's** storefront. If the device's App Store account and the sandbox tester are in different
-countries, the pre-purchase price and the sheet can legitimately disagree in sandbox; for real users
-both come from the same Apple ID, so this cannot happen in production. When reproducing a price
-mismatch, confirm the device is signed into the sandbox tester (Settings → App Store → Sandbox
-Account) before judging the in-app figure.
+**Sandbox storefront caveat (testing only).** StoreKit 1's `localizedPrice` is formatted with
+`SKProduct.priceLocale` — the storefront of whichever account StoreKit is using at fetch time — while
+the purchase sheet uses the **sandbox tester's** storefront. If the device's App Store account and the
+sandbox tester are in different countries, the pre-purchase price and the sheet legitimately disagree
+in sandbox; for real users both come from the same Apple ID, so this cannot happen in production.
+This is what the client hit on builds 17 and 18 (2026-10-23/25): in-app `"$24.99"` (US storefront,
+no suffix → StoreKit, not the fallback) against an `A$39.99` sandbox sheet, on a device whose own
+Apple ID is evidently US-region. To reproduce correctly: check the device Apple ID's region (Settings
+→ [name] → Media & Purchases → Country/Region) and sign the sandbox tester in **before** launching
+the app (Settings → App Store → Sandbox Account), then judge the in-app figure — which now names its
+currency.
 
 ## Implementation files
 - Shared: `@healthbingo/domain` `plan.ts` (`PaymentPlans`, `PaymentPlan`, `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`).

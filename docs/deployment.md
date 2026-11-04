@@ -256,6 +256,17 @@ Fastfile are deliberately built, not open issues.
     it in every mode but `edit`; mechanism in `docs/features/user-auth.md` § *Account deletion*. When
     recording the evidence, use a **brand-new account** so the recording shows the same screen a
     reviewer gets, not a completed profile.
+- **Build 1.2.0 (18), 2026-11-03 — 5.1.1 cleared; two new findings.** (a) **3.1.1 "no restore
+  mechanism"** for the consumable challenge products → "Restore Purchases" on Profile, see
+  `docs/features/challenge-payments.md` § *Restore purchases*. (b) **2.1(b) "Upgrade to Pro could not
+  be found in the binary"** — the product is only reachable from the Settings screen of a **paid
+  Premium** challenge the demo account organizes, so a reviewer who never completes a Premium purchase
+  never sees it. Before resubmitting: confirm in App Store Connect → Monetization → In-App Purchases
+  that the product ID is exactly `com.healthbingo.app.challenge.upgrade_pro`, its status is not
+  *Developer Action Needed*/*Rejected*, and it is attached to the version; then the Notes must spell
+  out the path (Host → Premium → pay → challenge Settings → "Upgrade to Pro") and the recording must
+  show **all three** sandbox purchases (Premium, Pro, Upgrade) plus Restore Purchases, starting from
+  the Home Screen on a physical device with the demo account.
 
 ### Required GitHub secrets (mobile)
 

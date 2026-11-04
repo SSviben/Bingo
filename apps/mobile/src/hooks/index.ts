@@ -14,6 +14,7 @@ export * from './useMessages';
 export * from './useNotificationHandler';
 export * from './usePlans';
 export * from './usePromoCode';
+export * from './useRestorePurchases';
 export * from './useToast';
 export * from './useUnreadMessages';
 export * from './useUser';
