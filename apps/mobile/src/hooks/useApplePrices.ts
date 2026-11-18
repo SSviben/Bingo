@@ -80,6 +80,12 @@ export const useApplePrices = (skus: string[]): ApplePrices => {
   return { prices, failed };
 };
 
+// "$9.99 USD" -> ["$9.99", "USD"], for layouts that style the two apart.
+export const splitPriceLabel = (label: string): [string, string] => {
+  const cut = label.lastIndexOf(' ');
+  return cut > 0 ? [label.slice(0, cut), label.slice(cut + 1)] : [label, ''];
+};
+
 // undefined means "use the caller's USD catalogue string": always on Android,
 // and on iOS only once StoreKit has definitively failed.
 export const applePriceLabel = (

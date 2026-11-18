@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-11-09 — Build 19 recording: upgrade price clipped; USD-vs-local mismatch is a TestFlight quirk
+
+**Task:** bug fix / diagnosis. **Apps:** mobile. Client's build-19 recording showed all purchases and
+Restore working, plus two defects. (1) `UpgradeToProModal` rendered the whole "$9.99 USD" label in
+the 26 px amount style and it ran off the card — now split via `splitPriceLabel` into the existing
+amount/currency styles, tag capped at 50 %. (2) In-app prices still USD against AUD sheets, with the
+sandbox account signed in first — so the 2026-10-25 "device Apple ID is US-region" diagnosis was
+**wrong**. Widely reported TestFlight behaviour: product metadata returns USA/USD there while the
+sheet is local. Not fixable in code; explain it in the review notes. Production correctness still
+unverified. See `docs/features/challenge-payments.md` § *Displayed price on iOS*.
+
 ## 2026-11-03 — Build 18 review: 5.1.1 cleared; added "Restore Purchases" (3.1.1), Upgrade-to-Pro not found (2.1b)
 
 **Task:** bug fix (App Review compliance). **Apps:** mobile, docs. Account deletion finally passed.
@@ -31,12 +42,10 @@ challenge's Settings; checklist + recording requirements in `docs/deployment.md`
 ## 2026-10-25 — iOS price now names its currency ("$39.99 AUD"); build-18 mismatch was the storefront
 
 **Task:** bug fix / diagnosis. **Apps:** mobile. Client reported "$24.99" in-app vs "A$39.99" sheet
-again on build 18. Both her screenshots lack the `" USD"` suffix the fallback always carries, so
-StoreKit **was** answering — with the US storefront of the device's own Apple ID, while the sandbox
-sheet used the AU sandbox tester. Sandbox-only; impossible in production (one Apple ID for both).
-Fix for the ambiguity rather than the (non-)bug: `useApplePrices` now appends the product's ISO
-`currency` to `localizedPrice`, so the screen itself says which storefront priced it. Diagnosis
-steps + the "no suffix ⇒ StoreKit" tell in `docs/features/challenge-payments.md` § *Displayed price*.
+again on build 18. Her screenshots lack the `" USD"` suffix the fallback always carries, so StoreKit
+**was** answering, with a US-storefront price. `useApplePrices` now appends the product's ISO
+`currency` to `localizedPrice` so the screen says which storefront priced it. The cause given at the
+time (device Apple ID region) was wrong — see 2026-11-09.
 
 ## 2026-10-23 — iOS price display: retry StoreKit, never show the USD figure on iOS
 

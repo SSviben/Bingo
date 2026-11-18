@@ -10,7 +10,12 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
 import { APPLE_IAP_UPGRADE_PRODUCT_ID } from '../../config';
-import { applePriceLabel, useApplePrices, useToast } from '../../hooks';
+import {
+  applePriceLabel,
+  splitPriceLabel,
+  useApplePrices,
+  useToast,
+} from '../../hooks';
 
 import {
   completePurchase,
@@ -53,6 +58,9 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
   );
   const upgradePrice = applePrices[APPLE_IAP_UPGRADE_PRODUCT_ID];
   const applePrice = applePriceLabel(upgradePrice, applePricesFailed);
+  const [priceAmount, priceCurrency] = applePrice
+    ? splitPriceLabel(applePrice)
+    : ['$10', 'USD'];
 
   const initializePaymentSheet = async (clientSecret: string) => {
     const { error } = await initPaymentSheet({
@@ -172,18 +180,20 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
       </View>
 
       <View style={styles.priceCard}>
-        <View>
+        <View style={styles.planInfo}>
           <Text style={styles.planName}>Pro Plan</Text>
           <Text style={styles.planSub}>Best for weight loss challenges</Text>
         </View>
         <View style={styles.priceTag}>
-          {applePrice ? (
-            <Text style={styles.priceAmount}>{applePrice}</Text>
-          ) : (
-            <>
-              <Text style={styles.priceAmount}>$10</Text>
-              <Text style={styles.priceCurrency}>USD</Text>
-            </>
+          <Text
+            style={styles.priceAmount}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {priceAmount}
+          </Text>
+          {!!priceCurrency && (
+            <Text style={styles.priceCurrency}>{priceCurrency}</Text>
           )}
         </View>
       </View>
@@ -270,8 +280,13 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     marginTop: 2,
   },
+  planInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
   priceTag: {
     alignItems: 'flex-end',
+    maxWidth: '50%',
   },
   priceAmount: {
     fontSize: 26,

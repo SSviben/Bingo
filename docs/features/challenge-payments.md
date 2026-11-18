@@ -247,7 +247,11 @@ without the code, a US-storefront answer is pixel-identical to the app's USD fal
 exactly what sent the client's build-17/18 reports down the wrong path (below). A "Price at checkout" label for the failed state was tried and
 dropped the same day: a real price, even in the wrong currency, beats a placeholder on the plan
 cards. `UpgradeToProModal`'s "Pay only the … difference" sentence drops the amount on iOS while
-pending rather than embedding "…" in prose.
+pending rather than embedding "…" in prose. Its price tag is the one layout that styles amount and
+currency apart (26 px amount over an 11 px code), so it runs the label through `splitPriceLabel`
+(`"$9.99 USD"` → `["$9.99", "USD"]`, split on the last space) and caps the tag at half the card with
+`adjustsFontSizeToFit`; rendering the whole label in the amount style clipped it off the card in
+build 19.
 
 **The hook retries.** `getProducts` (`react-native-iap` 12.16.4, StoreKit 1 mode) can return an
 empty product list or throw on a cold first call right after `initConnection`, and the first version
@@ -271,12 +275,22 @@ Configuration*. A failed simulator fetch is **not** evidence of a device-side pr
 the purchase sheet uses the **sandbox tester's** storefront. If the device's App Store account and the
 sandbox tester are in different countries, the pre-purchase price and the sheet legitimately disagree
 in sandbox; for real users both come from the same Apple ID, so this cannot happen in production.
-This is what the client hit on builds 17 and 18 (2026-10-23/25): in-app `"$24.99"` (US storefront,
-no suffix → StoreKit, not the fallback) against an `A$39.99` sandbox sheet, on a device whose own
-Apple ID is evidently US-region. To reproduce correctly: check the device Apple ID's region (Settings
-→ [name] → Media & Purchases → Country/Region) and sign the sandbox tester in **before** launching
-the app (Settings → App Store → Sandbox Account), then judge the in-app figure — which now names its
-currency.
+This is what the client hit on builds 17–19: in-app `"$24.99 USD"` / `"$9.99 USD"` against
+`A$39.99` / `A$14.99` purchase sheets. Build 19's recording (2026-11-09) settled that StoreKit, not
+the fallback, produced those figures — the upgrade modal showed `$9.99`, a number only StoreKit knows
+(the app's own fallback is `$10`).
+
+**It is a TestFlight quirk, not the device's Apple ID region** (corrected 2026-11-09 — the earlier
+advice to "sign the sandbox tester in first" did not help and should not be repeated). TestFlight
+builds always run in the sandbox, and many developers report the product-metadata request returning
+the **USA/USD** storefront there regardless of the account's real storefront, on StoreKit 1 and 2
+alike, while the purchase sheet shows the correct local currency and the same account gets local
+prices from an Xcode-installed build (Apple Developer Forums threads 849485, 850552, 843085, 855629;
+no statement from Apple). Consequences: (1) a TestFlight recording on a non-US account **will** show a
+USD in-app price next to a local-currency sheet — say so in the App Review notes rather than trying
+to fix it in code; (2) correctness for real customers can only be confirmed on the App Store build
+after release, or with an Xcode-installed build on a device — `[UNKNOWN — needs verification]` until
+one of those is done.
 
 ## Implementation files
 - Shared: `@healthbingo/domain` `plan.ts` (`PaymentPlans`, `PaymentPlan`, `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`).
