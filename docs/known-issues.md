@@ -67,7 +67,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
 - **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
   `screens/play-challenge/Leaderboard.tsx` (475),
   `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
-  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (389),
+  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (375),
   `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),

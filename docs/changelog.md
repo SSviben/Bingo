@@ -14,14 +14,15 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
-## 2026-11-26 — Challenge cards: "Upcoming", no greying, Hosting/Playing chip (uncommitted)
+## 2026-11-26 — Bingo board clipped on narrow phones (Samsung A05): cards now size to the screen (uncommitted)
 
-**Task:** update (client-requested). **Apps:** mobile, docs. In
-`components/dashboard/ChallengeCard.tsx` + `screens/dashboard/ChallengesList.tsx`: `pending` shown as
-UPCOMING (display-only), upcoming player cards no longer dimmed but still un-openable, role chip
-added — see new `docs/features/challenge-list.md`. Typecheck and lint only; not verified on a device.
+**Task:** bug fix. **Apps:** mobile, docs. The board was a fixed 380dp wide (4 × 80dp cards), wider
+than the space Card Setup gives it on most phones, so both edges were cut off. `BingoBoard` now
+measures its width and shrinks the cards to fit, capped at the old 80dp
+(`components/common/{BingoBoard,BingoCard}.tsx`). Typecheck and lint only; not verified on a device.
+Detail in `features/bingo-board.md` § *Board sizing*.
 
-## 2026-11-26 — iOS plan screen showed USD: overlapping StoreKit fetches cancelled each other (uncommitted)
+## 2026-11-26 — iOS plan screen showed USD: overlapping StoreKit fetches cancelled each other
 
 **Task:** bug fix. **Apps:** mobile, docs. `ChoosePlan` always fell back to USD because its two
 concurrent `getProducts` calls cancelled one another natively. Now one batched, serialized fetch
