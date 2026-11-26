@@ -487,6 +487,19 @@ Cloudflare Pages Function — no extra config.
 - Per-env values (API base URL, client IDs, etc.) are set as Pages **environment variables** in each
 project.
 
+**Production domains — two hosts, two providers (observed 2026-11-26).** Only `www` is on Cloudflare:
+
+| Host | DNS | Served by |
+| --- | --- | --- |
+| `www.healthbingo.com.au` | CNAME → `healthbingo-web.pages.dev` | Cloudflare Pages (`web-prod`), valid certificate |
+| `healthbingo.com.au` (apex) | A records → Wix (`185.230.63.x`) | Wix, which 301s to `https://www.…` |
+
+The zone's nameservers are Wix's (`ns8`/`ns9.wixdns.net`); mail is Google Workspace (MX
+`aspmx.l.google.com`). So the apex's certificate is issued and renewed by **Wix**, not Cloudflare, and
+nothing in this repo or the Pages project controls it. Any public link must use the `www` host
+unless the apex is known healthy — see `known-issues.md` #24. If the zone is ever moved to
+Cloudflare, copy the MX/SPF/DKIM records first or `support@healthbingo.com.au` stops receiving mail.
+
 ---
 
 ## Branch & first-time setup checklist
