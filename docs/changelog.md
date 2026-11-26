@@ -20,7 +20,14 @@ that reason.
 `components/dashboard/ChallengeCard.tsx` + `screens/dashboard/ChallengesList.tsx`: `pending` shown as
 UPCOMING (display-only), upcoming player cards no longer dimmed but still un-openable, role chip
 added — see new `docs/features/challenge-list.md`. Typecheck and lint only; not verified on a device.
-(Same day's welcome-screen refresh is committed; it lives in `docs/features/welcome-screen.md`.)
+
+## 2026-11-26 — iOS plan screen showed USD: overlapping StoreKit fetches cancelled each other (uncommitted)
+
+**Task:** bug fix. **Apps:** mobile, docs. `ChoosePlan` always fell back to USD because its two
+concurrent `getProducts` calls cancelled one another natively. Now one batched, serialized fetch
+(`hooks/useApplePrices.ts`, `services/iap.service.ts` `getProductList`). Diagnosed from the library
+source, **not yet confirmed on a device**. Android left on USD deliberately. Detail in
+`features/challenge-payments.md` § *StoreKit product fetches must never overlap*.
 
 ## 2026-11-03 — Build 18 review: 5.1.1 cleared; added "Restore Purchases" (3.1.1), Upgrade-to-Pro not found (2.1b)
 
@@ -488,11 +495,3 @@ deterministic because that would mean mutating primary keys that `challenges.cat
 on live data; this only adds a column. `is_weight_loss_challenge` keeps its name and shape, so
 **mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
 Backfill confirmed on stage and prod after deploy.
-
-## 2026-08-05 — Docs: compressed the history files + `CLAUDE.md`, added a compression rule
-
-**Task:** refactor / doc sync. **Apps:** docs only. **No code changes.**
-`docs/` was 4,796 lines, 39% of it duplicated history narrative: `known-issues.md` 453 → ~140 (#12
-split into `12a`–`12d`), `changelog.md` 1,399 → ~250, `CLAUDE.md` 330 → 200. Durable lessons were
-promoted into `deployment.md` first. The rules that keep it from recurring are `CLAUDE.md` §
-**Document Compression** (which owns the current caps).

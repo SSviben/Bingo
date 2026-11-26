@@ -35,8 +35,18 @@ export const getPendingPurchases = (): Promise<Purchase[]> =>
 // Apple's price for the user's actual storefront (e.g. "$39.99" in AUD),
 // which is what the native purchase sheet will show.
 export const getProduct = async (sku: string): Promise<Product | undefined> => {
-  const products = await getProducts({ skus: [sku] });
+  const products = await getProductList([sku]);
   return products[0];
+};
+
+let productFetchQueue: Promise<unknown> = Promise.resolve();
+
+// One StoreKit request at a time: the native module rejects an in-flight
+// getItems with E_CANCELED as soon as a newer one starts.
+export const getProductList = (skus: string[]): Promise<Product[]> => {
+  const run = productFetchQueue.then(() => getProducts({ skus }));
+  productFetchQueue = run.catch(() => undefined);
+  return run;
 };
 
 // Promise-wraps a single consumable purchase. Resolves with the StoreKit
