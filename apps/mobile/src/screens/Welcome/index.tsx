@@ -7,7 +7,8 @@ import { useWelcomeScreenStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 
 const DEVICE_WIDTH = Dimensions.get('window').width;
-const DEVICE_HEIGHT = Dimensions.get('window').height;
+const LOGO_HEIGHT = Math.round((DEVICE_WIDTH * 385) / 612);
+const MARK_SIZE = Math.min(Math.round(DEVICE_WIDTH * 0.3), 140);
 
 export const WelcomeScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -20,23 +21,22 @@ export const WelcomeScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.imageContainer}>
+      <View style={styles.logoContainer}>
         <Image
           source={require('../../assets/images/welcome/logo.png')}
-          style={styles.image}
+          style={styles.logo}
           resizeMode="contain"
         />
       </View>
 
-      <View style={styles.transitionIcon}>
+      <View style={styles.content}>
         <Image
           source={require('../../assets/images/welcome/mark-1.png')}
           style={styles.markIcon}
+          resizeMode="contain"
         />
-      </View>
 
-      <View style={[styles.textContainer, { backgroundColor: COLORS.primary.green }]}>
-        <Text style={[styles.title, { color: COLORS.primary.blue }]}>
+        <Text style={styles.title}>
           Join fun health challenges with friends and family.
         </Text>
 
@@ -44,11 +44,7 @@ export const WelcomeScreen: React.FC = () => {
           <CustomButton
             text="GET STARTED"
             textStyle={styles.buttonText}
-            buttonStyle={{
-              ...styles.buttonStyle,
-              backgroundColor: COLORS.primary.pink,
-              width: '100%',
-            }}
+            buttonStyle={styles.buttonStyle}
             onPress={handleGetStarted}
           />
         </View>
@@ -61,25 +57,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primary.white,
-  },
-  imageContainer: {
-    width: DEVICE_WIDTH,
-    height: DEVICE_HEIGHT * 0.4,
     justifyContent: 'center',
-    alignItems: 'center',
+    paddingVertical: 32,
   },
-  image: {
-    width: DEVICE_WIDTH,
-    height: DEVICE_HEIGHT * 0.4,
-    resizeMode: 'cover',
-  },
-  textContainer: {
-    flex: 1,
+  logoContainer: {
     width: '100%',
-    justifyContent: 'center',
+    height: LOGO_HEIGHT,
+    flexShrink: 1,
+  },
+  logo: {
+    width: '100%',
+    height: '100%',
+  },
+  content: {
+    width: '100%',
     alignItems: 'center',
     gap: 24,
-    padding: 32,
+    paddingHorizontal: 32,
+  },
+  markIcon: {
+    width: MARK_SIZE,
+    height: MARK_SIZE,
   },
   title: {
     fontSize: 30,
@@ -88,9 +86,12 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.family.poppinsSemiBold,
     fontWeight: 'bold',
     paddingHorizontal: 12,
+    color: COLORS.primary.blue,
   },
   buttonStyle: {
     height: 48,
+    width: '100%',
+    backgroundColor: COLORS.primary.pink,
   },
   buttonText: {
     fontSize: 18,
@@ -100,19 +101,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: DEVICE_WIDTH * 0.8,
     justifyContent: 'center',
-  },
-  transitionIcon: {
-    position: 'absolute',
-    top: DEVICE_HEIGHT * 0.4 - 36,
-    borderRadius: 16,
-    zIndex: 1,
-    alignSelf: 'center',
-    backgroundColor: 'transparent',
-    overflow: 'hidden',
-  },
-  markIcon: {
-    width: 72,
-    height: 72,
-    resizeMode: 'contain',
   },
 });

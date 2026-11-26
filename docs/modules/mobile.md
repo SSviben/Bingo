@@ -33,7 +33,7 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 ## Screens (`src/screens`) — grouped by flow
 | Flow | Files | Purpose |
 |---|---|---|
-| `Welcome/` | `index.tsx` | First-run welcome — single static slide (logo + "Get Started"), no carousel. |
+| `Welcome/` | `index.tsx` | First-run welcome — single static all-white slide (logo, tick mark, "Get Started"), no carousel. See `docs/features/welcome-screen.md`. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
 | `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" (and, iOS only, "Restore Purchases" above it) render in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion* and `docs/features/challenge-payments.md` § *Restore purchases*. |
 | `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
