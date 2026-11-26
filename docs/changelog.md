@@ -14,12 +14,13 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
-## 2026-11-26 — Welcome screen: all-white background, larger tick mark (uncommitted)
+## 2026-11-26 — Challenge cards: "Upcoming", no greying, Hosting/Playing chip (uncommitted)
 
-**Task:** update (client-requested refresh). **Apps:** mobile, docs. Dropped the green lower panel and
-enlarged the mark from 72pt to 30% of screen width in `screens/Welcome/index.tsx`. Not visually
-verified on a device — typecheck and lint only. Layout reasoning in the new
-`docs/features/welcome-screen.md`.
+**Task:** update (client-requested). **Apps:** mobile, docs. In
+`components/dashboard/ChallengeCard.tsx` + `screens/dashboard/ChallengesList.tsx`: `pending` shown as
+UPCOMING (display-only), upcoming player cards no longer dimmed but still un-openable, role chip
+added — see new `docs/features/challenge-list.md`. Typecheck and lint only; not verified on a device.
+(Same day's welcome-screen refresh is committed; it lives in `docs/features/welcome-screen.md`.)
 
 ## 2026-11-03 — Build 18 review: 5.1.1 cleared; added "Restore Purchases" (3.1.1), Upgrade-to-Pro not found (2.1b)
 
