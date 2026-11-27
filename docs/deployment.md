@@ -195,6 +195,16 @@ Fastfile are deliberately built, not open issues.
   A **failed** Android run therefore leaves nothing to clean up — the bump lives only in that run's
   checkout, and a re-run recomputes it from the live track codes. Never hand-edit `versionCode` to
   "recover" a failed release.
+- **The `android` lane prints the built bundle's `targetSdkVersion` before uploading.** Between
+  `gradle` and `upload_to_play_store` it downloads a pinned bundletool jar (`BUNDLETOOL_URL` at the top
+  of the Fastfile, `curl --retry 3`, deleted in `ensure`) and runs
+  `bundletool dump manifest --xpath /manifest/uses-sdk/@android:targetSdkVersion` on the AAB, so the
+  log shows the value Play will read. It is diagnostic only — it does not gate the upload. Added
+  2026-11-27 after Play rejected an internal upload with `Target SDK of artifact is too low: 24` while
+  the repo builds `targetSdkVersion 35` (the merged release manifest confirms 35 locally); 24 is the
+  `minSdkVersion`. If the printed value is 35 and Play still reports 24, the offending artifact is an
+  older bundle in a Play Console release on some track, not this build — check App bundle explorer.
+  Root cause `[UNKNOWN — needs verification]`.
 - **The Android job caches Gradle and warms the wrapper before Fastlane.** `gradle/actions/setup-gradle`
   (with `cache-read-only: false`, so `workflow_dispatch` runs off `dev` still populate the cache — the
   action defaults to read-only outside the default branch) caches `~/.gradle` including the wrapper
