@@ -14,6 +14,15 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-11-26 — Client list: board clipped on narrow phones; iOS plan screen always fell back to USD
+
+**Task:** bug fixes. **Apps:** mobile, docs. Both passed typecheck and lint only — **neither is
+confirmed on a device.** (1) Samsung A05: `BingoBoard` now measures its width and shrinks the cards
+to fit (cap 80dp) instead of a fixed 380dp board — `features/bingo-board.md` § *Board sizing*.
+(2) `ChoosePlan`'s two concurrent `getProducts` calls cancelled each other natively; now one batched,
+serialized fetch (`getProductList`), Android left on USD deliberately —
+`features/challenge-payments.md` § *StoreKit product fetches must never overlap*.
+
 ## 2026-11-09 — Build 19 recording: upgrade price clipped; USD-vs-local mismatch is a TestFlight quirk
 
 **Task:** bug fix / diagnosis. **Apps:** mobile. Client's build-19 recording showed all purchases and
@@ -489,11 +498,3 @@ deterministic because that would mean mutating primary keys that `challenges.cat
 on live data; this only adds a column. `is_weight_loss_challenge` keeps its name and shape, so
 **mobile is unaffected**. Rationale in `data-model.md`, caching notes in `modules/backend.md`.
 Backfill confirmed on stage and prod after deploy.
-
-## 2026-08-05 — Docs: compressed the history files + `CLAUDE.md`, added a compression rule
-
-**Task:** refactor / doc sync. **Apps:** docs only. **No code changes.**
-`docs/` was 4,796 lines, 39% of it duplicated history narrative: `known-issues.md` 453 → ~140 (#12
-split into `12a`–`12d`), `changelog.md` 1,399 → ~250, `CLAUDE.md` 330 → 200. Durable lessons were
-promoted into `deployment.md` first. The rules that keep it from recurring are `CLAUDE.md` §
-**Document Compression** (which owns the current caps).

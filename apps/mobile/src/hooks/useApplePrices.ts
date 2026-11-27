@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { getProduct, initIapConnection } from '../services';
+import { getProductList, initIapConnection } from '../services';
 
 const RETRY_DELAYS_MS = [1500, 4000];
 const PENDING_PRICE_LABEL = '…';
@@ -15,17 +15,14 @@ const wait = (ms: number) =>
 
 const fetchLocalizedPrices = async (skus: string[]) => {
   await initIapConnection();
-  const entries = await Promise.all(
-    skus.map(async sku => {
-      const product = await getProduct(sku);
-      const label = product?.localizedPrice
-        ? [product.localizedPrice, product.currency].filter(Boolean).join(' ')
-        : undefined;
-      return [sku, label] as const;
-    })
-  );
+  const products = await getProductList(skus);
   return Object.fromEntries(
-    entries.filter((entry): entry is readonly [string, string] => !!entry[1])
+    products
+      .filter(product => !!product.localizedPrice)
+      .map(product => [
+        product.productId,
+        [product.localizedPrice, product.currency].filter(Boolean).join(' '),
+      ])
   );
 };
 

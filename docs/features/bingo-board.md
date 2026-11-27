@@ -86,6 +86,32 @@ advancement is handled by `jobs/advanceToNextWeek.ts`.
 - **Welcome modal:** first visit to the current week with no progress shows a welcome modal instead of
   a board (mobile `useBingoData`).
 
+## Board sizing (mobile)
+The board is a 4-column grid shared by Card Setup (create flow), the play screen and its setup mode.
+It **sizes itself to the width it is given** — never assume a fixed card size.
+
+- `BingoCard.tsx` exports `BINGO_CARD_SIZE` (80), the design size and the upper limit, and takes an
+  optional `size` prop (default `BINGO_CARD_SIZE`, which is what `AddCustomCardModal`'s preview
+  gets). The square's width/height come from `size`; the task text scales with it
+  (`textSize`: 13/18pt font/line-height at 80, proportionally smaller below, floored at 10/13) so
+  long task names still fit a smaller square.
+- `BingoBoard.tsx` constants: `COLUMNS` 4, `COLUMN_GAP` 12, `BOARD_PADDING` 12, `BOARD_CHROME`
+  (padding both sides + the three gaps = 60) and `MAX_BOARD_WIDTH` (4 × 80 + 60 = 380).
+- The board container is `width: '100%'` with `maxWidth: MAX_BOARD_WIDTH`, so on a wide screen it is
+  the same 380dp board as before, and on a narrow one it takes whatever its parent offers.
+- `cardSizeFor(boardWidth)` = `min(80, floor((min(boardWidth, 380) − 60) / 4))`. `boardWidth` is
+  state set from the container's `onLayout`; before the first layout it falls back to the window
+  width (`useWindowDimensions`), which is exact on the play screen (no side padding) and at most one
+  frame too large on Card Setup. The size is passed down through `BingoRow` to every `BingoCard` and
+  to the empty placeholders that pad a short last row.
+
+Why: until 2026-11-26 cards were a hard-coded 80dp, making the board 380dp regardless of screen. Card
+Setup wraps it in 24dp side padding, so it needed a 428dp-wide screen; on anything narrower the
+centred board overflowed **both** edges. On ~390–412dp phones the overflow hid inside the board's own
+padding; on a Samsung A05 (384dp) it cut the first digits off "X of 20 tasks selected" and the right
+edge off the last column. The play screen had the same overflow below 380dp. Worked examples: A05
+Card Setup → 336dp board, 69dp cards; a 360dp phone → 312dp board, 63dp cards.
+
 ## Implementation files
 - Backend: `controllers/progress.controller.ts` (`startProgress`, `actionProgress`, `getProgress`),
   `controllers/bingoTask.controller.ts` (`addBingoTask`, `showBingoTask`),

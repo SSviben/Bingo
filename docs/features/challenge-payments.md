@@ -222,8 +222,8 @@ figure on iOS let the in-app price (e.g. "$24.99") visibly disagree with the pri
 purchase sheet shows at checkout (e.g. "$39.99 AUD") — flagged by the client 2026-09-23 as a likely
 cause of purchase abandonment.
 
-Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (added as
-`iap.service.ts`'s `getProduct`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
+Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (wrapped as
+`iap.service.ts`'s `getProductList`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
 which returns `{ prices: { [sku]: localizedPrice }, failed }` — iOS only; on Android `prices` stays
 empty and `failed` false, since the USD catalogue price is correct there (Stripe is the actual
 charge). Four call sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a
@@ -263,6 +263,30 @@ this fallback: both screenshots lacked the `" USD"` suffix the fallback string a
 StoreKit answered — with a US-storefront price (the storefront effect below). The retry still earns
 its place for the cold-fetch case.
 
+**StoreKit product fetches must never overlap** (fixed 2026-11-26). In StoreKit 1 mode
+`react-native-iap`'s native `getItems` keeps only the newest request (`ios/LatestPromiseKeeper.swift`):
+starting a second one cancels the first and rejects its promise with `E_CANCELED`. The hook used to
+fetch each sku with its own `getProduct` call inside a `Promise.all`, so any screen asking for two
+skus cancelled its own first request, the `Promise.all` rejected, and every retry failed the same
+way — deterministic, not flaky. `ChoosePlan` is the only two-sku caller, which is why the plan cards
+showed `"…"` and then the USD fallback on every visit while the single-sku screens (`PayChallenge`,
+both modals) showed the local price: the client's 2026-11 report of "local currency at checkout, USD
+on the plan screen". Two guards now:
+- `fetchLocalizedPrices` makes **one** `getProductList(skus)` call for all wanted skus and maps the
+  returned products by `productId`.
+- `iap.service.ts` `getProductList` chains every fetch onto a module-level `productFetchQueue`
+  promise, so calls from different hooks/screens — and the `getProduct` that `purchaseProduct` runs
+  before `requestPurchase` — run one after another instead of cancelling each other. A failed fetch
+  does not poison the queue (`productFetchQueue = run.catch(() => undefined)`); the caller still
+  receives the rejection. `getProduct(sku)` is now `getProductList([sku])[0]`.
+
+Do not call `react-native-iap`'s `getProducts` directly anywhere else — go through `getProductList`.
+
+**Android shows USD on purpose.** Stripe charges the `PaymentPlans` USD amount, so the USD figure is
+the real charge; a local-currency figure there would be an estimate that disagrees with the Stripe
+sheet. Local pricing on Android needs a product decision first (per-currency Stripe prices or
+conversion) — it is not a display fix.
+
 **On the iOS Simulator, StoreKit never returns products** unless a StoreKit Configuration file is
 attached to the run scheme — there is none in `ios/` today, so a simulator run shows `"…"` for ~5.5 s
 and then the USD catalogue price, by design. To see real prices locally: Xcode → File → New → File →
@@ -297,7 +321,7 @@ one of those is done.
 - Backend: `controllers/payment.controller.ts` (`verifyApplePayment`), `routes/payment.route.ts`,
   `schemas/payment.schema.ts` (`verifyApplePaymentSchema`), `services/appleIap.service.ts`,
   `services/challengeActivation.service.ts`, `services/stripe.service.ts`, `constants/plan.ts` (env-override shim).
-- Mobile: `services/iap.service.ts` (`getProduct`), `hooks/useApplePrices.ts`, `services/payment.service.ts`,
+- Mobile: `services/iap.service.ts` (`getProduct`, `getProductList`), `hooks/useApplePrices.ts`, `services/payment.service.ts`,
   `config/index.ts`, `screens/create-challenge/ChoosePlan.tsx` + `components/create-challenge/PriceCard.tsx`,
   `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx`,
   `components/play-challenge/UpgradeToProModal.tsx`.

@@ -22,7 +22,7 @@ export const SITE = {
 // App store links. PLACEHOLDERS — replace with real listing URLs before launch.
 // Only place store URLs live; swap here and they update everywhere.
 export const STORE_LINKS = {
-  appStore: 'https://apps.apple.com/app/health-bingo/id000000000',
+  appStore: 'https://apps.apple.com/us/app/healthbingo/id6753671025',
   googlePlay:
     'https://play.google.com/store/apps/details?id=com.healthbingo',
 } as const;

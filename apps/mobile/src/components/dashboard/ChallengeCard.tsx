@@ -6,6 +6,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { COLORS, FONTS } from '../../theme';
 import { getNextOccurrenceOfDay } from '../../utils/date.utils';
 import { Badge } from '../common/Badge';
@@ -43,6 +44,8 @@ export const ChallengeCard: React.FC<Props> = ({
   unreadCount = 0,
 }) => {
   const percent = Math.max(0, Math.min(progress, 1));
+  const statusLabel = status === 'pending' ? 'UPCOMING' : status.toUpperCase();
+  const roleColor = isOrganizer ? COLORS.primary.blue : COLORS.primary.green;
   const { fetchChallenges } = useChallengesStore();
 
   const getStatusBadge = () => {
@@ -81,9 +84,8 @@ export const ChallengeCard: React.FC<Props> = ({
       onPress={onPress}
       style={[
         styles.card,
-        isOrganizer ? styles.organizerCard : styles.participantCard,
         containerStyle,
-        disabled && { opacity: 0.5 },
+        disabled && status !== 'pending' && styles.dimmed,
       ]}
       disabled={disabled}
     >
@@ -96,7 +98,7 @@ export const ChallengeCard: React.FC<Props> = ({
           <Text style={styles.title}>{title}</Text>
         </View>
         <Label
-          text={status.toUpperCase()}
+          text={statusLabel}
           labelStyle={styles.statusPill}
           textStyle={styles.statusText}
         />
@@ -119,6 +121,21 @@ export const ChallengeCard: React.FC<Props> = ({
         <Text
           style={styles.planText}
         >{`Week ${currentWeek} of ${totalWeeks}`}</Text>
+        <View
+          style={[
+            styles.roleChip,
+            isOrganizer ? styles.hostingChip : styles.playingChip,
+          ]}
+        >
+          <MaterialIcons
+            name={isOrganizer ? 'star' : 'person'}
+            size={12}
+            color={roleColor}
+          />
+          <Text style={[styles.roleText, { color: roleColor }]}>
+            {isOrganizer ? 'Hosting' : 'Playing'}
+          </Text>
+        </View>
       </View>
       {status === 'pending' && getStatusText() && (
         <View style={styles.countdownRow}>{getStatusText()}</View>
@@ -151,12 +168,29 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     position: 'relative',
-  },
-  organizerCard: {
     backgroundColor: COLORS.primary.white,
   },
-  participantCard: {
-    backgroundColor: COLORS.gray.light,
+  dimmed: {
+    opacity: 0.5,
+  },
+  roleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  hostingChip: {
+    backgroundColor: '#E6EBF2',
+  },
+  playingChip: {
+    backgroundColor: '#E7F4E9',
+  },
+  roleText: {
+    fontFamily: FONTS.family.poppinsMedium,
+    fontSize: 11,
   },
   headerRow: {
     flexDirection: 'row',

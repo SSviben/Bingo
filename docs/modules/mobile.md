@@ -33,9 +33,9 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 ## Screens (`src/screens`) — grouped by flow
 | Flow | Files | Purpose |
 |---|---|---|
-| `Welcome/` | `index.tsx` | First-run welcome — single static slide (logo + "Get Started"), no carousel. |
+| `Welcome/` | `index.tsx` | First-run welcome — single static all-white slide (logo, tick mark, "Get Started"), no carousel. See `docs/features/welcome-screen.md`. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
-| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges; profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" (and, iOS only, "Restore Purchases" above it) render in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion* and `docs/features/challenge-payments.md` § *Restore purchases*. |
+| `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges (`docs/features/challenge-list.md`); profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" (and, iOS only, "Restore Purchases" above it) render in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion* and `docs/features/challenge-payments.md` § *Restore purchases*. |
 | `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
 | `join-challenge/` | `Join`, `InviteCode`, `ScanQRCode` | Join via code or QR. |
 | `play-challenge/` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` | Gameplay: mark the board, chat, standings, weigh-ins, settings, roster. `Chat` (535) + `Leaderboard` (478) are the top split candidates. |
@@ -203,7 +203,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
     challenge starting today displayed as scheduled. Do not make it required again without giving the
     edit form a real value to supply.
 - `create-challenge/` — `Header`, `Footer`, `PriceCard`.
-- `dashboard/` — `DashboardHeader`, `ChallengeCard`, `EmptyChallenges`, `ProfileInput`, `CountrySelector`, `TimezoneSelector`.
+- `dashboard/` — `DashboardHeader`, `ChallengeCard` (status pill, Hosting/Playing chip — see `docs/features/challenge-list.md`), `EmptyChallenges`, `ProfileInput`, `CountrySelector`, `TimezoneSelector`.
 - `play-challenge/` — gameplay UI: `Header`, `Footer`, `Sidebar` (421), `EditChallengeForm`, `PlanSelector`, `ChallengeField`, `ChallengeDetailsView`, `WeekTabBar`, `BadgesPointsSection`, `LeaderboardCard`, `ParticipantCard`/`ParticipantDetailModal`, `InviteModal`, `PaymentModal`, `UpgradeToProModal`, `AddCustomCardModal`, weight views (`WeightInput`/`WeightInputCard`/`WeightChart`/`WeightHistory`), `BoardReadyBanner`, `SetupModeActions`, `PlanButton`, and a `DurationSelector` **duplicate** of the `challenge/` one (diverged contract + styling — known-issues #8).
 
 ## Native config

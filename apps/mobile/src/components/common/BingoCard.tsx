@@ -28,7 +28,10 @@ interface BingoCardProps {
   allCardsChecked?: boolean;
   onAllCardsCheckedClick?: () => void;
   disabled?: boolean;
+  size?: number;
 }
+
+export const BINGO_CARD_SIZE = 80;
 
 export const BingoCard: React.FC<BingoCardProps> = ({
   color,
@@ -41,7 +44,13 @@ export const BingoCard: React.FC<BingoCardProps> = ({
   allCardsChecked = false,
   onAllCardsCheckedClick,
   disabled = false,
+  size = BINGO_CARD_SIZE,
 }) => {
+  const textScale = size / BINGO_CARD_SIZE;
+  const textSize = {
+    fontSize: Math.max(10, Math.round(13 * textScale)),
+    lineHeight: Math.max(13, Math.round(18 * textScale)),
+  };
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -115,6 +124,7 @@ export const BingoCard: React.FC<BingoCardProps> = ({
             <Text
               style={[
                 styles.text,
+                textSize,
                 { color: font_color, fontFamily: font_name },
               ]}
             >
@@ -167,7 +177,7 @@ export const BingoCard: React.FC<BingoCardProps> = ({
                   style={styles.markImage}
                 />
               ) : (
-                <Text style={[styles.text, { color: font_color }]}>{name}</Text>
+                <Text style={[styles.text, textSize, { color: font_color }]}>{name}</Text>
               )}
             </Pressable>
 
@@ -231,6 +241,8 @@ export const BingoCard: React.FC<BingoCardProps> = ({
             style={[
               styles.container,
               {
+                width: size,
+                height: size,
                 backgroundColor: mode === 'check' ? COLORS.primary.blue : color,
                 opacity: disabled ? 0.5 : 1,
               },
@@ -253,8 +265,6 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   container: {
-    width: 80,
-    height: 80,
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',

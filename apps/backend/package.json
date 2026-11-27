@@ -1,6 +1,6 @@
 {
   "name": "@healthbingo/backend",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Bingo game backend with Express.js, TypeScript, and Sequelize",
   "main": "dist/index.js",
   "scripts": {

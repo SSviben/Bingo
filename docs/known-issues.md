@@ -45,6 +45,27 @@ CI run. Fixed by running `npm ci` in `apps/mobile` and adding `File.chmod(0644, 
 `File.write` in the Podfile. `ios/Podfile`, `ios/Podfile.lock`, and `ios/HealthBingo.xcodeproj/project.pbxproj`
 now reflect the relinked `RNFBAuth`/`FirebaseAuth`/`FirebaseAuthInterop` pods.
 
+### 24. Apex `healthbingo.com.au` serves an expired TLS certificate
+Found 2026-11-26 from the client's report that the App Store "Developer Website" link warns "not
+secure". `https://healthbingo.com.au` (no `www`) presents a certificate that **expired 2026-09-02**
+(Google Trust Services, issued 2026-06-04, served by Wix); `https://www.healthbingo.com.au` is fine.
+`http://healthbingo.com.au` also lands on the broken HTTPS apex via a 301. Hosting layout in
+`deployment.md` § *Production domains*. Nothing in the repo can fix it — both steps are console work:
+
+- **App Store Connect** — set the app's Marketing URL (and check Support / Privacy Policy URLs) to
+  `https://www.healthbingo.com.au`. [UNKNOWN — needs verification] the value currently stored there;
+  the symptom implies the apex or an `http://` URL.
+- **The apex itself** — get Wix to reissue the certificate, or move the zone to Cloudflare and attach
+  the apex to `web-prod` with a redirect to `www`. Needed regardless of the App Store link: anyone
+  typing the bare domain hits the warning.
+
+**Likely collateral, unverified on a device:** Android "Sign in with Apple" uses
+`APPLE_REDIRECT_URI = https://healthbingo.com.au/auth/apple/callback` (`apps/mobile/src/config/index.ts`),
+the apex. Apple's `form_post` therefore goes to Wix — expired certificate, and even with a valid one
+Wix answers 301, which drops the POST body before it reaches the Pages Function on `www`. If the apex
+moves to Cloudflare Pages this resolves itself; otherwise the redirect URI must change to the `www`
+host in the Apple Services ID, the mobile constant, and `features/marketing-website.md` §6 together.
+
 ## Tech debt
 
 ### 7. File-size budget violations
@@ -67,7 +88,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
 - **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
   `screens/play-challenge/Leaderboard.tsx` (475),
   `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
-  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (389),
+  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (375),
   `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
