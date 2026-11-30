@@ -6,8 +6,7 @@ Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either
 **What the organizer pays depends on their pricing tier** (`standard` / `discounted` /
 `complimentary`), granted by an admin for a time window — see `docs/features/pricing-tiers.md`, which
 owns the tier rules, the discounted Apple products, the pay-time re-pricing of the Stripe intent and
-the payment-free complimentary path. This document describes the two payment rails themselves. Promo
-codes, the earlier third path, were removed on 2026-11-30.
+the payment-free complimentary path. This document describes the two payment rails themselves.
 
 ## Behavior
 

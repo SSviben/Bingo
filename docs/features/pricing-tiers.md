@@ -1,8 +1,8 @@
-# Feature: Pricing tiers (replaced promo codes)
+# Feature: Pricing tiers
 
 Admins control what each organizer pays for a paid challenge by granting a **pricing tier** for a
 period of time — to one or more selected users, or to all users (a sale). The organizer never enters
-anything in the app. This replaced promo codes on both platforms on 2026-11-30.
+anything in the app. It is the only discount mechanism, on both platforms.
 
 > **Verification status.** Typecheck and lint pass for backend, admin and mobile, and the price /
 > product-matching functions were exercised by a throwaway script. **Not yet done:** migration `035`
@@ -11,9 +11,10 @@ anything in the app. This replaced promo codes on both platforms on 2026-11-30.
 
 ## Why
 
-Promo codes could not ship on iOS: unlocking Premium/Pro with a code and no App Store transaction
-was rejected under App Store Guideline 3.1.1 (submission `1.2.0 (15)`), so from 2026-09-16 redemption
-was Android-only and iOS had no discount mechanism. Tiers stay inside the guideline:
+Anything the organizer enters in the app to unlock Premium/Pro without an App Store transaction —
+a code, a link, a QR — violates App Store Guideline 3.1.1; submission `1.2.0 (15)` was rejected for
+exactly that. A $0 App Store product gated behind a custom code was considered and rejected as a
+likely repeat rejection. Tiers stay inside the guideline:
 
 - a **discounted** organizer still pays through the App Store, at a lower-priced product;
 - a **complimentary** organizer enters nothing in the app — access is granted from the admin side.
@@ -77,7 +78,6 @@ discounted purchase writes its normal row with the discounted amount.
 - `plan.ts` — added `DISCOUNTED_PLAN_PRICES` (premium 1299, pro 1799), `APPLE_DISCOUNTED_PRODUCT_IDS`
   and `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`.
 - `challenge.ts` — `ChallengeAttributes.pricing_tier`.
-- `promo.ts` was deleted.
 
 ## Backend (`apps/backend/src`)
 
@@ -169,7 +169,8 @@ Endpoint list and auth: `docs/api.md`.
   invalidate it. Also exports `grantStatus(grant)` → `scheduled` / `active` / `ended`, derived from
   the window on the client.
 - `services/pricingTierService.ts`, `types/pricingTier.ts`.
-- `pages/ChallengeManagement.tsx` — new "Pricing Tier" column next to the legacy "Promo Code" one.
+- `pages/ChallengeManagement.tsx` — "Pricing Tier" column, next to the "Promo Code" column that
+  shows the legacy `challenges.promo_code` value.
 
 ## Mobile (`apps/mobile/src`)
 
@@ -177,8 +178,8 @@ Endpoint list and auth: `docs/api.md`.
   (now returns `{ client_secret, payment_intent_id }`), `activateComplimentary(challengeId, action)`.
 - `config/index.ts` — `STANDARD_PRICING` (a `TierPricing` built from the domain constants, used when
   the pricing request fails), `APPLE_IAP_PLAN_BY_PRODUCT_ID` and `APPLE_IAP_UPGRADE_PRODUCT_IDS`
-  (standard **and** discounted, for restore). The old `APPLE_IAP_PRODUCT_IDS` /
-  `APPLE_IAP_UPGRADE_PRODUCT_ID` exports are gone: purchase screens take product IDs from the server.
+  (standard **and** discounted, for restore). Purchase screens never read product IDs from here;
+  they take them from the server.
 - `hooks/usePricing.ts`
   - `usePricing(enabled)` — fetches the caller's `TierPricing` on mount, and again whenever
     `enabled` flips true (the modals pass `visible`, so each opening re-reads the tier). `undefined`
@@ -191,8 +192,8 @@ Endpoint list and auth: `docs/api.md`.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
   user.
-- `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx` — promo
-  field and branches removed. `handlePayNow`: complimentary → `activateComplimentary(…, 'purchase')`;
+- `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx` —
+  `handlePayNow`: complimentary → `activateComplimentary(…, 'purchase')`;
   iOS → Apple IAP with the server-chosen SKU; Android → `getClientSecret(challenge.id)` immediately
   before presenting the sheet, then `confirmPayment` with the returned `payment_intent_id`. The
   button reads "Activate Challenge" / "Activate" for a complimentary organizer and stays in its
@@ -201,16 +202,13 @@ Endpoint list and auth: `docs/api.md`.
   `activateComplimentary(…, 'upgrade')` with the price tag and the "pay only the difference" note
   hidden.
 - `hooks/useRestorePurchases.ts` — matches pending transactions against both tiers' product IDs.
-- Deleted: `components/common/PromoCodeField.tsx`, `hooks/usePromoCode.ts`,
-  `services/promo.service.ts`.
 
-## Promo code removal
+## Legacy promo data
 
-All promo code was deleted from backend, admin, mobile and the shared package, and `/api/promo/*` no
-longer exists. **Kept in the database:** the `promos` table and `challenges.promo_code`, with no drop
-migration — they are the only record of which challenges were activated by a code, and the admin
-Challenges table still shows the column. Dropping them is a separate decision.
-`utils/random.ts` `generateCode` stays; invitation and email verification codes use it.
+The `promos` table (migration `021`) and the `challenges.promo_code` column are still in the database
+and nothing writes them. They record the codes that were issued and which challenges a code
+activated; the admin Challenges table shows the column. Codes minted before 2026-08-04 are 8–13
+characters, later ones exactly 12. Dropping both is a separate decision.
 
 ## Edge cases
 
@@ -228,7 +226,7 @@ Challenges table still shows the column. Dropping them is a separate decision.
 - **Old app versions.** `GET /api/payment/plans` is unchanged, so old builds keep working. An old iOS
   build keeps buying the standard products, so a discounted user on it pays full price. An old
   Android build is charged the correct tier price (the server prices the intent) but displays the
-  catalogue price. Promo redemption on an old Android build now gets a 404.
+  catalogue price. An old Android build that still shows a promo code field gets a 404 on redeem.
 - **Codes already handed out stop working** when this is deployed. See *Open questions*.
 - **Sale ends while a challenge is unpaid.** The price returns to standard at the next payment
   attempt. There is no countdown or struck-through price.

@@ -149,7 +149,9 @@ is not optional.
 - **The Document Map is the table of contents.** Create a doc → add it. Delete one → remove it.
 - **`README.md` reflects the current user-facing state.** Update it when anything user-visible changes.
 - **Mark unknowns** as `[UNKNOWN — needs verification]` rather than guessing.
-- **Do not delete canonical documents.** Deprecate with a note at the top and a pointer to the replacement.
+- **Docs describe only what exists.** When code is removed or replaced, delete its document and every
+  passage about it — no deprecation notes, no "was removed" or "used to" text. First move any fact that
+  is still true (data left in the database, a rule, a footgun) into the doc that owns the current code.
 - **`docs/wip/*.md` are transient** — a mid-task handoff, not knowledge. Delete one as soon as its task
   completes and its outcomes are folded into the canonical docs + changelog. An empty `docs/wip/` is
   the correct state.

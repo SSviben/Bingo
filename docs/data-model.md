@@ -26,7 +26,7 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `Payment` | `payments` | Stripe/IAP payment record. |
 | `PricingTierGrant` | `pricing_tier_grants` | A pricing tier granted to selected users or all users for a time window. |
 | `PricingTierGrantUser` | `pricing_tier_grant_users` | Join table: the selected users of a grant. |
-| *(no model)* | `promos` | Legacy promo codes. Table kept for history; the model and all code were removed 2026-11-30. |
+| *(no model)* | `promos` | Legacy promo codes. Nothing reads or writes it. |
 | `VerificationCode` | `verification_codes` | Email activation / password-reset codes. |
 
 ## Column schemas
@@ -209,7 +209,7 @@ row without a `stripe_payment_id` is not a payment record worth deduplicating. S
 No timestamps. See `docs/features/pricing-tiers.md` for why this is a join table.
 
 ### `promos` (legacy — no model)
-Left in place by the promo code removal as the record of issued codes; nothing reads or writes it.
+The record of promo codes that were issued; nothing reads or writes it.
 Columns: `id`, `code` (unique), `expiration_date`, `usage_limit`, `deleted`, timestamps (migration `021`).
 
 ### `verification_codes`

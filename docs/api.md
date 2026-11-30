@@ -88,8 +88,6 @@ Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.m
 | PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
 | DELETE | `/grants/:id` | admin | `deletePricingTierGrant` — only before `starts_at`; a started grant is ended via PATCH (400 otherwise) |
 
-`/api/promo/*` was removed on 2026-11-30 with the promo code feature.
-
 ## `/api/challenge-category`, `/api/bingo-card`
 | Method | Path | Auth | Controller |
 |---|---|---|---|
