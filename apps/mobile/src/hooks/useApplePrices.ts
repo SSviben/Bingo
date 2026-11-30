@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { getProductList, initIapConnection } from '../services';
 
 const RETRY_DELAYS_MS = [1500, 4000];
-const PENDING_PRICE_LABEL = '…';
+export const PENDING_PRICE_LABEL = '…';
 
 export interface ApplePrices {
   prices: Record<string, string>;

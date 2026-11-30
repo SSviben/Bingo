@@ -66,6 +66,28 @@ Wix answers 301, which drops the POST body before it reaches the Pages Function 
 moves to Cloudflare Pages this resolves itself; otherwise the redirect URI must change to the `www`
 host in the Apple Services ID, the mobile constant, and `features/marketing-website.md` §6 together.
 
+### 25. Invite codes fail for "Sign in with Apple" + Hide My Email accounts
+Found 2026-11-30 from a client report on TestFlight (stage): an invited participant entered a valid
+code and got **"You are not invited to this challenge"**. Invitations are matched by **email, not by
+code alone** — `getChallengeByInvitationCode` and `joinChallenge`
+(`apps/backend/src/controllers/challenge.controller.ts`) both look up the participant row with
+`getParticipantByEmailAndChallengeId(req.user.email, …)`, an exact, case-sensitive match, and require
+it to be `PENDING`. An account created through Sign in with Apple with *Hide My Email* has a
+`…@privaterelay.appleid.com` address, so it never matches the real address the organizer invited.
+
+- **Who is affected:** every Hide My Email user, on both platforms and both environments. The same
+  check also rejects any casing difference between the invited and the account email.
+- **Symptom is misleading:** the toast does not say which email the account is signed in with, so
+  the organizer reads it as a store/TestFlight access problem.
+- **Cosmetic side effect:** the default display name comes from the email prefix
+  (`apps/backend/src/utils/displayName.ts`), so these accounts start with a random-looking name.
+- **Workaround:** invite the relay address shown on the participant's Profile screen, or have them
+  sign in with the invited email instead.
+
+Not fixed — the options change who may join a challenge, which is a product decision: (a) clearer
+error naming the signed-in email, (b) case-insensitive email match, (c) let a valid code admit any
+signed-in user (subject to plan capacity) instead of requiring a pre-invited email.
+
 ## Tech debt
 
 ### 7. File-size budget violations
@@ -82,18 +104,18 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   `services/email.service.ts` (350), `controllers/adminChallenge.controller.ts` (336),
   `services/database.service/payment.service.ts` (258), `controllers/leaderboard.controller.ts` (222),
   `jobs/pointCalculator.ts` (204).
-- **Admin** (`src/pages`, ≤300) — 3 files: `ChallengeManagement.tsx` (445), `Revenue.tsx` (397),
-  `PromoCodeManagement.tsx` (354). These carry tangled page state, so they were excluded from the
+- **Admin** (`src/pages`, ≤300) — 2 files: `ChallengeManagement.tsx` (455), `Revenue.tsx` (397).
+  These carry tangled page state, so they were excluded from the
   "safe files only" pass. No admin hook/service/store exceeds the logic budget.
 - **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
   `screens/play-challenge/Leaderboard.tsx` (475),
   `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
-  `screens/create-challenge/PayChallenge.tsx` (396), `components/common/BingoCard.tsx` (399),
+  `screens/create-challenge/PayChallenge.tsx` (349), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (375),
   `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
-  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (319),
-  `components/play-challenge/PaymentModal.tsx` (313),
+  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (367),
+  `components/play-challenge/PaymentModal.tsx` (304),
   `screens/create-challenge/CardSetup.tsx` (305),
   `components/play-challenge/AddCustomCardModal.tsx` (301).
   (2026-08-11: `components/common/HostTutorialOverlay.tsx` left the list, 305 → 286, when the

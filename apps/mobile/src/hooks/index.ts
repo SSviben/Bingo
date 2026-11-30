@@ -13,7 +13,7 @@ export * from './useLeaderboard';
 export * from './useMessages';
 export * from './useNotificationHandler';
 export * from './usePlans';
-export * from './usePromoCode';
+export * from './usePricing';
 export * from './useRestorePurchases';
 export * from './useToast';
 export * from './useUnreadMessages';

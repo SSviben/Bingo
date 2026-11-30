@@ -3,15 +3,17 @@
 Paid challenges (Premium / Pro, and Premium→Pro upgrades) are purchased either via **Stripe**
 (card) or **Apple In-App Purchase** on iOS. Both paths converge on one server-side activation step.
 
-A third path bypasses both: redeeming a **promo code** activates a challenge for free — see
-`docs/features/promo-codes.md`. **Android-only since 2026-09-16** — a promo redemption has no App
-Store transaction behind it, which App Store Guideline 3.1.1 does not allow, so iOS organizers only
-ever see the Apple IAP button on these screens.
+**What the organizer pays depends on their pricing tier** (`standard` / `discounted` /
+`complimentary`), granted by an admin for a time window — see `docs/features/pricing-tiers.md`, which
+owns the tier rules, the discounted Apple products, the pay-time re-pricing of the Stripe intent and
+the payment-free complimentary path. This document describes the two payment rails themselves. Promo
+codes, the earlier third path, were removed on 2026-11-30.
 
 ## Behavior
 
 1. The mobile app fetches plans (`GET /api/payment/plans`) and lets the organizer pay.
-2. **Stripe path:** client gets a PaymentIntent secret (`GET /api/payment/client-secret`), confirms
+2. **Stripe path:** client gets a PaymentIntent secret (`GET /api/payment/client-secret?challenge_id=`,
+   which re-prices the intent to the organizer's current tier first), confirms
    (`POST /api/payment/confirm`); Stripe later calls `POST /api/payment/webhook`
    (`charge.succeeded`).
 3. **Apple IAP path (iOS):** the app buys via `react-native-iap` (`apps/mobile/src/services/iap.service.ts`)
@@ -23,8 +25,8 @@ ever see the Apple IAP button on these screens.
    fixed 2026-09-01, previously always used Stripe here regardless of platform, which is what got a
    prior submission rejected under 3.1.1), and `components/play-challenge/UpgradeToProModal.tsx`
    (Premium→Pro upgrade). Stripe is Android-only for all three.
-4. **Activation (shared):** the Stripe webhook, the Apple verify endpoint, **and promo redemption**
-   (`POST /api/promo/pay`, since 2026-08-05) all call
+4. **Activation (shared):** the Stripe webhook, the Apple verify endpoint, **and complimentary
+   activation** (`POST /api/payment/complimentary`) all call
    `activateChallengeAfterPayment` (`challengeActivation.service.ts`), which:
    - sets the challenge to `ACTIVE` (if it starts today) or `PENDING`,
    - starts the first bingo task (`BingoTaskStatus`),
@@ -35,9 +37,8 @@ ever see the Apple IAP button on these screens.
 An `UNPAID` challenge can still have its plan corrected (`PATCH /api/challenge/:id` with `plan`),
 because the organizer may have picked the wrong tier in the wizard. This is **not** a free upgrade
 path: `repricePlanChange` (`services/challengePlan.service.ts`) mints a **new** PaymentIntent at the
-new plan's price, points the challenge at it, and cancels the old one — `getClientSecret` only
-retrieves an existing intent, so without this the organizer would settle the *original* amount and
-activate on the *new* plan. Once paid, the plan is fixed and only `/upgrade` can move it. See
+new plan's price (at the organizer's pricing tier), points the challenge at it, and cancels the old
+one, so the organizer cannot settle the *original* amount and activate on the *new* plan. Once paid, the plan is fixed and only `/upgrade` can move it. See
 `docs/api.md` for the status codes.
 
 ## Revenue reporting
@@ -131,7 +132,8 @@ transaction in `SKPaymentQueue` forever, the organizer charged, and the challeng
 - `hooks/useRestorePurchases.ts` — `restore()` (iOS only; resolves `{0,0}` elsewhere): opens the
   connection, lists pending purchases, and matches each to **exactly one** organized challenge via
   `findChallengeFor`: a Premium/Pro create product → the user's single `UNPAID` challenge on that plan
-  (`PLAN_BY_PRODUCT_ID` inverts `APPLE_IAP_PRODUCT_IDS`); the upgrade product → the user's single paid
+  (`APPLE_IAP_PLAN_BY_PRODUCT_ID` in `config/index.ts`, covering the standard **and** discounted
+  products); either upgrade product (`APPLE_IAP_UPGRADE_PRODUCT_IDS`) → the user's single paid
   `premium` challenge. A match is re-sent to `POST /api/payment/apple/verify` (idempotent per
   `transaction_id` + challenge — see *Anti-fraud controls*; the backend decides create-vs-upgrade from
   the receipt) and, on success, `completePurchase` finishes the transaction. Zero or several candidates
@@ -198,7 +200,7 @@ dependency in the tree that declared flavors.
 
 **The constraint this creates:** `src/services/iap.service.ts` has no native module on Android, so its
 four exports must stay behind a `Platform.OS === 'ios'` guard at every call site
-(`PayChallenge.tsx:142`, `UpgradeToProModal.tsx:76`). The JS side is import-safe — `react-native-iap`
+(`PayChallenge.tsx`, `PaymentModal.tsx`, `UpgradeToProModal.tsx`). The JS side is import-safe — `react-native-iap`
 only destructures `NativeModules` at module scope and touches the native module inside functions — so
 an unguarded call fails at invocation, not at import. **If Android ever needs Play Billing** (Play
 policy requires it for digital goods sold in-app, which today go through Stripe), re-linking means
@@ -211,8 +213,9 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
 - **Backend** (`constants/plan.ts`) re-exports `PaymentPlans` unchanged and rebuilds the product IDs
   by layering `APPLE_IAP_PREMIUM_ID` / `APPLE_IAP_PRO_ID` / `APPLE_IAP_UPGRADE_ID` env overrides on
   the package defaults (so deployments can point at different App Store Connect products).
-- **Mobile** (`config/index.ts`) imports the same canonical strings (no env layer) and re-exposes
-  them as `APPLE_IAP_PRODUCT_IDS` / `APPLE_IAP_UPGRADE_PRODUCT_ID` for its IAP service.
+- **Mobile** no longer hardcodes which product to buy: purchase screens take the product ID from
+  `GET /api/payment/pricing`. `config/index.ts` keeps the canonical strings only for the offline
+  fallback (`STANDARD_PRICING`) and for restore-purchase matching.
 
 ## Displayed price on iOS uses Apple's StoreKit price, not the USD catalogue
 `PaymentPlans` prices are always `'USD'` cents — that's what Stripe charges on Android, but it is
@@ -225,10 +228,11 @@ cause of purchase abandonment.
 Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (wrapped as
 `iap.service.ts`'s `getProductList`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
 which returns `{ prices: { [sku]: localizedPrice }, failed }` — iOS only; on Android `prices` stays
-empty and `failed` false, since the USD catalogue price is correct there (Stripe is the actual
+empty and `failed` false, since the server's USD price is correct there (Stripe is the actual
 charge). Four call sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a
-user sees, one `useApplePrices` call over `Object.values(APPLE_IAP_PRODUCT_IDS)`), `PayChallenge.tsx`,
-`PaymentModal.tsx`, and `UpgradeToProModal.tsx` (the upgrade product). This does not change what
+user sees, one `useApplePrices` call over the SKUs the server returned for this user), and
+`PayChallenge.tsx`, `PaymentModal.tsx` and `UpgradeToProModal.tsx` through `usePlanPrice` /
+`useUpgradePrice` (`hooks/usePricing.ts`). This does not change what
 Apple actually charges — only what the app displays beforehand; the App Store Connect price tier for
 each product ID remains the source of truth for the charged amount.
 
@@ -328,7 +332,8 @@ one of those is done.
 
 ## Config
 Requires `APPLE_IAP_SHARED_SECRET`, `APPLE_IAP_PREMIUM_ID`, `APPLE_IAP_PRO_ID`,
-`APPLE_IAP_UPGRADE_ID` (plus Stripe keys). See `apps/backend/.env.example`. When these env vars are
+`APPLE_IAP_UPGRADE_ID`, and optionally the three `APPLE_IAP_*_DISCOUNTED_ID` overrides (plus Stripe
+keys). See `apps/backend/.env.example`. When these env vars are
 unset, the backend falls back to the canonical defaults in `@healthbingo/domain` `plan.ts`.
 
 Per-endpoint request/response **bodies** live in the Joi schemas (`schemas/payment.schema.ts`) and

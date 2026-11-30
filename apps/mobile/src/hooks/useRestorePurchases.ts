@@ -1,7 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Platform } from 'react-native';
 import type { Purchase } from 'react-native-iap';
-import { APPLE_IAP_PRODUCT_IDS, APPLE_IAP_UPGRADE_PRODUCT_ID } from '../config';
+import {
+  APPLE_IAP_PLAN_BY_PRODUCT_ID,
+  APPLE_IAP_UPGRADE_PRODUCT_IDS,
+} from '../config';
 import {
   completePurchase,
   getPendingPurchases,
@@ -16,10 +19,6 @@ export interface RestoreResult {
   unresolved: number;
 }
 
-const PLAN_BY_PRODUCT_ID: Record<string, string> = Object.fromEntries(
-  Object.entries(APPLE_IAP_PRODUCT_IDS).map(([plan, sku]) => [sku, plan])
-);
-
 // See docs/features/challenge-payments.md § "Restore purchases".
 const findChallengeFor = (
   purchase: Purchase,
@@ -27,7 +26,7 @@ const findChallengeFor = (
 ): Challenge | undefined => {
   const organized = challenges.filter(challenge => challenge.is_organizer);
   const candidates =
-    purchase.productId === APPLE_IAP_UPGRADE_PRODUCT_ID
+    APPLE_IAP_UPGRADE_PRODUCT_IDS.includes(purchase.productId)
       ? organized.filter(
           challenge =>
             challenge.plan === 'premium' && challenge.status !== 'unpaid'
@@ -35,7 +34,7 @@ const findChallengeFor = (
       : organized.filter(
           challenge =>
             challenge.status === 'unpaid' &&
-            challenge.plan === PLAN_BY_PRODUCT_ID[purchase.productId]
+            challenge.plan === APPLE_IAP_PLAN_BY_PRODUCT_ID[purchase.productId]
         );
   return candidates.length === 1 ? candidates[0] : undefined;
 };

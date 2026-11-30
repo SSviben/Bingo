@@ -68,6 +68,7 @@ class StripeService {
       client_secret: paymentIntent.client_secret,
       payment_intent_id: paymentIntent.id,
       status: paymentIntent.status,
+      amount: paymentIntent.amount,
     };
   }
 }

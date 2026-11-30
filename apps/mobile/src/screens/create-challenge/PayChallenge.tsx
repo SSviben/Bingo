@@ -1,23 +1,17 @@
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { usePaymentSheet } from '@stripe/stripe-react-native';
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CustomButton, PromoCodeField } from '../../components/common';
+import { CustomButton } from '../../components/common';
 import { DashboardHeader } from '../../components/dashboard';
-import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
+import { usePlanPrice, usePlans, useToast } from '../../hooks';
 import {
-  applePriceLabel,
-  useApplePrices,
-  usePlans,
-  usePromoCode,
-  useToast,
-} from '../../hooks';
-import {
+  activateComplimentary,
   completePurchase,
   confirmPayment,
+  getClientSecret,
   initIapConnection,
-  payWithPromoCode,
   purchaseProduct,
   verifyApplePayment,
 } from '../../services';
@@ -39,41 +33,19 @@ export const PayChallenge: React.FC = () => {
   const { initPaymentSheet, presentPaymentSheet, loading } = usePaymentSheet();
   const { getPlanById } = usePlans();
 
-  const handleInvalidPromo = useCallback(
-    (message: string) => showToast(message, 'error'),
-    [showToast]
-  );
-
-  const {
-    promoCode,
-    setPromoCode,
-    isValid: isValidatePromoCode,
-    isValidating: isValidatingPromo,
-    validateNow,
-  } = usePromoCode({ onInvalid: handleInvalidPromo });
-
   const planDetails = getPlanById(challenge.plan as string);
 
-  const applePlanSku =
-    Platform.OS === 'ios'
-      ? APPLE_IAP_PRODUCT_IDS[challenge.plan as string]
-      : undefined;
-  const { prices: applePrices, failed: applePricesFailed } = useApplePrices(
-    applePlanSku ? [applePlanSku] : []
-  );
-  const applePrice = applePlanSku
-    ? applePriceLabel(applePrices[applePlanSku], applePricesFailed)
-    : undefined;
+  const {
+    pricing,
+    isComplimentary,
+    sku: applePlanSku,
+    priceLabel,
+  } = usePlanPrice(challenge.plan as string, planDetails?.price);
 
-  const initializePaymentSheet = async () => {
-    if (!challenge?.client_secret) {
-      showToast('Payment information not available', 'error');
-      return false;
-    }
-
+  const initializePaymentSheet = async (clientSecret: string) => {
     const { error } = await initPaymentSheet({
       merchantDisplayName: 'Health Bingo',
-      paymentIntentClientSecret: challenge.client_secret,
+      paymentIntentClientSecret: clientSecret,
       allowsDelayedPaymentMethods: true,
       defaultBillingDetails: {
         name: 'Challenge Payment',
@@ -99,7 +71,7 @@ export const PayChallenge: React.FC = () => {
   };
 
   const handleApplePurchase = async () => {
-    const productId = APPLE_IAP_PRODUCT_IDS[challenge.plan as string];
+    const productId = applePlanSku;
     if (!productId) {
       showToast('This plan is not available for purchase', 'error');
       return;
@@ -134,28 +106,16 @@ export const PayChallenge: React.FC = () => {
   };
 
   const handlePayNow = async () => {
-    // Promo codes bypass Apple IAP, which App Store Guideline 3.1.1 does not
-    // allow — restricted to Android until an App Store-compliant offer-code
-    // flow is implemented for iOS (see docs/features/promo-codes.md).
-    if (Platform.OS !== 'ios' && isValidatePromoCode) {
-      // Pay with promo code
-      if (!promoCode.trim()) {
-        showToast('Please enter a promo code', 'error');
-        return;
-      }
-
+    if (isComplimentary) {
       setIsProcessingPayment(true);
       try {
-        const result = await payWithPromoCode(challenge.id, promoCode);
+        const result = await activateComplimentary(challenge.id, 'purchase');
 
         if (result.success) {
-          showToast(`Payment successful!`, 'success');
           navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
         } else {
-          showToast(result.error || 'Payment failed', 'error');
+          showToast(result.error || 'Could not activate the challenge', 'error');
         }
-      } catch (error) {
-        showToast('An error occurred during payment', 'error');
       } finally {
         setIsProcessingPayment(false);
       }
@@ -167,7 +127,13 @@ export const PayChallenge: React.FC = () => {
       setIsProcessingPayment(true);
 
       try {
-        const isInitialized = await initializePaymentSheet();
+        const intent = await getClientSecret(challenge.id);
+        if (!intent) {
+          showToast('Payment information not available', 'error');
+          return;
+        }
+
+        const isInitialized = await initializePaymentSheet(intent.client_secret);
 
         if (!isInitialized) {
           console.log('Payment sheet initialization failed');
@@ -188,10 +154,10 @@ export const PayChallenge: React.FC = () => {
         } else {
           // Payment succeeded, confirm with backend
           try {
-            if (challenge?.payment_intent_id) {
+            if (intent.payment_intent_id) {
               const confirmResult = await confirmPayment(
                 challenge.id,
-                challenge.payment_intent_id
+                intent.payment_intent_id
               );
 
               if (confirmResult.success) {
@@ -236,18 +202,8 @@ export const PayChallenge: React.FC = () => {
           <View style={styles.planHeader}>
             <Text style={styles.planTitle}>{planDetails?.name || 'Plan'}</Text>
             <View style={styles.priceContainer}>
-              {isValidatePromoCode ? (
-                <>
-                  <Text style={styles.originalPrice}>
-                    ${((planDetails?.price ?? 0) / 100).toFixed(2)} USD
-                  </Text>
-                  <Text style={styles.discountedPrice}>$0.00 USD</Text>
-                </>
-              ) : (
-                <Text style={styles.planPrice}>
-                  {applePrice ??
-                    `$${((planDetails?.price ?? 0) / 100).toFixed(2)} USD`}
-                </Text>
+              {!!priceLabel && (
+                <Text style={styles.planPrice}>{priceLabel}</Text>
               )}
             </View>
           </View>
@@ -261,26 +217,16 @@ export const PayChallenge: React.FC = () => {
           </View>
         </View>
 
-        {challenge?.status === 'unpaid' && Platform.OS !== 'ios' && (
-          <PromoCodeField
-            value={promoCode}
-            onChangeText={setPromoCode}
-            onValidate={validateNow}
-            isValid={isValidatePromoCode}
-            isValidating={isValidatingPromo}
-          />
-        )}
-
         <View style={styles.buttonContainer}>
           <View style={styles.buttonRow}>
             {challenge?.status === 'unpaid' ? (
               <CustomButton
-                text={isValidatePromoCode ? 'Apply Promo & Pay' : 'Pay Now'}
+                text={isComplimentary ? 'Activate Challenge' : 'Pay Now'}
                 onPress={handlePayNow}
                 variant="primary"
                 buttonStyle={styles.button}
                 textStyle={styles.buttonText}
-                loading={isProcessingPayment || loading}
+                loading={isProcessingPayment || loading || !pricing}
               />
             ) : (
               <CustomButton
@@ -362,20 +308,6 @@ const styles = StyleSheet.create({
   planPrice: {
     color: '#1E3A8A',
     fontSize: 16,
-    fontWeight: 'bold',
-  },
-  originalPrice: {
-    color: '#9CA3AF',
-    fontSize: 14,
-    fontFamily: FONTS.family.poppinsRegular,
-    fontWeight: 'bold',
-    textDecorationLine: 'line-through',
-    marginBottom: 2,
-  },
-  discountedPrice: {
-    color: '#22C55E',
-    fontSize: 16,
-    fontFamily: FONTS.family.poppinsBold,
     fontWeight: 'bold',
   },
   featuresContainer: {

@@ -78,18 +78,17 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | DELETE | `/me` | user | `deleteMyAccount` |
 | DELETE | `/:id` | admin | `deleteUserById` |
 
-## `/api/promo` (`promo.route.ts`)
-Code format and the mobile redemption flow: `docs/features/promo-codes.md`.
+## `/api/pricing-tier` (`pricingTier.route.ts`)
+Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.md`.
 
 | Method | Path | Auth | Controller |
 |---|---|---|---|
-| POST | `/` | admin | `generatePromoCode` — server-generated code, `PROMO_CODE_LENGTH` (12) chars |
-| POST | `/validate` | user | `validatePromoCodeController` |
-| POST | `/pay` | user — **must be the challenge's organizer** (403 otherwise) | `payWithPromoCode` |
-| GET | `/` | admin | `getPromos` |
-| PATCH | `/:id/toggle` | admin | `togglePromoStatus` |
-| PATCH | `/:id` | admin | `updatePromo` |
-| DELETE | `/:id` | admin | `deletePromo` |
+| GET | `/grants` | admin | `getPricingTierGrants` — every grant with its `users` (`id`, `email`, `first_name`, `last_name`), newest start first |
+| POST | `/grants` | admin | `createPricingTierGrant` — body: `tier` (`discounted`/`complimentary`), **either** `applies_to_all: true` **or** `user_ids` (non-empty UUID array; both → 400), optional `starts_at` (ISO, default now), `duration_days` (omit for no end), `note`. Unknown user id → 400 |
+| PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
+| DELETE | `/grants/:id` | admin | `deletePricingTierGrant` — only before `starts_at`; a started grant is ended via PATCH (400 otherwise) |
+
+`/api/promo/*` was removed on 2026-11-30 with the promo code feature.
 
 ## `/api/challenge-category`, `/api/bingo-card`
 | Method | Path | Auth | Controller |
@@ -104,8 +103,10 @@ Code format and the mobile redemption flow: `docs/features/promo-codes.md`.
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). |
-| GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). |
-| GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`). |
+| GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). Query: `challenge_id` **or** `payment_intent_id` (legacy clients). For an `UNPAID` challenge organized by the caller the intent is first re-priced to the organizer's current pricing tier and replaced if the amount changed, so the returned `payment_intent_id` may differ from the stored one. **409** when nothing is owed (complimentary), **403** for a `challenge_id` the caller cannot pay, **404** unknown challenge. |
+| GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`) — the standard-price catalogue, the same for every user. |
+| GET | `/pricing` | user | The caller's `TierPricing`: `tier`, `currency`, `plans.{premium,pro}` and `upgrade`, each `{ price (cents), apple_product_id? }`. No Apple ids for `complimentary`. |
+| POST | `/complimentary` | user — **must be the challenge's organizer** (403), and the organizer's tier must be `complimentary` (403) | `activateComplimentary` (`complimentarySchema`): `challenge_id`, `action`. `purchase` activates an `UNPAID` challenge; `upgrade` moves a paid Premium challenge to Pro. 400 when the challenge is in the wrong state. |
 | POST | `/apple/verify` | user — **must be the challenge's organizer** (403 otherwise) | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). A `transaction_id` already recorded against a **different** challenge is rejected **409** — one purchase activates one challenge. |
 | POST | `/webhook` | **none — signature-verified** | Stripe webhook (raw body + `stripe-signature`). |
 | GET | `/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting. |

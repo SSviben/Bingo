@@ -16,7 +16,7 @@ Zustand stores or local React state.
 | `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. |
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
 | `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. |
-| `/promocodes` | `PromoCodeManagement.tsx` | `usePromoCodes` + `promoCodeStore` | CRUD promo codes; **inline** create/edit modals (dup — see known-issues #7). |
+| `/pricingtiers` | `PricingTiers.tsx` | `usePricingTiers` (TanStack Query), `GrantFormModal`, `UserPicker` | List/create/end/delete pricing tier grants; edit a grant's users. See `docs/features/pricing-tiers.md`. |
 | `*` | `NotFound.tsx` | — | 404. |
 
 All routes except `/login` are wrapped in `ProtectedRoute`.
@@ -37,23 +37,25 @@ All routes except `/login` are wrapped in `ProtectedRoute`.
 | `revenueService.ts` | `getTotalRevenue`, `getDailyRevenue`, `getWeeklyRevenue`, `getMonthlyRevenue`, `getRevenueByDateRange(start,end)` | `GET /api/payment/revenue/{total,daily,weekly,monthly,range}`. |
 | `bingoCardService.ts` | `getBingoCards(categoryId?,page?,size?,search?)`, `createBingoCard`, `deleteBingoCard`, `getChallengeCategories` | `GET/POST/DELETE /api/bingo-card`, `GET /api/challenge-category`. Defaults empty arrays/pagination if missing. |
 | `challengeService.ts` | `getChallenges(params)` (uses `apiRequestRaw` for top-level `pagination`), `startNextWeek`, `deleteChallenge`, `updateChallengeStatus` | `GET /api/challenge/admin`, `POST …/start-next-week`, `DELETE …/:id`, `PATCH …/:id/status`. |
-| `promoCodeService.ts` | `getPromoCodes`, `createPromoCode`, `updatePromoCode`, `deletePromoCode`, `togglePromoCodeStatus` | `GET/POST /api/promo`, `PATCH/DELETE /api/promo/:id`, `PATCH …/:id/toggle`. |
+| `pricingTierService.ts` | `getGrants`, `createGrant`, `updateGrant`, `deleteGrant` | `GET/POST /api/pricing-tier/grants`, `PATCH/DELETE …/grants/:id`. |
 
 ## Stores (`src/stores`) — Zustand + `persist`
 | File | State | Notes |
 |---|---|---|
 | `authStore.ts` | `user`, `token`, `refreshToken`, `isAuthenticated`, `isLoading`, `error` + `login`/`setTokens`/`logout`/… | Persists (`auth-storage`) only user/tokens/isAuthenticated. `setTokens` is what `apiClient` calls after refresh. |
 | `userStore.ts` | `users` + pagination/search/sort/loading/error + CRUD mutators | Persists only `users`. Changing pageSize/search/sort resets `currentPage` to 1. |
-| `promoCodeStore.ts` | `promoCodes` + page/search + **selectors** `getFilteredPromoCodes`/`getCurrentPromoCodes`/`getTotalPages` | Client-side filter + pagination (this list is fetched whole, paged in memory). |
 | `bingoCardStore.ts` | `bingoCards` + page/search/category + `getFilteredBingoCards` | Defensive `Array.isArray` guards + custom `merge` on rehydrate (tolerates corrupt persisted state). |
 | `themeStore.ts` | `theme` + `setTheme`/`applyTheme` | `applyTheme` toggles `light`/`dark` classes on `<html>`; `'system'` follows `prefers-color-scheme`. Persists (`theme-storage`). |
 
 ## Hooks (`src/hooks`)
 Each hook composes a service (async CRUD with try/catch → `isLoading`/`error`) and, for cached lists,
-its store. **Architectural inconsistency:** `useUsers`/`useBingoCards`/`usePromoCodes` back onto a
-Zustand store, but `useChallenges` and `useRevenue` keep everything in **local `useState`** (no store).
+its store. **Architectural inconsistency:** `useUsers`/`useBingoCards` back onto a Zustand store,
+`useChallenges` and `useRevenue` keep everything in **local `useState`** (no store), and
+`usePricingTiers` is the only hook on TanStack Query (the pattern `conventions.md` names for server
+state).
 - `useAuth.ts` — wraps `authService` + `authStore`; `login` sets loading→calls service→stores `{user,token,refreshToken}`; `logout` clears store.
-- `useUsers.ts` / `useBingoCards.ts` / `usePromoCodes.ts` — fetch + mutate via service, mirror into the matching store.
+- `useUsers.ts` / `useBingoCards.ts` — fetch + mutate via service, mirror into the matching store.
+- `usePricingTiers.ts` — `useQuery` for the grant list plus create/update/delete mutations that invalidate it; exports `grantStatus(grant)` (`scheduled`/`active`/`ended`).
 - `useChallenges.ts` — local state; two effects refetch on page/status change and on a 500ms-debounced `searchTerm`; exposes `startNextWeek`/`deleteChallenge`/`updateChallengeStatus` (each refetches).
 - `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range.
 - `useTheme.ts` — wraps `themeStore`. `use-toast.ts` / `use-mobile.tsx` — stock shadcn hooks (kebab-case by shadcn convention).
@@ -61,7 +63,7 @@ Zustand store, but `useChallenges` and `useRevenue` keep everything in **local `
 ## Types (`src/types/`)
 Client-side API contract types, split by domain into sibling files and re-exported from
 `index.ts` (a barrel — all consumers import from `@/types`): `auth.ts` (`User`, `AuthResponse`,
-`LoginRequest`), `promo.ts` (`PromoCode` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
+`LoginRequest`), `pricingTier.ts` (`PricingTierGrant`, `GrantUser`, `GrantTier`, `GrantStatus` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
 +Create/Update), `common.ts` (`Theme`), `revenue.ts` (`RevenuePeriod` +
 `Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`), `challenge.ts`
 (`ChallengeCategory`, `Challenge`/`ChallengeStatus`/`ChallengePlan` +organizer/pagination/response).

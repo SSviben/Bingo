@@ -1,9 +1,11 @@
 import { PaymentPlans } from '../constants/plan';
-import { CategoryPlan, ChallengeStatus } from '../interfaces';
+import { CategoryPlan, ChallengeStatus, PricingTier } from '../interfaces';
 import { AppError } from '../utils/error';
+import { replacePaymentIntent } from './paymentIntent.service';
+import { getPlanPrice, resolvePricingTier } from './pricingTier.service';
 import { stripeService } from './stripe.service';
 
-interface RepricableChallenge {
+export interface RepricableChallenge {
   id: string;
   organizer_id?: string;
   status?: string;
@@ -14,6 +16,7 @@ interface RepricableChallenge {
 export interface PlanChangeResult {
   error?: AppError;
   payment_intent_id?: string;
+  pricing_tier?: PricingTier;
 }
 
 export const checkPlanDuration = (
@@ -110,20 +113,17 @@ export const repricePlanChange = async (
     }
   }
 
-  const paymentIntent = await stripeService.createPaymentIntent({
-    amount: plan.price,
-    currency: plan.currency,
-    user_id: challenge.organizer_id || '',
-    metadata: { planType: plan.id },
-  });
+  const tier = await resolvePricingTier(challenge.organizer_id || '');
+  const amount = getPlanPrice(plan.id, tier);
 
-  if (challenge.payment_intent_id) {
-    try {
-      await stripeService.cancelPaymentIntent(challenge.payment_intent_id);
-    } catch (error) {
-      console.error('Failed to cancel the superseded payment intent:', error);
-    }
+  if (amount <= 0) {
+    return { pricing_tier: tier };
   }
 
-  return { payment_intent_id: paymentIntent.payment_intent_id };
+  const paymentIntent = await replacePaymentIntent(challenge, plan.id, amount);
+
+  return {
+    payment_intent_id: paymentIntent.payment_intent_id,
+    pricing_tier: tier,
+  };
 };

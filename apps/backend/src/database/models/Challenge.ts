@@ -7,6 +7,7 @@ import {
   ChallengeCreationAttributes,
   ChallengeStatus,
   DayOfWeek,
+  PricingTier,
   UserAttributes,
 } from '../../interfaces';
 
@@ -27,6 +28,7 @@ export class Challenge
   public invitation_code?: string;
   public payment_intent_id?: string;
   public promo_code?: string;
+  public pricing_tier?: PricingTier | null;
   public starting_day_of_week!: DayOfWeek;
   public readonly created_at!: Date;
   public readonly updated_at!: Date;
@@ -98,6 +100,10 @@ Challenge.init(
       allowNull: true,
     },
     promo_code: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    pricing_tier: {
       type: DataTypes.STRING,
       allowNull: true,
     },

@@ -24,7 +24,9 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `Measure` | `measures` | A logged measurement (e.g. weigh-in). |
 | `Message` | `messages` | Challenge chat message. |
 | `Payment` | `payments` | Stripe/IAP payment record. |
-| `Promo` | `promos` | Promo/discount code. |
+| `PricingTierGrant` | `pricing_tier_grants` | A pricing tier granted to selected users or all users for a time window. |
+| `PricingTierGrantUser` | `pricing_tier_grant_users` | Join table: the selected users of a grant. |
+| *(no model)* | `promos` | Legacy promo codes. Table kept for history; the model and all code were removed 2026-11-30. |
 | `VerificationCode` | `verification_codes` | Email activation / password-reset codes. |
 
 ## Column schemas
@@ -83,7 +85,8 @@ weight-tracking category is now a data change, not a code change.
 | `category_id` | UUID | no | | FK → `challenge_categories.id` (CASCADE) |
 | `invitation_code` | STRING | yes | | **unique** |
 | `payment_intent_id` | STRING | yes | | Stripe intent id (`pi_…`) — **must not be UUID**, see migration `031` |
-| `promo_code` | STRING | yes | | |
+| `promo_code` | STRING | yes | | Legacy: the promo code that activated the challenge. No longer written. |
+| `pricing_tier` | STRING | yes | | `standard`/`discounted`/`complimentary` — the tier the challenge was last priced at; final once paid. `NULL` for Free-plan and pre-`035` rows. |
 | `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
 
 ### `bingo_cards`
@@ -184,14 +187,30 @@ constrained on its own. Nulls are unconstrained (Postgres allows repeated nulls)
 row without a `stripe_payment_id` is not a payment record worth deduplicating. See
 `docs/features/challenge-payments.md`.
 
-### `promos`
+### `pricing_tier_grants`
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `id` | UUID | no | UUIDV4 | PK |
-| `code` | STRING | no | | **unique**. Newly minted codes are exactly `PROMO_CODE_LENGTH` (12) chars from a 32-symbol unambiguous alphabet; codes minted before 2026-08-04 are 8–13 chars and still valid (no length constraint is enforced). See `docs/features/promo-codes.md`. |
-| `expiration_date` | DATE | no | `null` | quirk: `allowNull:false` **with** `defaultValue:null` |
-| `usage_limit` | INTEGER | no | `0` | |
-| `deleted` | BOOLEAN | no | `false` | soft delete |
+| `applies_to_all` | BOOLEAN | no | `false` | `true` = every user; the join table is then empty and ignored |
+| `tier` | ENUM | no | | `discounted`/`complimentary` (`standard` is the absence of a grant) |
+| `starts_at` | DATE | no | | UTC |
+| `ends_at` | DATE | yes | | UTC; `NULL` = no end |
+| `note` | STRING | yes | | admin-facing label |
+| `created_by` | UUID | yes | | FK → `users.id` (SET NULL) |
+
+**Indexes:** `(starts_at, ends_at)`. `belongsToMany(User, as: 'users')` through the table below.
+
+### `pricing_tier_grant_users`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `grant_id` | UUID | no | | PK part; FK → `pricing_tier_grants.id` (CASCADE) |
+| `user_id` | UUID | no | | PK part; FK → `users.id` (CASCADE); indexed |
+
+No timestamps. See `docs/features/pricing-tiers.md` for why this is a join table.
+
+### `promos` (legacy — no model)
+Left in place by the promo code removal as the record of issued codes; nothing reads or writes it.
+Columns: `id`, `code` (unique), `expiration_date`, `usage_limit`, `deleted`, timestamps (migration `021`).
 
 ### `verification_codes`
 | Column | Type | Null | Default | Notes |
@@ -263,12 +282,10 @@ VerificationCode *───1 User         (user_id, as: user)
   `BingoCardChallengeCategory` M2M join table — the array is what the app reads/writes in practice.
 - **`measures` has no `loss` column** — weight loss is computed at read time (leaderboard / scoring).
 - **`messages.sent_by` is nullable** — System messages (bingo completion, weigh-in prompt) have no user.
-- **`promos.expiration_date`** declares `allowNull:false` with `defaultValue:null` (inconsistent —
-  inserts must supply a date).
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 34 sequential files in `apps/backend/src/database/migrations` (`001-*`…`034-*`).
+Schema evolution is 35 sequential files in `apps/backend/src/database/migrations` (`001-*`…`035-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
@@ -276,6 +293,7 @@ verification codes; `026` added category `color`/`icon`; `030` added the `finish
 fixed the `payment_intent_id` type; `032` added category `tracks_weight` (which retired the hardcoded
 weight-loss category id); `033` added the unique `(stripe_payment_id, type)` payment-event
 constraint that makes `createPayment` idempotent; `034` added `payments.challenge_id` and backfilled it
-from `payment_intent` (Stripe rows only — Apple rows predating it stay null).
+from `payment_intent` (Stripe rows only — Apple rows predating it stay null); `035` created
+`pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

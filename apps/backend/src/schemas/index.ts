@@ -8,5 +8,5 @@ export * from './message.schema';
 export * from './participant.schema';
 export * from './payment.schema';
 export * from './progress.schema';
-export * from './promo.schema';
+export * from './pricingTier.schema';
 export * from './user.schema';

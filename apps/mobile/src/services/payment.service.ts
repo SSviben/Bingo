@@ -1,3 +1,4 @@
+import { TierPricing } from '@healthbingo/domain';
 import { apiFetch } from '../utils/api-fetch';
 
 export interface PaymentConfirmationRequest {
@@ -40,21 +41,53 @@ export const confirmPayment = async (
   }
 };
 
+export interface ChallengePaymentIntent {
+  client_secret: string;
+  payment_intent_id: string;
+}
+
 export const getClientSecret = async (
-  paymentIntentId: string
-): Promise<string | undefined> => {
+  challengeId: string
+): Promise<ChallengePaymentIntent | undefined> => {
   try {
     const response = await apiFetch(
-      `/api/payment/client-secret?payment_intent_id=${encodeURIComponent(
-        paymentIntentId
+      `/api/payment/client-secret?challenge_id=${encodeURIComponent(
+        challengeId
       )}`,
       'GET',
       {}
     );
-    return response.client_secret;
+    return response?.client_secret ? response : undefined;
   } catch (error: any) {
     console.log('error', error);
     return undefined;
+  }
+};
+
+export const getPricing = async (): Promise<TierPricing | undefined> => {
+  try {
+    const response = await apiFetch('/api/payment/pricing', 'GET', {});
+    return response?.plans ? response : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const activateComplimentary = async (
+  challengeId: string,
+  action: 'purchase' | 'upgrade'
+): Promise<{ success: boolean; error?: string }> => {
+  try {
+    await apiFetch('/api/payment/complimentary', 'POST', {
+      challenge_id: challengeId,
+      action,
+    });
+    return { success: true };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message || 'Failed to activate the challenge',
+    };
   }
 };
 

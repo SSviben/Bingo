@@ -5,7 +5,7 @@ import bingoCardRoutes from './bingoCard.route';
 import challengeRoutes from './challenge.route';
 import challengeCategoryRoutes from './challengeCategory.route';
 import paymentRoutes from './payment.route';
-import promoRoutes from './promo.route';
+import pricingTierRoutes from './pricingTier.route';
 import testRoutes from './test.route';
 import userRoutes from './user.route';
 
@@ -26,7 +26,7 @@ if (testRoutesEnabled) {
 // Auth routes
 router.use('/auth', authRoutes);
 router.use('/user', userRoutes);
-router.use('/promo', promoRoutes);
+router.use('/pricing-tier', pricingTierRoutes);
 router.use('/challenge-category', challengeCategoryRoutes);
 router.use('/bingo-card', bingoCardRoutes);
 router.use('/challenge', challengeRoutes);

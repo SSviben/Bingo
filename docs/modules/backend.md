@@ -30,7 +30,7 @@ calls `setupDatabase()` (`database/index.ts`) and `startJobScheduler()` (`jobs/i
 | `middleware/` | Auth, permissions, validation, upload, rate limiting, error/notFound handlers. |
 | `jobs/` | node-cron jobs + scheduler. |
 | `interfaces/` | Barrel re-exporting `@healthbingo/domain` + the backend-only `AuthRequest` (extends `express.Request`). All backend modules import domain types from `../interfaces`. |
-| `constants/` | Backend-only constants + re-export shims over `@healthbingo/domain`: `awards.ts` passes award maps through; `plan.ts` re-exports `PaymentPlans` + rebuilds Apple IAP product IDs by layering `APPLE_IAP_*_ID` env overrides on package defaults; `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES` (which event types get recorded at all) and `REVENUE_PAYMENT_TYPES` (which recorded rows count as revenue — **the two are deliberately different sets**, because Stripe records multiple rows per purchase); `challenges.ts` holds `FINISHING_GRACE_HOURS` (hours a challenge sits in `FINISHING` before `moveFinishingChallenges` promotes it to `FINISH`). |
+| `constants/` | Backend-only constants + re-export shims over `@healthbingo/domain`: `awards.ts` passes award maps through; `plan.ts` re-exports `PaymentPlans` + rebuilds the Apple IAP product IDs (standard **and** discounted) by layering `APPLE_IAP_*_ID` env overrides on package defaults, and re-exports `DISCOUNTED_PLAN_PRICES`; `payment.ts` holds the backend-only Stripe webhook `PAYMENT_EVENT_TYPES` (which event types get recorded at all) and `REVENUE_PAYMENT_TYPES` (which recorded rows count as revenue — **the two are deliberately different sets**, because Stripe records multiple rows per purchase); `challenges.ts` holds `FINISHING_GRACE_HOURS` (hours a challenge sits in `FINISHING` before `moveFinishingChallenges` promotes it to `FINISH`). |
 | `utils/` | Pure helpers (see below). |
 
 ## Controllers (`src/controllers`)
@@ -51,7 +51,8 @@ funnel to `next(new AppError(...))`.
 | `participant.controller.ts` | `getParticipants`, `createParticipants`, `removeParticipant` | Participant management. |
 | `leaderboard.controller.ts` | `getLeaderboard` | Ranked standings by week + measure type (uses `utils/ranking`). |
 | `payment.controller.ts` | `getClientSecret`, `getPaymentPlans`, `confirmPayment`, `verifyApplePayment`, `paymentWebhook`, `getTotalRevenueController`, `getDailyRevenueController`, `getWeeklyRevenueController`, `getMonthlyRevenueController`, `getRevenueByDateRangeController` | Stripe intents + webhook, Apple IAP verify, revenue reporting. `paymentWebhook` **verifies the `stripe-signature` header first** (400 on a bad/missing signature, 500 if `STRIPE_WEBHOOK_SECRET` is unset — it fails closed, never open), then records the payment **before** activating on `charge.succeeded`; its catch always responds (`500`, guarded on `res.headersSent`) — returning nothing would leave Stripe waiting until timeout and retrying for the wrong reason. `verifyApplePayment` requires the caller to be the challenge's organizer (403) and rejects a `transaction_id` already recorded against another challenge (409). |
-| `promo.controller.ts` | `generatePromoCode`, `validatePromoCodeController`, `getPromos`, `payWithPromoCode`, `deletePromo`, `togglePromoStatus`, `updatePromo` | Promo code lifecycle + promo-based free activation. |
+| `pricing.controller.ts` | `getPricing`, `activateComplimentary` | The caller's tier pricing, and payment-free activation/upgrade for a complimentary organizer. See `docs/features/pricing-tiers.md`. |
+| `pricingTier.controller.ts` | `getPricingTierGrants`, `createPricingTierGrant`, `updatePricingTierGrant`, `deletePricingTierGrant` | Admin CRUD for pricing tier grants. |
 | `challengeCategory.controller.ts` | `getChallengeCategories`, `createChallengeCategory` | Category catalogue. |
 
 **`createChallenge` logic (the central flow):** validates custom cards are not on the Free plan →
@@ -77,7 +78,9 @@ Pro challenge in a `tracks_weight` category) → responds with the challenge + S
 | `appleAuth.service.ts` | `verifyAppleToken` | Verifies Sign in with Apple identity token (multi-audience iOS/Android). |
 | `appleIap.service.ts` | `verifyAppleReceipt`, `getReceiptPurchases` | Verifies App Store IAP receipts (production endpoint, sandbox fallback on status `21007`); uses `APPLE_IAP_SHARED_SECRET`. |
 | `challengePlan.service.ts` | `checkPlanDuration`, `checkPlanCapacity`, `repricePlanChange` | `checkPlanDuration(planId, duration)` and `checkPlanCapacity(planId, participantCount)` return an `AppError` or `null`, enforcing `PaymentPlans[].maxWeek` / `.maxParticipants` — which until 2026-08-05 were checked **only** in five mobile screens, so the API happily accepted a 52-week Free challenge with 50 players. **Capacity counts participant *rows*, not invitations:** the organizer always gets a row, so they occupy a seat (`maxParticipants: 3` = organizer + 2 invitees). Enforced at the three write points — `createChallenge` (before any row is written), `createParticipants` (existing rows + new emails), and `updateChallenge` (effective plan × effective duration, plus a re-count because a downgrade can leave a challenge over the new plan's seats). | Guards the **only** unpaid plan change. `PATCH /api/challenge/:id` used to write `plan` straight through, so an organizer could set `plan: 'pro'` on a live Free challenge and take Pro for nothing, or flip an UNPAID Premium to Pro and settle the original Premium-priced intent. Now: a plan change is rejected **403** unless the challenge is `UNPAID` (paid challenges go through `/upgrade`), **400** if the target is Free, and **409** if the outgoing intent is already `succeeded`/`processing` — settling that one after re-pointing the challenge would leave the payer funding an intent nothing references. Otherwise it mints a fresh PaymentIntent at the new plan's price, returns its id for the caller to persist, then cancels the superseded intent (best-effort — a cancel failure is logged, never fatal). Mobile re-reads `challenge.payment_intent_id` and calls `GET /api/payment/client-secret`, so no response-shape change was needed. |
-| `challengeActivation.service.ts` | `activateChallengeAfterPayment` | Shared post-payment activation used by the Stripe webhook, the Apple IAP verify endpoint, **and promo redemption**: sets challenge ACTIVE/PENDING, notifies clients, starts the first bingo task, and calls `postWeighInPromptIfDue` — gated on `!wasAlreadyActive` so a redelivered webhook does not re-post the prompt. |
+| `pricingTier.service.ts` | `resolvePricingTier`, `getPlanPrice`, `getUpgradePrice`, `buildTierPricing`, `matchApplePurchase`, `PRICING_CURRENCY` | Which tier a user has right now and what each plan/upgrade costs at it; maps an Apple receipt to the tier and amount bought. See `docs/features/pricing-tiers.md`. |
+| `paymentIntent.service.ts` | `replacePaymentIntent`, `syncPaymentIntent` | Mint-and-cancel of a challenge's Stripe PaymentIntent, and the pay-time re-pricing behind `GET /api/payment/client-secret`. |
+| `challengeActivation.service.ts` | `activateChallengeAfterPayment` | Shared post-payment activation used by the Stripe webhook, the Apple IAP verify endpoint, **and complimentary activation**: sets challenge ACTIVE/PENDING, notifies clients, starts the first bingo task, and calls `postWeighInPromptIfDue` — gated on `!wasAlreadyActive` so a redelivered webhook does not re-post the prompt. |
 | `s3.service.ts` | `uploadImageToS3`, `getPresignedUrl`, `deleteImageFromS3`, `isS3Key`, `getUserWithPresignedImage`, `getUsersWithPresignedImages` | AWS S3 avatar storage + presigned-URL hydration helpers (generic over `{image?}`). |
 
 ## Services — data access (`src/services/database.service`)
@@ -93,7 +96,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `bingoTask.service.ts` | `getCurrentBingoTask`, `getLatestBingoTask`, `getBingoTask`, `createBingoTask`, `updateBingoTask`. |
 | `bingoCard.service.ts` | `createBingoCards`, `getBingoCards`, `getBingoCardsByIds`, `createBingoCard`, `deleteBingoCard`. |
 | `measure.service.ts` | `createMeasure`, `getMeasures`, `getMeasuresByWeekNumber`, `getMeasuresByChallenge`. |
-| `promo.service.ts` | `createPromo`, `getPromoByCode`, `getPromos`, `getPromoById`, `togglePromoDeleted`, `updatePromo`, `decrementPromoUsage`, `deletePromo`. |
+| `pricingTierGrant.service.ts` | `getActiveGrantTiers`, `listGrants`, `getGrantById`, `createGrant`, `updateGrant`, `deleteGrant`, `countUsersByIds`. |
 | `message.service.ts` | `createMessage`, `getMessages`. |
 | `challengeCategory.service.ts` | `getAllChallengeCategories`, `getChallengeCategoryById`, `createChallengeCategory`, `getWeightTrackingCategoryIds`, `isWeightTrackingCategory`. The last two answer "does this challenge do weigh-ins?" from the category's `tracks_weight` column, replacing a hardcoded UUID (`docs/data-model.md`). The id set is **memoised in a module-level promise** — categories are effectively static, and the six call sites only hold a `category_id`, so a per-request query would be wasteful (the notification job checks it once per active challenge). The promise is cleared on `createChallengeCategory` and reset on load failure so an error is not cached. Callers wanting a single check use `isWeightTrackingCategory`; `jobs/notification.ts` takes the raw `Set` because `Array.filter` cannot await. |
 | `verificationCode.service.ts` | `generateVerificationCode`, `verifyCode`. |
@@ -131,20 +134,20 @@ never mounts them. They stay unauthenticated where mounted — see `docs/api.md`
 | `awards.ts` | `hasAward`, `addAward`, `removeAward`, `getAwardDisplayName`, `isBingoWinner`, `isBingoComplete`, `hasWeightlossAward` — award-array helpers over `AwardType`. |
 | `date.ts` | `getDayOfWeek(offset)`, `getTodayDayOfWeek()` — `DayOfWeek` from a day offset (server-local). |
 | `ranking.ts` | `buildTopRanking(...)` — leaderboard ordering. |
-| `promo.ts` | `validatePromoCode(...)` — promo validity + usage checks. |
-| `random.ts` | `shuffleArray(array)` (board card ordering, `Math.random`); `generateCode(length=8)` — **exactly `length` chars** drawn with `crypto.randomInt` from the 32-symbol `CODE_ALPHABET` (`2-9`, `A-Z` minus `I`/`O`). Used for promo codes (`PROMO_CODE_LENGTH`=12), invitation codes (8), verification codes (6). See `docs/features/promo-codes.md`. |
+| `random.ts` | `shuffleArray(array)` (board card ordering, `Math.random`); `generateCode(length=8)` — **exactly `length` chars** drawn with `crypto.randomInt` from the 32-symbol `CODE_ALPHABET` (`2-9`, `A-Z` minus `I`/`O`). Used for invitation codes (8) and verification codes (6). |
 | `displayName.ts` | `generateUniqueDisplayName(...)` — collision-free display name. |
 
 ## Database models (`src/database/models`)
 Sequelize model classes (`User`, `Challenge`, `Participant`, `Payment`, `BingoCard`, `BingoTask`,
-`Progress`, `Measure`, `Message`, `Promo`, `ChallengeCategory`, `VerificationCode`). Each defines
+`Progress`, `Measure`, `Message`, `PricingTierGrant`, `PricingTierGrantUser`, `ChallengeCategory`,
+`VerificationCode`). Each defines
 its `init()` schema (snake_case columns) mirroring the matching `@healthbingo/domain` `*Attributes`.
 **Associations are declared centrally in `models/index.ts`** (not inside each class), which also wires
 the Sequelize instance. Documented columns/relationships: see `docs/data-model.md`.
 
 ## Schemas (`src/schemas`)
 12 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
-`participant`, `progress`, `promo`, `payment`, `challengeCategory`) re-exported by
+`participant`, `progress`, `pricingTier`, `payment`, `challengeCategory`) re-exported by
 `schemas/index.ts`; applied through `requestValidator` in the route files.
 
 ## Routes (`src/routes`)

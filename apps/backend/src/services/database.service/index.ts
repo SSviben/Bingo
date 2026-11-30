@@ -7,7 +7,7 @@ export * from './message.service';
 export * from './participants.service';
 export * from './payment.service';
 export * from './progress.service';
-export * from './promo.service';
+export * from './pricingTierGrant.service';
 export * from './user.service';
 export * from './verificationCode.service';
 

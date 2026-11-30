@@ -10,7 +10,7 @@ import BingoCardManagement from './pages/BingoCardManagement';
 import ChallengeManagement from './pages/ChallengeManagement';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
-import PromoCodeManagement from './pages/PromoCodeManagement';
+import PricingTiers from './pages/PricingTiers';
 import Revenue from './pages/Revenue';
 import UserManagement from './pages/UserManagement';
 
@@ -86,11 +86,11 @@ const App = () => (
               }
             />
             <Route
-              path="/promocodes"
+              path="/pricingtiers"
               element={
                 <ProtectedRoute>
                   <MainLayout>
-                    <PromoCodeManagement />
+                    <PricingTiers />
                   </MainLayout>
                 </ProtectedRoute>
               }

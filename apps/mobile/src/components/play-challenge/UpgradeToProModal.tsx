@@ -9,15 +9,10 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 
-import { APPLE_IAP_UPGRADE_PRODUCT_ID } from '../../config';
-import {
-  applePriceLabel,
-  splitPriceLabel,
-  useApplePrices,
-  useToast,
-} from '../../hooks';
+import { splitPriceLabel, useToast, useUpgradePrice } from '../../hooks';
 
 import {
+  activateComplimentary,
   completePurchase,
   initIapConnection,
   purchaseProduct,
@@ -53,14 +48,14 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
 
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const { prices: applePrices, failed: applePricesFailed } = useApplePrices(
-    Platform.OS === 'ios' ? [APPLE_IAP_UPGRADE_PRODUCT_ID] : []
-  );
-  const upgradePrice = applePrices[APPLE_IAP_UPGRADE_PRODUCT_ID];
-  const applePrice = applePriceLabel(upgradePrice, applePricesFailed);
-  const [priceAmount, priceCurrency] = applePrice
-    ? splitPriceLabel(applePrice)
-    : ['$10', 'USD'];
+  const {
+    pricing,
+    isComplimentary,
+    sku: upgradeSku,
+    priceLabel,
+    isPricePending,
+  } = useUpgradePrice(visible);
+  const [priceAmount, priceCurrency] = splitPriceLabel(priceLabel ?? '');
 
   const initializePaymentSheet = async (clientSecret: string) => {
     const { error } = await initPaymentSheet({
@@ -87,10 +82,30 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
 
     setIsProcessing(true);
     try {
+      if (isComplimentary) {
+        const result = await activateComplimentary(
+          selectedChallenge.id,
+          'upgrade'
+        );
+
+        if (result.success) {
+          await fetchChallenges();
+          selectChallenge(selectedChallenge.id);
+          onUpgradeSuccess();
+        } else {
+          showToast(result.error || 'Upgrade failed', 'error');
+        }
+        return;
+      }
+
       if (Platform.OS === 'ios') {
-        // iOS upgrades via Apple In-App Purchase (the upgrade product).
+        if (!upgradeSku) {
+          showToast('This upgrade is not available for purchase', 'error');
+          return;
+        }
+
         await initIapConnection();
-        const purchase = await purchaseProduct(APPLE_IAP_UPGRADE_PRODUCT_ID);
+        const purchase = await purchaseProduct(upgradeSku);
 
         const receipt = purchase.transactionReceipt;
         if (!receipt) {
@@ -184,18 +199,20 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
           <Text style={styles.planName}>Pro Plan</Text>
           <Text style={styles.planSub}>Best for weight loss challenges</Text>
         </View>
-        <View style={styles.priceTag}>
-          <Text
-            style={styles.priceAmount}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {priceAmount}
-          </Text>
-          {!!priceCurrency && (
-            <Text style={styles.priceCurrency}>{priceCurrency}</Text>
-          )}
-        </View>
+        {!isComplimentary && (
+          <View style={styles.priceTag}>
+            <Text
+              style={styles.priceAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {priceAmount}
+            </Text>
+            {!!priceCurrency && (
+              <Text style={styles.priceCurrency}>{priceCurrency}</Text>
+            )}
+          </View>
+        )}
       </View>
 
       <View style={styles.featureList}>
@@ -209,18 +226,20 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         ))}
       </View>
 
-      <Text style={styles.note}>
-        {Platform.OS === 'ios' && !upgradePrice && !applePricesFailed
-          ? 'Pay only the difference from your current Premium plan.'
-          : `Pay only the ${upgradePrice ?? '$10.00'} difference from your current Premium plan.`}
-      </Text>
+      {!isComplimentary && (
+        <Text style={styles.note}>
+          {!isPricePending
+            ? `Pay only the ${priceAmount} difference from your current Premium plan.`
+            : 'Pay only the difference from your current Premium plan.'}
+        </Text>
+      )}
 
       <CustomButton
         text="Upgrade Now"
         onPress={handleUpgrade}
         variant="primary"
         buttonStyle={styles.upgradeButton}
-        loading={isProcessing || paymentLoading}
+        loading={isProcessing || paymentLoading || !pricing}
       />
       <TouchableOpacity onPress={onClose} style={styles.cancelLink}>
         <Text style={styles.cancelText}>Maybe later</Text>

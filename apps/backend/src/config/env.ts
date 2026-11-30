@@ -33,6 +33,9 @@ export const env = {
   appleIapPremiumId: raw['APPLE_IAP_PREMIUM_ID'],
   appleIapProId: raw['APPLE_IAP_PRO_ID'],
   appleIapUpgradeId: raw['APPLE_IAP_UPGRADE_ID'],
+  appleIapPremiumDiscountedId: raw['APPLE_IAP_PREMIUM_DISCOUNTED_ID'],
+  appleIapProDiscountedId: raw['APPLE_IAP_PRO_DISCOUNTED_ID'],
+  appleIapUpgradeDiscountedId: raw['APPLE_IAP_UPGRADE_DISCOUNTED_ID'],
   
   // Email
   emailHost: raw['EMAIL_HOST'],

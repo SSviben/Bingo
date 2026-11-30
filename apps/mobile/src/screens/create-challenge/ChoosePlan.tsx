@@ -1,6 +1,8 @@
+import { CategoryPlan, PricingTier } from '@healthbingo/domain';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,21 +11,32 @@ import {
 } from 'react-native';
 import { PriceCard } from '../../components/create-challenge';
 import { DashboardHeader } from '../../components/dashboard';
-import { APPLE_IAP_PRODUCT_IDS } from '../../config';
 import { SCREEN_NAMES } from '../../constants';
-import { applePriceLabel, useApplePrices, usePlans } from '../../hooks';
+import {
+  applePriceLabel,
+  PENDING_PRICE_LABEL,
+  useApplePrices,
+  usePlans,
+  usePricing,
+} from '../../hooks';
 import { useCardsStore, useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
-
-const APPLE_PLAN_SKUS = Object.values(APPLE_IAP_PRODUCT_IDS);
 
 export const ChoosePlan: React.FC = () => {
   const navigation = useNavigation();
   const { setPlan, reset } = useCreateStore();
   const { setLoading: setCardsLoading } = useCardsStore();
   const { formatPrices } = usePlans();
+  const pricing = usePricing();
+  const isComplimentary = pricing?.tier === PricingTier.COMPLIMENTARY;
+  const appleSkus =
+    Platform.OS === 'ios'
+      ? Object.values(pricing?.plans ?? {}).flatMap(
+          item => item?.apple_product_id ?? []
+        )
+      : [];
   const { prices: applePrices, failed: applePricesFailed } =
-    useApplePrices(APPLE_PLAN_SKUS);
+    useApplePrices(appleSkus);
 
   useEffect(() => {
     reset();
@@ -52,18 +65,24 @@ export const ChoosePlan: React.FC = () => {
           <View style={styles.priceCardsContainer}>
             <Text style={styles.title}>Choose how you want to play!</Text>
             {formatPrices?.map(plan => {
-              const sku = APPLE_IAP_PRODUCT_IDS[plan.id];
+              const item = pricing?.plans[plan.id as CategoryPlan];
+              const isPaidPlan = plan.price > 0;
+              const sku =
+                Platform.OS === 'ios' ? item?.apple_product_id : undefined;
+              const pendingPrice =
+                isPaidPlan && !pricing ? PENDING_PRICE_LABEL : undefined;
               return (
                 <PriceCard
                   key={plan.id}
                   title={plan.name}
                   description={plan.description}
                   subtitle={plan.subtitle}
-                  price={plan.price / 100}
+                  price={(item?.price ?? plan.price) / 100}
+                  hidePrice={isPaidPlan && isComplimentary}
                   applePrice={
                     sku
                       ? applePriceLabel(applePrices[sku], applePricesFailed)
-                      : undefined
+                      : pendingPrice
                   }
                   features={plan.features}
                   buttonText={plan.buttonText}

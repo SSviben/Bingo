@@ -1,5 +1,5 @@
 export * from './auth';
-export * from './promo';
+export * from './pricingTier';
 export * from './bingoCard';
 export * from './common';
 export * from './revenue';

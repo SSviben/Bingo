@@ -7,7 +7,8 @@ import Message from './Message';
 import Participant from './Participant';
 import Payment from './Payment';
 import Progress from './Progress';
-import Promo from './Promo';
+import PricingTierGrant from './PricingTierGrant';
+import PricingTierGrantUser from './PricingTierGrantUser';
 import User from './User';
 import VerificationCode from './VerificationCode';
 
@@ -86,6 +87,14 @@ Message.belongsTo(Challenge, { as: 'challenge', foreignKey: 'challenge_id' });
 Measure.belongsTo(User, { as: 'user', foreignKey: 'user_id' });
 Measure.belongsTo(Challenge, { as: 'challenge', foreignKey: 'challenge_id' });
 
+// PricingTierGrant associations
+PricingTierGrant.belongsToMany(User, {
+  as: 'users',
+  through: PricingTierGrantUser,
+  foreignKey: 'grant_id',
+  otherKey: 'user_id',
+});
+
 // VerificationCode associations
 VerificationCode.belongsTo(User, { as: 'user', foreignKey: 'user_id' });
 
@@ -99,7 +108,8 @@ export {
   Participant,
   Payment,
   Progress,
-  Promo,
+  PricingTierGrant,
+  PricingTierGrantUser,
   User,
   VerificationCode
 };

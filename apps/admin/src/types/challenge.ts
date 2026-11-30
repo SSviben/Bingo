@@ -30,6 +30,7 @@ export interface Challenge {
   invitation_code: string;
   payment_intent_id: string | null;
   promo_code: string | null;
+  pricing_tier: string | null;
   starting_day_of_week?: string;
   current_week?: number | null;
   total_invitations?: number;

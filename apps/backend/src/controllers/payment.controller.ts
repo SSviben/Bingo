@@ -2,14 +2,11 @@ import { NextFunction, Request, Response } from 'express';
 import type { Stripe } from 'stripe';
 import { env } from '../config';
 import { PAYMENT_EVENT_TYPES } from '../constants/payment';
-import {
-  APPLE_PRODUCT_IDS,
-  APPLE_UPGRADE_PRODUCT_ID,
-  PaymentPlans,
-} from '../constants/plan';
-import { AuthRequest, CategoryPlan, IBase } from '../interfaces';
+import { PaymentPlans } from '../constants/plan';
+import { AuthRequest, CategoryPlan, ChallengeStatus, IBase } from '../interfaces';
 import { getReceiptPurchases, verifyAppleReceipt } from '../services/appleIap.service';
 import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
+import { syncPaymentIntent } from '../services/paymentIntent.service';
 import {
   getChallengeById,
   getChallengeByPaymentIntentId,
@@ -25,6 +22,7 @@ import {
   getTotalRevenue,
   getWeeklyRevenue,
 } from '../services/database.service/payment.service';
+import { matchApplePurchase, PRICING_CURRENCY } from '../services/pricingTier.service';
 import { stripeService } from '../services/stripe.service';
 import { AppError } from '../utils/error';
 
@@ -34,15 +32,36 @@ export const getClientSecret = async (
   next: NextFunction
 ) => {
   try {
-    const { payment_intent_id } = req.query;
+    const paymentIntentId = req.query['payment_intent_id'] as string | undefined;
+    const challengeId = req.query['challenge_id'] as string | undefined;
 
-    if (!payment_intent_id || typeof payment_intent_id !== 'string') {
+    const challenge = challengeId
+      ? await getChallengeById(challengeId)
+      : await getChallengeByPaymentIntentId(paymentIntentId || '');
+
+    if (challengeId && !challenge) {
+      return next(new AppError(new Error('Challenge not found'), 404));
+    }
+
+    const payable =
+      challenge?.status === ChallengeStatus.UNPAID &&
+      challenge.organizer_id === req.user?.id
+        ? challenge
+        : undefined;
+
+    if (!payable && !paymentIntentId) {
       return next(
-        new AppError(new Error('Payment intent ID is required'), 400)
+        new AppError(new Error('This challenge is not awaiting your payment'), 403)
       );
     }
 
-    const result = await stripeService.getClientSecret(payment_intent_id);
+    const result = payable
+      ? await syncPaymentIntent(payable)
+      : await stripeService.getClientSecret(paymentIntentId || '');
+
+    if ('error' in result && result.error) {
+      return next(result.error);
+    }
 
     res.status(200).json({
       message: 'Client secret fetched successfully',
@@ -144,16 +163,8 @@ export const verifyApplePayment = async (
     const verified = await verifyAppleReceipt(receipt);
     const purchases = getReceiptPurchases(verified);
 
-    const upgradeMatch = purchases.find(
-      p => p.product_id === APPLE_UPGRADE_PRODUCT_ID
-    );
-    const expectedCreateProductId = APPLE_PRODUCT_IDS[challenge.plan];
-    const createMatch = expectedCreateProductId
-      ? purchases.find(p => p.product_id === expectedCreateProductId)
-      : undefined;
-
-    const match = upgradeMatch || createMatch;
-    if (!match) {
+    const matched = matchApplePurchase(purchases, challenge.plan);
+    if (!matched) {
       return next(
         new AppError(
           new Error('No matching purchase found in the receipt'),
@@ -161,6 +172,9 @@ export const verifyApplePayment = async (
         )
       );
     }
+
+    const match = matched.purchase;
+    const upgradeMatch = matched.isUpgrade;
 
     // One receipt activates one challenge. createPayment is idempotent, so a
     // replayed transaction would otherwise record nothing new yet still fall
@@ -175,22 +189,13 @@ export const verifyApplePayment = async (
       );
     }
 
-    // Record the payment (amount in cents, mirroring the Stripe records).
-    const premiumPlan = PaymentPlans.find(p => p.id === CategoryPlan.PREMIUM);
-    const proPlan = PaymentPlans.find(p => p.id === CategoryPlan.PRO);
-    const planDef = PaymentPlans.find(p => p.id === challenge.plan);
-    const amount = upgradeMatch
-      ? (proPlan?.price || 0) - (premiumPlan?.price || 0)
-      : planDef?.price || 0;
-    const currency = (planDef?.currency || proPlan?.currency || 'USD').toLowerCase();
-
     await createPayment({
       user_id: challenge.organizer_id,
       challenge_id: challenge.id,
       stripe_payment_id: match.transaction_id,
       object: 'apple_iap',
-      amount,
-      currency,
+      amount: matched.amount,
+      currency: PRICING_CURRENCY.toLowerCase(),
       status: 'succeeded',
       metadata: match as unknown as IBase,
       type: upgradeMatch ? 'apple_iap.upgrade' : 'apple_iap.purchase',
@@ -199,6 +204,7 @@ export const verifyApplePayment = async (
     if (upgradeMatch) {
       await updateChallenge(challenge_id, { plan: CategoryPlan.PRO });
     } else {
+      await updateChallenge(challenge_id, { pricing_tier: matched.tier });
       await activateChallengeAfterPayment(challenge);
     }
 

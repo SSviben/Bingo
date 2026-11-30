@@ -20,6 +20,7 @@ interface PriceCardProps {
   borderColor: string;
   price: number;
   applePrice?: string;
+  hidePrice?: boolean;
   titleColor: string;
   showHostPays?: boolean;
   onPress: () => void;
@@ -35,6 +36,7 @@ export const PriceCard: React.FC<PriceCardProps> = ({
   borderColor,
   price,
   applePrice,
+  hidePrice = false,
   titleColor,
   showHostPays = true,
   onPress,
@@ -46,9 +48,11 @@ export const PriceCard: React.FC<PriceCardProps> = ({
         { backgroundColor: bgColor, borderColor: borderColor },
       ]}
     >
-      <View style={styles.priceContainer}>
-        <Text style={styles.price}>{applePrice ?? `$${price} USD`}</Text>
-      </View>
+      {!hidePrice && (
+        <View style={styles.priceContainer}>
+          <Text style={styles.price}>{applePrice ?? `$${price} USD`}</Text>
+        </View>
+      )}
 
       <Text style={[styles.title, { color: titleColor }]}>{title}</Text>
 

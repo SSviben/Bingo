@@ -266,6 +266,16 @@ const ChallengeManagement: React.FC = () => {
         ),
       },
       {
+        key: 'pricing_tier',
+        label: 'Pricing Tier',
+        sortable: true,
+        render: (_, challenge) => (
+          <span className="text-sm text-text-primary capitalize">
+            {challenge.pricing_tier || 'N/A'}
+          </span>
+        ),
+      },
+      {
         key: 'created_at',
         label: 'Created',
         sortable: true,

@@ -51,8 +51,7 @@ Backend services return the unwrapped `data` via `utils/api-fetch`.
 | `progress.service.ts` | `getProgress`, `updateProgress`, `createProgress` | Player board progress. |
 | `measure.service.ts` | `createMeasure`, `getCurrentWeekMeasures`, `getMeasureHistory` | Weigh-ins. |
 | `participant.service.ts` | `fetchParticipants`, `inviteParticipants`, `removeParticipant` | Roster. |
-| `payment.service.ts` | `confirmPayment`, `getClientSecret`, `verifyApplePayment`, `getPaymentPlans` (+ request/response interfaces) | Stripe + Apple verify. |
-| `promo.service.ts` | `validatePromoCode`, `payWithPromoCode` (+ interfaces) | Promo-based free activation. |
+| `payment.service.ts` | `confirmPayment`, `getClientSecret(challengeId)`, `verifyApplePayment`, `getPaymentPlans`, `getPricing`, `activateComplimentary` (+ request/response interfaces) | Stripe + Apple verify + the caller's tier pricing. See `docs/features/pricing-tiers.md`. |
 | `chat.service.ts` | `getMessages`, `addMessage` | Chat **REST** persistence. |
 | `firebase-chat.service.ts` | `subscribeToChallengeMessages`, `subscribeToNewMessages`, `getUnreadMessageCount`, `subscribeToChallengeUpdate` | Chat **realtime** (RTDB subscriptions). **Read-only** — every writer is server-side (`docs/features/chat.md`); a dead `writeMessageNotification` was removed 2026-08-05. Each subscriber takes an optional `onError` and funnels failures through the module-private `handleSubscriptionError` (dev-only `console.warn` + forward); never `console.error`, which red-boxes. All four require a live Firebase session — see `firebase-auth.service.ts`. `subscribeToChallengeMessages` currently has no caller. *(Naming: `chat` vs `firebase-chat` — REST vs realtime; a clearer `-api`/`-realtime` split was noted but not applied.)* |
 | `firebase-auth.service.ts` | `fetchFirebaseCustomToken`, `signInToFirebase`, `signOutFromFirebase` | Exchanges the app JWT for a Firebase session so RTDB reads pass the `auth != null` rules. `fetchFirebaseCustomToken` GETs `/api/auth/firebase-token`; `signInToFirebase(userId)` no-ops when `currentUser.uid` already matches (so a warm start skips the round trip, an account switch does not) and otherwise calls `signInWithCustomToken`. Driven by `useFirebaseAuth`. |
@@ -96,10 +95,10 @@ Compose services + stores (barrel `index.ts`). Key ones:
   carry it in their dep array — subscribing before it is true gets the listener permission-denied and
   permanently cancelled. See `docs/features/chat.md` § *Authorizing the mobile RTDB reads*.
 - `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
-- `usePromoCode` — promo input state shared by `PayChallenge` and `PaymentModal`: uppercases input,
-  auto-validates (400 ms debounce) once the value hits `PROMO_CODE_LENGTH`, clears the valid verdict
-  on any edit, and discards stale in-flight responses via a request-id ref. See
-  `docs/features/promo-codes.md`.
+- `usePricing(enabled)` / `usePlanPrice(planId, catalogPrice, enabled)` / `useUpgradePrice(enabled)` —
+  the caller's pricing tier from `GET /api/payment/pricing` and the price label to render for a plan
+  or the upgrade (StoreKit's on iOS, the server's USD figure on Android, nothing for complimentary).
+  See `docs/features/pricing-tiers.md` § *Mobile*.
 - `useRestorePurchases()` — iOS "Restore Purchases": re-verifies unfinished StoreKit transactions
   against the one challenge each can belong to, then re-syncs challenges. See
   `docs/features/challenge-payments.md` § *Restore purchases*.
@@ -144,7 +143,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
 | `tooltip-position.ts` | `resolveTooltipPosition`, `TOOLTIP_EDGE_PADDING`, `TOOLTIP_TARGET_GAP` (+ `TooltipPlacement`/`TooltipRect`/`TooltipSize`/`TooltipInsets`) | Pure placement math for `HostTutorialOverlay` — no React, no RN imports, so it is unit-checkable. Given the target rect, tooltip size, screen size and safe-area insets it returns `{x, y, placement}`: it tries the requested side, **flips** to the opposite side when that side has no room, falls back to `bottom`/`top` when neither horizontal side fits, and finally **clamps both axes** into the inset-aware safe box (`inset + padding` … `screen − inset − padding − size`). A `null` target (measurement never arrived) centres the tooltip. Clamping is `min > max ? min : …` so a tooltip taller than the safe box pins to the top edge instead of inverting. |
 
 ## Components (`src/components`) — grouped by domain
-- `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `PromoCodeField` (promo input + tri-state validate button, paired with `usePromoCode`), `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
+- `common/` — shared primitives + modals: `Button`, `Input`, `Label`, `Modal`, `Dropdown`, `Toast`, `Badge`, `Pagination`, `CountdownTimer`, `ProfileIcon`, `LoadingCard`, `BingoBoard`, `BingoCard` (389), `HostTutorialOverlay`, and confirmation/celebration/welcome modals.
   - **`HostTutorialOverlay` — organizer coach-marks.** Dimmed backdrop, rounded-rect spotlight around
     the step's target, and `TutorialTooltipCard` — the 280-wide card (title, description, Skip /
     Next-or-"Got it") which owns `TUTORIAL_TOOLTIP_WIDTH` and reports its own height via the

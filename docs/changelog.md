@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-11-30 — Pricing tiers replace promo codes (all apps)
+
+**Task:** new feature + removal. **Apps:** domain, backend, admin, mobile, docs. Admin-granted,
+time-boxed tiers (`standard`/`discounted`/`complimentary`) for selected users or all users; promo code
+deleted everywhere (the `promos` table and `challenges.promo_code` are kept). Everything lives in
+`features/pricing-tiers.md`. **Typecheck + lint only: migration `035` has not been run and nothing was
+exercised against a database, Stripe, StoreKit or a device.** Deploy blockers listed there: the three
+discounted Apple products must exist before any `discounted` grant, and outstanding promo codes stop
+working. Rejected: an array column for a grant's users (join table instead); changing
+`GET /api/payment/plans` per user (would break old builds — added `/pricing` instead).
+
 ## 2026-11-26 — Client list: board clipped on narrow phones; iOS plan screen always fell back to USD
 
 **Task:** bug fixes. **Apps:** mobile, docs. Both passed typecheck and lint only — **neither is
@@ -109,24 +120,6 @@ Removed now-orphaned assets (`dashboard/image.png`, `dashboard/mark.png`, `welco
 `welcome/mark-{2,3}.png`) and the now-dead `welcomeScreenStep` field from `welcome.store.ts` — nothing
 else read it. No feature doc existed for either flow to update; `docs/modules/mobile.md`'s `Welcome/`
 table row now reflects the single-slide behavior.
-
-## 2026-09-16 — Removed promo code redemption from iOS (App Store Guideline 3.1.1 rejection)
-
-**Task:** bug fix (App Review compliance). **Apps:** mobile. Submission `1.2.0 (15)` rejected
-2026-09-06: promo codes unlock Premium/Pro without an App Store transaction, which 3.1.1 disallows.
-Client decision: block promo code redemption on iOS only; Android keeps the full feature (it never
-touched Play Billing to begin with — see `docs/features/challenge-payments.md`). `PromoCodeField` is
-now gated behind `Platform.OS !== 'ios'` in `screens/create-challenge/PayChallenge.tsx` and
-`components/play-challenge/PaymentModal.tsx`, and `handlePayNow` in both won't take the promo branch
-on iOS even if `isValidatePromoCode` were somehow true. Backend/admin promo endpoints and dashboard
-are untouched — still fully used by Android. Rejected alternative: gating a $0 App Store product
-behind the custom code (keeps admin-managed expiration/usage-limits) — deferred as higher-risk of a
-repeat rejection; client may revisit Apple's own IAP Offer/Promo Codes for iOS later. See
-`docs/features/promo-codes.md`.
-
-Same submission also cited 5.1.1 (missing account deletion evidence) — app already has the flow;
-client supplied the required screen recording, which only needs attaching to App Store Connect's
-Notes field on resubmission, no code change.
 
 ## 2026-09-02 — Fixed appstore-release upload: skip deliver's own version creation + precheck
 
@@ -347,42 +340,6 @@ set as `PAYMENT_EVENT_TYPES` (Stripe writes several rows per purchase, so only `
 counts or totals multiply) — reasoning in `features/challenge-payments.md`.
 `getSucceededPaymentByPaymentIntentId` keeps its bare literal: it resolves one charge, not revenue.
 Filed **#20** for the missing payment→challenge link on Apple rows.
-Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
-
-## 2026-08-05 — Promo redemption now activates the challenge (review #4)
-
-**Task:** bug fix. **Apps:** backend, docs.
-
-`payWithPromoCode` wrote `status: PENDING` itself instead of calling `activateChallengeAfterPayment`,
-so it was the **only** payment path that skipped activation: a promo-redeemed challenge starting
-*that day* never went `ACTIVE`, its first bingo task never started, and the weigh-in prompt never
-posted. It sat idle until the nightly `advanceToNextWeek` — up to a day of a paid-for challenge lost.
-It now records `promo_code` and hands off to the same activation the Stripe webhook and Apple verify
-use, so all three payment routes converge on one implementation.
-
-Also reordered: `decrementPromoUsage` now runs **after** activation succeeds. Decrementing first
-meant a failure burnt a use and left the organizer with nothing — the reverse leaves a code
-un-consumed on an activated challenge, which an admin can see and fix. Still not atomic; the
-concurrent-redemption race documented in `features/promo-codes.md` is unchanged. The response now
-returns the real resulting status rather than a hardcoded `PENDING`; both mobile callers read only
-`success`, so no client change. The redundant `notifyChallengeUpdated` call went away — activation
-already sends it.
-Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
-
-## 2026-08-05 — Promo redemption is organizer-only (review #3)
-
-**Task:** bug fix. **Apps:** backend, docs.
-
-`POST /api/promo/pay` took `challenge_id` from the body and checked only that the challenge existed
-and was `UNPAID` — never that the caller owned it. Any authenticated user could burn a promo code's
-remaining uses against any stranger's unpaid challenge, and incidentally activate it for them.
-`payWithPromoCode` now 403s unless `challenge.organizer_id` matches the caller.
-
-The check sits in the controller, not `requireParticipantRole`, because `challenge_id` arrives in the
-body rather than as a route param — the middleware never sees it. It runs before the promo lookup so
-an unauthorised caller causes no work. Both mobile call sites already pass the user's own challenge
-(`PaymentModal` mounts behind `isOrganizer`; `PayChallenge` is the create wizard), so no client
-change. Detail in `features/promo-codes.md`.
 Verified: root `check` 7/7, `build` 5/5, `lint` 0 errors.
 
 ## 2026-08-05 — Plan limits enforced server-side (review #2)

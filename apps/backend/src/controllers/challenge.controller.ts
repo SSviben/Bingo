@@ -11,6 +11,7 @@ import {
   IBase,
   ParticipantCreationAttributes,
   ParticipantStatus,
+  PricingTier,
   Role,
 } from '../interfaces';
 import {
@@ -40,6 +41,12 @@ import {
 } from '../services/challengePlan.service';
 import { emailService } from '../services/email.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
+import {
+  getPlanPrice,
+  getUpgradePrice,
+  PRICING_CURRENCY,
+  resolvePricingTier,
+} from '../services/pricingTier.service';
 import { stripeService } from '../services/stripe.service';
 import { postWeighInPromptIfDue } from '../services/systemMessage.service';
 import { getTodayDayOfWeek } from '../utils/date';
@@ -264,10 +271,16 @@ export const createChallenge = async (
       return next(new AppError(new Error('Category not found'), 404));
     }
 
+    const isPaidPlan = challengeData.plan !== CategoryPlan.FREE;
+    const pricingTier = isPaidPlan
+      ? await resolvePricingTier(user?.id || '')
+      : PricingTier.STANDARD;
+    const price = getPlanPrice(plan.id, pricingTier);
+
     let paymentIntent = undefined;
-    if (challengeData.plan !== CategoryPlan.FREE) {
+    if (price > 0) {
       paymentIntent = await stripeService.createPaymentIntent({
-        amount: plan.price,
+        amount: price,
         currency: plan.currency,
         user_id: req.user?.id || '',
         metadata: {
@@ -280,7 +293,7 @@ export const createChallenge = async (
     const isStartingDayToday = start_immediately === true || challengeData.starting_day_of_week === todayDayOfWeek;
 
     let challengeStatus: ChallengeStatus;
-    if (challengeData.plan === CategoryPlan.FREE) {
+    if (price <= 0) {
       challengeStatus = isStartingDayToday ? ChallengeStatus.ACTIVE : ChallengeStatus.PENDING;
     } else {
       challengeStatus = ChallengeStatus.UNPAID;
@@ -294,6 +307,7 @@ export const createChallenge = async (
       status: challengeStatus,
       invitation_code: invitationCode,
       payment_intent_id: paymentIntent?.payment_intent_id,
+      ...(isPaidPlan && { pricing_tier: pricingTier }),
     });
 
     // Send Invitation emails to participants and create participants
@@ -447,7 +461,10 @@ export const updateChallenge = async (
         return next(repriced.error);
       }
 
-      updateData.payment_intent_id = repriced.payment_intent_id;
+      if (repriced.payment_intent_id) {
+        updateData.payment_intent_id = repriced.payment_intent_id;
+      }
+      updateData.pricing_tier = repriced.pricing_tier;
     }
 
     const todayDayOfWeek = getTodayDayOfWeek();
@@ -546,18 +563,19 @@ export const upgradeChallengeToPro = async (
       );
     }
 
-    const premiumPlan = PaymentPlans.find(p => p.id === CategoryPlan.PREMIUM);
-    const proPlan = PaymentPlans.find(p => p.id === CategoryPlan.PRO);
+    const upgradeCost = getUpgradePrice(
+      await resolvePricingTier(challenge.organizer_id)
+    );
 
-    if (!premiumPlan || !proPlan) {
-      return next(new AppError(new Error('Plan configuration error'), 500));
+    if (upgradeCost <= 0) {
+      return next(
+        new AppError(new Error('No payment is required for this upgrade'), 409)
+      );
     }
-
-    const upgradeCost = proPlan.price - premiumPlan.price;
 
     const paymentIntent = await stripeService.createPaymentIntent({
       amount: upgradeCost,
-      currency: proPlan.currency,
+      currency: PRICING_CURRENCY,
       user_id: user?.id || '',
       metadata: {
         planType: CategoryPlan.PRO,
@@ -572,7 +590,7 @@ export const upgradeChallengeToPro = async (
         payment_intent_id: paymentIntent.payment_intent_id,
         client_secret: paymentIntent.client_secret,
         amount: upgradeCost,
-        currency: proPlan.currency,
+        currency: PRICING_CURRENCY,
       },
     });
   } catch (error) {

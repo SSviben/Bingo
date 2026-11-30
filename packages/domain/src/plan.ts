@@ -7,6 +7,19 @@ export const APPLE_PRODUCT_IDS: Partial<Record<CategoryPlan, string>> = {
 
 export const APPLE_UPGRADE_PRODUCT_ID = 'com.healthbingo.app.challenge.upgrade_pro';
 
+export const APPLE_DISCOUNTED_PRODUCT_IDS: Partial<Record<CategoryPlan, string>> = {
+  [CategoryPlan.PREMIUM]: 'com.healthbingo.app.challenge.premium_discounted',
+  [CategoryPlan.PRO]: 'com.healthbingo.app.challenge.pro_discounted',
+};
+
+export const APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID =
+  'com.healthbingo.app.challenge.upgrade_pro_discounted';
+
+export const DISCOUNTED_PLAN_PRICES: Partial<Record<CategoryPlan, number>> = {
+  [CategoryPlan.PREMIUM]: 1299,
+  [CategoryPlan.PRO]: 1799,
+};
+
 export interface PaymentPlan {
   id: CategoryPlan;
   name: string;

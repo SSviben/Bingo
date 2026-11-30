@@ -1,4 +1,5 @@
 import { UserAttributes } from '.';
+import type { PricingTier } from './pricingTier';
 
 export enum CategoryPlan {
   FREE = 'free',
@@ -46,6 +47,7 @@ export interface ChallengeAttributes {
   invitation_code?: string;
   payment_intent_id?: string;
   promo_code?: string;
+  pricing_tier?: PricingTier | null;
   starting_day_of_week: DayOfWeek;
   created_at?: Date;
   updated_at?: Date;

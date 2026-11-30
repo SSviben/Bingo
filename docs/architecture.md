@@ -44,7 +44,7 @@ JSON body parsing (10 mb), Morgan logging, a global rate limiter, then mounts al
 ### `apps/admin` — `@healthbingo/admin`
 Vite + React 18 + TypeScript single-page app using shadcn/ui (Radix + Tailwind), React Router,
 and TanStack Query. Authenticated dashboard for operators: user management, challenge management,
-bingo-card management, promo codes, and revenue. All routes except
+bingo-card management, pricing tiers, and revenue. All routes except
 `/login` are wrapped in a `ProtectedRoute`.
 
 ### `apps/web` — `@healthbingo/web`
