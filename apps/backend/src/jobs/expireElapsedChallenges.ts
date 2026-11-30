@@ -8,25 +8,35 @@ import { notifyChallengeUpdated } from '../services/notification.service';
 const TIMEZONE = 'Australia/Sydney';
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-const getChallengeEndDate = (startedAt: Date, startingDayOfWeek: string, duration: number): Date => {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const sydneyDayNumber = (date: Date): number => {
+  const isoDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+
+  return Date.parse(`${isoDay}T00:00:00Z`) / DAY_MS;
+};
+
+const getChallengeEndDay = (
+  startedAt: Date,
+  startingDayOfWeek: string,
+  duration: number
+): number => {
+  const startedDay = sydneyDayNumber(startedAt);
+  const startedDayIndex = new Date(startedDay * DAY_MS).getUTCDay();
   const startDayIndex = DAY_NAMES.indexOf(startingDayOfWeek.toLowerCase());
-  const createdDayName = startedAt.toLocaleDateString('en-US', { weekday: 'long', timeZone: TIMEZONE }).toLowerCase();
-  const createdDayIndex = DAY_NAMES.indexOf(createdDayName);
+  const daysUntilStart = (startDayIndex - startedDayIndex + 7) % 7;
 
-  const daysUntilStart = (startDayIndex - createdDayIndex + 7) % 7;
-
-  const firstWeekStart = new Date(startedAt);
-  firstWeekStart.setDate(firstWeekStart.getDate() + daysUntilStart);
-  firstWeekStart.setHours(0, 0, 0, 0);
-
-  const endDate = new Date(firstWeekStart);
-  endDate.setDate(endDate.getDate() + duration * 7);
-  return endDate;
+  return startedDay + daysUntilStart + duration * 7;
 };
 
 const expireElapsedChallenges = async (): Promise<void> => {
   try {
-    const now = new Date();
+    const today = sydneyDayNumber(new Date());
 
     const challenges = await getChallengesByStatuses([
       ChallengeStatus.PENDING,
@@ -38,13 +48,15 @@ const expireElapsedChallenges = async (): Promise<void> => {
       const startedAt = challenge.activated_at ?? challenge.created_at;
       if (!startedAt) continue;
 
-      const endDate = getChallengeEndDate(
-        new Date(startedAt),
-        challenge.starting_day_of_week,
-        challenge.duration
-      );
+      const endDay =
+        getChallengeEndDay(
+          new Date(startedAt),
+          challenge.starting_day_of_week,
+          challenge.duration
+        ) +
+        (challenge.idle_weeks ?? 0) * 7;
 
-      if (now >= endDate) {
+      if (today >= endDay) {
         await updateChallenge(challenge.id, { status: ChallengeStatus.FINISHING });
 
         await notifyChallengeUpdated(challenge.id);

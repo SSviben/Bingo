@@ -21,6 +21,7 @@ import { createChallenge, searchUsers } from '../../services';
 import { Participant, useCreateStore } from '../../store';
 import { COLORS } from '../../theme';
 import { CreateChallengeStackParamList } from '../../types/navigation.type';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 type NavigationProp = NativeStackNavigationProp<CreateChallengeStackParamList>;
 
@@ -173,7 +174,7 @@ export const InviteParticipants: React.FC = () => {
   };
 
   const handleCancel = () => {
-    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+    resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
   const handleBack = () => {

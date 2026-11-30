@@ -49,6 +49,7 @@ export interface ChallengeAttributes {
   promo_code?: string;
   pricing_tier?: PricingTier | null;
   activated_at?: Date | null;
+  idle_weeks?: number;
   starting_day_of_week: DayOfWeek;
   created_at?: Date;
   updated_at?: Date;

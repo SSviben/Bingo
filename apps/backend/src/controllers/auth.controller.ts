@@ -15,7 +15,10 @@ import {
   updateUser,
   verifyCode as verifyCodeService,
 } from '../services/database.service';
-import { verifyAppleToken } from '../services/appleAuth.service';
+import {
+  storeAppleRefreshToken,
+  verifyAppleToken,
+} from '../services/appleAuth.service';
 import { emailService } from '../services/email.service';
 import { verifyGoogleToken } from '../services/googleAuth.service';
 import { getUserWithPresignedImage } from '../services/s3.service';
@@ -233,7 +236,7 @@ export const signinWithApple = async (
   next: NextFunction
 ) => {
   try {
-    const { identityToken, fullName } = req.body;
+    const { identityToken, fullName, authorizationCode } = req.body;
 
     const applePayload = await verifyAppleToken(identityToken);
 
@@ -267,6 +270,7 @@ export const signinWithApple = async (
       activated: true,
     });
     await claimUnverifiedAccount(user, AuthProvider.APPLE);
+    await storeAppleRefreshToken(user.id, authorizationCode, applePayload.aud);
 
     const token = generateToken(user.id);
     const refreshToken = generateRefreshToken(user.id);

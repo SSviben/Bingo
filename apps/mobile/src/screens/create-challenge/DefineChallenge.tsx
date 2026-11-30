@@ -23,6 +23,7 @@ import { SCREEN_NAMES } from '../../constants/screens';
 import { useCategories, usePlans } from '../../hooks';
 import { ChallengeCategory, useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 export const DefineChallenge: React.FC = () => {
   const {
@@ -88,7 +89,7 @@ export const DefineChallenge: React.FC = () => {
   };
 
   const handleCancel = () => {
-    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+    resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
   return (

@@ -153,7 +153,9 @@ transaction in `SKPaymentQueue` forever, the organizer charged, and the challeng
   `premium` challenge. A match is re-sent to `POST /api/payment/apple/verify` (idempotent per
   `transaction_id` + challenge — see *Anti-fraud controls*; the backend decides create-vs-upgrade from
   the receipt) and, on success, `completePurchase` finishes the transaction. Zero or several candidates
-  → the transaction is left pending and counted as `unresolved` rather than guessed. Ends with a silent
+  → the transaction is left pending and counted as `unresolved` rather than guessed. A challenge
+  matched by one transaction is excluded for the rest of the run, so two pending transactions for
+  the same product cannot both be applied to it. Ends with a silent
   `fetchChallenges(true)`. Returns `{ restored, unresolved }`.
 - `screens/dashboard/Profile.tsx` — iOS-only **"Restore Purchases"** button above "Delete Account"
   (every mode but `edit`), with the hint *"Purchases are linked to your account and available on any

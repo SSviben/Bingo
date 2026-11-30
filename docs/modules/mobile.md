@@ -14,6 +14,7 @@ composes per-flow navigators:
 | File | Holds |
 |---|---|
 | `AppNavigator.tsx` | Root: gates authenticated vs `AuthNavigator`; hosts the create/join/play stacks. |
+| `navigationRef.ts` | `navigationRef` (the container ref) and `resetToRoot(name, params?)`. **Leaving a flow goes through `resetToRoot`, never `navigate`**: with this router version `navigate` to a root screen pushes a new copy, so the flow just left stays mounted underneath — back-swipe returned to a paid PayChallenge or to authenticated screens after logout, and old PlayChallenge stacks kept their chat listeners. `resetToRoot` replaces the whole root stack. It is used after sign-in/verification (→ Dashboard), on logout and account deletion (→ Auth), when the create or join flow finishes or is cancelled, and when PlayChallenge returns to the Dashboard. Opening a flow *from* the Dashboard (PlayChallenge, CreateChallenge) still uses `navigate`, so back returns to the Dashboard. |
 | `AuthNavigator.tsx` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode`. |
 | `DashboardNavigator.tsx` | Bottom tabs: `ChallengesList`, `Profile`. |
 | `CreateChallengeNavigator.tsx` | `DefineChallenge` → `ChoosePlan` → `CardSetup` → `InviteParticipants` → `PayChallenge`. |
@@ -99,6 +100,11 @@ Compose services + stores (barrel `index.ts`). Key ones:
   the caller's pricing tier from `GET /api/payment/pricing` and the price label to render for a plan
   or the upgrade (StoreKit's on iOS, the server's USD figure on Android, nothing for complimentary).
   See `docs/features/pricing-tiers.md` § *Mobile*.
+- `useNotificationHandler` / `useFCM` — FCM listeners. Their setup is async, so each keeps a
+  `cancelled` flag set by the effect cleanup and does not subscribe once it is set; otherwise a
+  listener registered after the cleanup ran would never be removed. A notification that launched the
+  app is only consumed once `activeChallenges` has loaded, because reading it clears it natively and
+  navigating to a challenge the store does not hold yet opens an empty Chat.
 - `useRestorePurchases()` — iOS "Restore Purchases": re-verifies unfinished StoreKit transactions
   against the one challenge each can belong to, then re-syncs challenges. See
   `docs/features/challenge-payments.md` § *Restore purchases*.

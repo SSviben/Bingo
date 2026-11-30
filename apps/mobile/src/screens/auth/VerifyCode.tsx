@@ -10,6 +10,7 @@ import { SCREEN_NAMES } from '../../constants';
 import { useAuth, useToast } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
 import type { AuthStackParamList } from '../../types/navigation.type';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 type VerifyCodeScreenRouteProp = RouteProp<
   AuthStackParamList,
@@ -36,7 +37,7 @@ export const VerifyCodeScreen: React.FC = () => {
     try {
       setVerifyLoading(true);
       await verifyCode(email, verificationCode, type, password);
-      navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+      resetToRoot(SCREEN_NAMES.DASHBOARD);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'Failed to verify email',

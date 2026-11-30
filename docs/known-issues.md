@@ -88,26 +88,18 @@ Not fixed — the options change who may join a challenge, which is a product de
 error naming the signed-in email, (b) case-insensitive email match, (c) let a valid code admit any
 signed-in user (subject to plan capacity) instead of requiring a pre-invited email.
 
-### 25. Review findings left open (2026-11-30)
-From the whole-project review; each needs a device, a product decision or a larger change.
+### 25. Admin login cannot move to httpOnly cookies on the current hosting
+The admin keeps its tokens in `sessionStorage`, behind a Content-Security-Policy that blocks injected
+and third-party scripts (`apps/admin/public/_headers`). Tokens that script cannot read at all would
+need httpOnly cookies, and those do not work here: the admin is on Cloudflare Pages and the API on
+`*.herokuapp.com`, so the cookie would be third-party and browsers block it. It becomes possible once
+the API has a hostname under the same site as the admin (for example `api.` and `admin.` on
+`healthbingo.com.au`); the backend then needs credentialed CORS and CSRF protection.
 
-- **Root-level `navigate` pushes instead of resetting** (mobile). After sign-in, back-swipe can reach
-  the sign-in screen, and old PlayChallenge/Dashboard stacks stay mounted with their listeners. Logout
-  and the paid PayChallenge screen are handled; the general fix (`reset` / `pop: true` at every
-  root-level navigation) needs device testing.
-- **Account deletion does not revoke the Sign in with Apple token** (guideline 5.1.1(v) risk). Needs
-  the Apple authorization code captured at sign-in and Apple's revoke endpoint.
-- **Notification handler** (`useNotificationHandler.ts`, `useFCM.ts`): listeners registered after an
-  async setup may outlive a cleanup, and an Android cold-start tap can navigate to Chat before
-  challenges load. Not confirmed on a device.
-- **Restore Purchases with two pending transactions for the same product** reads a stale challenge
-  list inside its loop. Not traced end to end.
-- **Admin can delete a user who organizes live challenges**, which cascades those challenges away for
-  other players. Self-delete has a guard; whether admin delete should is a product decision.
-- **`expireElapsedChallenges` does its date maths in the server's zone**, not Sydney, and weeks spent
-  `INACTIVE` are not credited.
-- **The nightly cron runs inside the web process**, so more than one web dyno would run it twice.
-- **Admin tokens live in `localStorage`.** No XSS sink was found, so there is no current exploit path.
+### 26. Sign in with Apple revocation needs its keys set
+The code is in place but does nothing until `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`
+are set on `backend-stage` and `backend-prod`. See `features/user-auth.md` § *Revoking Sign in with
+Apple*. Never exercised against Apple.
 
 ## Tech debt
 

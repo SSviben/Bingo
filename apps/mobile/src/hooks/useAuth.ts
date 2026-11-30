@@ -130,14 +130,16 @@ export const useAuth = () => {
   const signInWithApple = useCallback(async (
     identityToken: string,
     fullName?: { givenName?: string | null; familyName?: string | null } | null,
-    email?: string | null
+    email?: string | null,
+    authorizationCode?: string | null
   ) => {
     try {
       setLoading(true);
       const { data } = await signInWithAppleService(
         identityToken,
         fullName,
-        email
+        email,
+        authorizationCode
       );
 
       setToken(data.token);

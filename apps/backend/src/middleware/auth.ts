@@ -39,7 +39,9 @@ export async function authMiddleware(
       return next(new AppError(new Error('User not activated.'), 403));
     }
 
-    req.user = user;
+    const { password: _password, fcm_token: _fcmToken, ...safeUser } =
+      user as typeof user & { fcm_token?: string };
+    req.user = safeUser;
 
     next();
   } catch (error) {

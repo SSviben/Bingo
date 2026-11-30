@@ -29,6 +29,11 @@ export const env = {
   // Apple
   appleClientId: raw['APPLE_CLIENT_ID'] || 'com.healthbingo.app',
   appleServiceId: raw['APPLE_SERVICE_ID'] || 'com.healthbingo.signin',
+  appleTeamId: raw['APPLE_TEAM_ID'],
+  appleKeyId: raw['APPLE_KEY_ID'],
+  applePrivateKey: raw['APPLE_PRIVATE_KEY']?.replace(/\\n/g, '\n'),
+  appleRedirectUri:
+    raw['APPLE_REDIRECT_URI'] || 'https://healthbingo.com.au/auth/apple/callback',
   appleIapSharedSecret: raw['APPLE_IAP_SHARED_SECRET'],
   appleIapPremiumId: raw['APPLE_IAP_PREMIUM_ID'],
   appleIapProId: raw['APPLE_IAP_PRO_ID'],

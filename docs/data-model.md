@@ -89,6 +89,7 @@ weight-tracking category is now a data change, not a code change.
 | `pricing_tier` | STRING | yes | | `standard`/`discounted`/`complimentary` — the tier the challenge was last priced at; final once paid. `NULL` for Free-plan and pre-`035` rows. |
 | `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
 | `activated_at` | DATE | yes | | When the challenge left `unpaid` (or was created, for a free or complimentary one). `expireElapsedChallenges` counts the duration from here, falling back to `created_at` for rows older than migration `036`. |
+| `idle_weeks` | INTEGER | no | `0` | Start days on which the challenge was not playing; each one extends the end date by a week (migration `037`). |
 
 ### `bingo_cards`
 | Column | Type | Null | Default | Notes |
@@ -213,6 +214,19 @@ No timestamps. See `docs/features/pricing-tiers.md` for why this is a join table
 The record of promo codes that were issued; nothing reads or writes it.
 Columns: `id`, `code` (unique), `expiration_date`, `usage_limit`, `deleted`, timestamps (migration `021`).
 
+### `apple_tokens`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `user_id` | UUID | no | | PK; FK → `users.id` (CASCADE) |
+| `refresh_token` | TEXT | no | | Apple refresh token, used only to revoke access on account deletion |
+| `client_id` | STRING | no | | The Apple client it was issued to (bundle id or Services ID) |
+
+Kept out of `users` so it can never ride along in a user payload. Model `AppleToken`.
+
+### `job_runs` (no model)
+`job_name` + `run_date` (composite PK), `created_at`. One row per Sydney day claims the nightly run
+— see `docs/modules/backend.md`.
+
 ### `verification_codes`
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -286,7 +300,7 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 36 sequential files in `apps/backend/src/database/migrations` (`001-*`…`036-*`).
+Schema evolution is 37 sequential files in `apps/backend/src/database/migrations` (`001-*`…`037-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
@@ -297,6 +311,6 @@ constraint that makes `createPayment` idempotent; `034` added `payments.challeng
 from `payment_intent` (Stripe rows only — Apple rows predating it stay null); `035` created
 `pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`; `036` added
 `challenges.activated_at`, made `payments.user_id` nullable and switched both `payments` foreign keys
-from `CASCADE` to `SET NULL`.
+from `CASCADE` to `SET NULL`; `037` created `apple_tokens` and `job_runs` and added `challenges.idle_weeks`.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

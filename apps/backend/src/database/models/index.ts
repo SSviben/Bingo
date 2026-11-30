@@ -1,3 +1,4 @@
+import AppleToken from './AppleToken';
 import BingoCard from './BingoCard';
 import BingoTask from './BingoTask';
 import Challenge from './Challenge';
@@ -99,6 +100,7 @@ PricingTierGrant.belongsToMany(User, {
 VerificationCode.belongsTo(User, { as: 'user', foreignKey: 'user_id' });
 
 export {
+  AppleToken,
   BingoCard,
   BingoTask,
   Challenge,

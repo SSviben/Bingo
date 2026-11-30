@@ -21,6 +21,13 @@ Zustand stores or local React state.
 
 All routes except `/login` are wrapped in `ProtectedRoute`.
 
+**Security headers.** `public/_headers` is copied into the build and applied by Cloudflare Pages to
+every response: a Content-Security-Policy allowing scripts only from the app's own origin (the Vite
+build emits one external module script and no inline script or `eval`), styles from the app and
+Google Fonts, and API calls to any `https:` origin, plus `X-Frame-Options: DENY`. Adding an inline
+script or a third-party script tag will be blocked in production until the policy is extended; it
+does not apply under `vite dev`.
+
 ## Core plumbing (`src/lib`, `src/config`, `src/contexts`)
 | File | Exports | Code logic |
 |---|---|---|
@@ -42,7 +49,7 @@ All routes except `/login` are wrapped in `ProtectedRoute`.
 ## Stores (`src/stores`) — Zustand + `persist`
 | File | State | Notes |
 |---|---|---|
-| `authStore.ts` | `user`, `token`, `refreshToken`, `isAuthenticated`, `isLoading`, `error` + `login`/`setTokens`/`logout`/… | Persists (`auth-storage`) only user/tokens/isAuthenticated. `setTokens` is what `apiClient` calls after refresh. |
+| `authStore.ts` | `user`, `token`, `refreshToken`, `isAuthenticated`, `isLoading`, `error` + `login`/`setTokens`/`logout`/… | Persists (`auth-storage`) only user/tokens/isAuthenticated, in **`sessionStorage`** — the session ends with the tab, and the operator signs in again in a new one. `setTokens` is what `apiClient` calls after refresh. |
 | `userStore.ts` | `users` + pagination/search/sort/loading/error + CRUD mutators | Persists only `users`. Changing pageSize/search/sort resets `currentPage` to 1. |
 | `bingoCardStore.ts` | `bingoCards` + page/search/category + `getFilteredBingoCards` | Defensive `Array.isArray` guards + custom `merge` on rehydrate (tolerates corrupt persisted state). |
 | `themeStore.ts` | `theme` + `setTheme`/`applyTheme` | `applyTheme` toggles `light`/`dark` classes on `<html>`; `'system'` follows `prefers-color-scheme`. Persists (`theme-storage`). |

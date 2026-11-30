@@ -16,6 +16,11 @@ import {
   getUsersWithPresignedImages,
   uploadImageToS3,
 } from '../services/s3.service';
+import {
+  getAppleToken,
+  revokeAppleAccess,
+  storeAppleRefreshTokenFromCredential,
+} from '../services/appleAuth.service';
 import { AppError } from '../utils/error';
 
 export const checkDisplayName = async (
@@ -347,7 +352,20 @@ export const deleteUserById = async (
     if (!user) {
       return next(new AppError(new Error('User not found'), 404));
     }
+    const liveHostedChallenges = await countLiveChallengesByOrganizer(userId);
+    if (liveHostedChallenges > 0) {
+      return next(
+        new AppError(
+          new Error(
+            'This user is hosting an active challenge. Finish or delete it before deleting the user.'
+          ),
+          409
+        )
+      );
+    }
+    const appleToken = await getAppleToken(userId);
     await deleteUser(userId);
+    await revokeAppleAccess(appleToken);
     res.status(200).json({
       message: 'User deleted successfully',
     });
@@ -398,7 +416,14 @@ export const deleteMyAccount = async (
 
     // DB-level ON DELETE CASCADE removes the user's challenges, participants,
     // payments, progress, measures, bingo cards and verification codes.
+    await storeAppleRefreshTokenFromCredential(
+      user,
+      req.body?.identityToken,
+      req.body?.authorizationCode
+    );
+    const appleToken = await getAppleToken(userId);
     await deleteUser(userId);
+    await revokeAppleAccess(appleToken);
 
     res.status(200).json({
       message: 'Account deleted successfully',

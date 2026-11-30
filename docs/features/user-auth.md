@@ -77,8 +77,9 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 ## Account deletion (App Store Guideline 5.1.1(v))
 `DELETE /api/user/me` → `deleteMyAccount` (`controllers/user.controller.ts`) is a **hard delete**:
 `User.destroy` (the model is not paranoid) with DB-level `ON DELETE CASCADE` removing the user's
-challenges, participants, payments, progress, measures, bingo cards and verification codes; the S3
-profile image is removed best-effort first. It refuses with **409** while the caller is *hosting* a
+challenges, participants, progress, measures, bingo cards and verification codes; the S3 profile
+image is removed best-effort first. **Payment rows are kept** (their `user_id` / `challenge_id` are
+set to null) so past revenue does not change. It refuses with **409** while the caller is *hosting* a
 live challenge (`countLiveChallengesByOrganizer` — `ACTIVE`/`PENDING`/`INACTIVE`; `UNPAID`, `FINISH`
 and `FINISHING` don't count) so other participants aren't stranded; the organizer clears that with
 "End Challenge" in the challenge Settings screen.
@@ -95,6 +96,31 @@ the button was gated on `mode === 'view'`, which hid it from exactly the account
 tester creates fresh; the app was rejected three times under 5.1.1(v) ("does not include an option to
 initiate account deletion") on a build where deletion worked for any completed profile — see
 `docs/deployment.md` § *App Review resubmission checklist*.
+
+The admin's `DELETE /api/user/:id` applies the same live-challenge guard (409), refuses the admin's
+own id (403), and revokes Apple access the same way.
+
+### Revoking Sign in with Apple
+Apple requires an app that offers account deletion to revoke the user's Sign in with Apple grant.
+- **At sign-in** the mobile app sends Apple's one-time `authorizationCode` with the identity token
+  (`utils/appleAuth.ts` → `services/auth.service.ts`). `signinWithApple` calls
+  `appleAuth.service.storeAppleRefreshToken`, which exchanges the code for a refresh token and
+  upserts it into `apple_tokens` with the `client_id` it was issued to — the identity token's `aud`,
+  i.e. the bundle id on iOS or the Services ID on Android (the Android exchange also sends
+  `APPLE_REDIRECT_URI`).
+- **At deletion** the mobile app first checks `GET /api/user/profile`; for an Apple account
+  (`auth_provider === 'apple'`) it asks Apple for a fresh credential and sends its `identityToken`
+  and `authorizationCode` in the `DELETE /api/user/me` body (`services/user.service.ts`
+  `appleDeletionCredential`). `storeAppleRefreshTokenFromCredential` verifies the token, requires its
+  email to match the account, and stores the refresh token. This is what covers an account that
+  signed in before any token was stored. If the user dismisses Apple's sheet the deletion still goes
+  ahead, using whatever token is already stored.
+- The controller then reads the row with `getAppleToken` **before** deleting the user (the row
+  cascades away with them) and calls `revokeAppleAccess`.
+- Both steps are best-effort: a failure is logged and never blocks sign-in or deletion. Both do
+  nothing unless `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (the `.p8` key contents,
+  `\n`-escaped) are set, because the exchange and the revoke need a client secret signed with that
+  key. `[UNKNOWN — needs verification]` — never exercised against Apple.
 
 ## Edge cases
 - **Unactivated email accounts** cannot obtain tokens; each signin attempt re-sends a fresh code
@@ -117,7 +143,8 @@ initiate account deletion") on a build where deletion worked for any completed p
 
 ## Config
 `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRES_IN`, `GOOGLE_CLIENT_ID`,
-`APPLE_CLIENT_ID` (bundle id), `APPLE_SERVICE_ID`, plus SMTP (Nodemailer) for verification emails. See
+`APPLE_CLIENT_ID` (bundle id), `APPLE_SERVICE_ID`, optionally `APPLE_TEAM_ID` / `APPLE_KEY_ID` /
+`APPLE_PRIVATE_KEY` / `APPLE_REDIRECT_URI` (revocation, above), plus SMTP (Nodemailer) for verification emails. See
 `apps/backend/.env.example`.
 
 ### Google OAuth clients — one project for every environment

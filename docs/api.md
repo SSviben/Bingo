@@ -53,7 +53,7 @@ behavior is in `docs/features/*.md`.
 | POST | `/signup` | **public** | `signup` (creates unactivated user, emails code) |
 | POST | `/signin` | **public** | `signin` (email/password; admin uses `role:'admin'`) |
 | POST | `/google` | **public** | `signinWithGoogle` |
-| POST | `/apple` | **public** | `signinWithApple` |
+| POST | `/apple` | **public** | `signinWithApple` — `identityToken`, optional `fullName`, optional `authorizationCode` (stored for later revocation). The email is taken from the token only. |
 | POST | `/send-verification-code` | **public** | `resendVerificationCode` |
 | POST | `/verify-code` | **public** | `verifyCode` (activation or password reset) |
 | POST | `/refresh-token` | refresh token | `refreshToken` (`validateRefreshToken` middleware) |
@@ -78,8 +78,8 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | GET | `/` | admin | `getAllUsers` — query `sort`, `desc`, `pageNumber`, `pageSize`, `search`, `role` (`user`/`admin`). Never returns `password` or `fcm_token`. |
 | PATCH | `/profile` | user | `updateProfile` |
 | DELETE | `/remove-image` | user | `removeImage` |
-| DELETE | `/me` | user | `deleteMyAccount` |
-| DELETE | `/:id` | admin | `deleteUserById` — 403 when the id is the caller's own account. |
+| DELETE | `/me` | user | `deleteMyAccount` — optional body `identityToken` + `authorizationCode` (a fresh Apple credential, used to revoke Sign in with Apple). 409 while hosting a live challenge. |
+| DELETE | `/:id` | admin | `deleteUserById` — 403 when the id is the caller's own account; 409 while the user hosts a live challenge. |
 
 ## `/api/pricing-tier` (`pricingTier.route.ts`)
 Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.md`.

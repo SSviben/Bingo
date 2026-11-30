@@ -1,22 +1,21 @@
-import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { Dimensions, Image, StyleSheet, Text, View } from 'react-native';
 import { CustomButton } from '../../components/common';
 import { SCREEN_NAMES } from '../../constants/screens';
 import { useWelcomeScreenStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 const DEVICE_WIDTH = Dimensions.get('window').width;
 const LOGO_HEIGHT = Math.round((DEVICE_WIDTH * 385) / 612);
 const MARK_SIZE = Math.min(Math.round(DEVICE_WIDTH * 0.3), 140);
 
 export const WelcomeScreen: React.FC = () => {
-  const navigation = useNavigation();
   const { setWelcomeScreenCompleted } = useWelcomeScreenStore();
 
   const handleGetStarted = () => {
     setWelcomeScreenCompleted(true);
-    navigation.navigate(SCREEN_NAMES.AUTH as never);
+    resetToRoot(SCREEN_NAMES.AUTH);
   };
 
   return (

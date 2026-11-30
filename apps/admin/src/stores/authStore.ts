@@ -1,6 +1,6 @@
 import { User } from '@/types';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 interface AuthState {
   user: User | null;
@@ -16,6 +16,8 @@ interface AuthState {
   setError: (error: string | null) => void;
   clearError: () => void;
 }
+
+localStorage.removeItem('auth-storage');
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -59,6 +61,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
+      storage: createJSONStorage(() => sessionStorage),
       partialize: state => ({
         user: state.user,
         token: state.token,

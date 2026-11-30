@@ -1,4 +1,5 @@
 import { AuthUser } from '../store/auth.store';
+import { requestAppleCredential } from '../utils/appleAuth';
 import { apiFetch } from '../utils';
 
 export interface UpdateProfileData {
@@ -74,8 +75,28 @@ export const getImageUrl = async (): Promise<{ imageUrl: string | null }> => {
   return { imageUrl: response.image_url };
 };
 
+// See docs/features/user-auth.md § "Revoking Sign in with Apple".
+const appleDeletionCredential = async () => {
+  try {
+    const profile = await apiFetch('/api/user/profile', 'GET', {});
+    if (profile?.auth_provider !== 'apple') {
+      return {};
+    }
+
+    const credential = await requestAppleCredential();
+    return credential?.authorizationCode
+      ? {
+          identityToken: credential.identityToken,
+          authorizationCode: credential.authorizationCode,
+        }
+      : {};
+  } catch {
+    return {};
+  }
+};
+
 export const deleteAccount = async (): Promise<void> => {
-  await apiFetch('/api/user/me', 'DELETE', {});
+  await apiFetch('/api/user/me', 'DELETE', await appleDeletionCredential());
 };
 
 export const searchUsers = async (username: string): Promise<any> => {

@@ -21,6 +21,7 @@ import {
 } from '../../hooks';
 import { useCardsStore, useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 export const ChoosePlan: React.FC = () => {
   const navigation = useNavigation();
@@ -44,7 +45,7 @@ export const ChoosePlan: React.FC = () => {
   }, [reset, setCardsLoading]);
 
   const handleCancel = () => {
-    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+    resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
   return (

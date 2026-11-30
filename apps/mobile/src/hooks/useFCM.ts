@@ -14,6 +14,7 @@ export const useFCM = () => {
     }
 
     let unsubscribeTokenRefresh: (() => void) | null = null;
+    let cancelled = false;
 
     const setupFCM = async () => {
       try {
@@ -38,6 +39,10 @@ export const useFCM = () => {
               return;
             }
           }
+        }
+
+        if (cancelled) {
+          return;
         }
 
         unsubscribeTokenRefresh = onTokenRefresh(messaging, async (newToken) => {
@@ -65,6 +70,7 @@ export const useFCM = () => {
     setupFCM();
 
     return () => {
+      cancelled = true;
       if (unsubscribeTokenRefresh) {
       unsubscribeTokenRefresh();
       }

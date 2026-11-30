@@ -1,7 +1,7 @@
 import { getInitialNotification, onMessage, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { useEffect, useRef } from 'react';
 import { SCREEN_NAMES } from '../constants/screens';
-import { navigationRef } from '../navigation/AppNavigator';
+import { navigationRef } from '../navigation/navigationRef';
 import {
   displaySystemNotification,
   getInitialNotificationData,
@@ -22,10 +22,11 @@ export const useNotificationHandler = () => {
   useEffect(() => {
     let unsubscribeForeground: (() => void) | null = null;
     let unsubscribeNotificationOpened: (() => void) | null = null;
+    let cancelled = false;
 
     const setupNotifications = async () => {
       const messaging = await getMessagingSafe();
-      if (!messaging) {
+      if (!messaging || cancelled) {
         return;
       }
 
@@ -96,7 +97,9 @@ export const useNotificationHandler = () => {
       }
     };
 
-    handleInitialNotification();
+    if (activeChallenges.length > 0) {
+      handleInitialNotification();
+    }
 
       unsubscribeForeground = onMessage(messaging, async remoteMessage => {
       const notification = remoteMessage.notification;
@@ -178,6 +181,7 @@ export const useNotificationHandler = () => {
     setupNotifications();
 
     return () => {
+      cancelled = true;
       if (unsubscribeForeground) {
       unsubscribeForeground();
       }

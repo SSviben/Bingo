@@ -14,6 +14,7 @@ import { SCREEN_NAMES } from '../../constants';
 import { useToast } from '../../hooks/useToast';
 import { getChallengeByCode } from '../../services';
 import { COLORS, FONTS } from '../../theme';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 const DEVICE_HEIGHT = Dimensions.get('window').height;
 
@@ -46,12 +47,9 @@ export const InviteCode: React.FC = () => {
   };
 
   const handleCancel = () => {
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.navigate(SCREEN_NAMES.DASHBOARD, {
-        screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
-      });
-    }
+    resetToRoot(SCREEN_NAMES.DASHBOARD, {
+      screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
+    });
   };
 
   return (

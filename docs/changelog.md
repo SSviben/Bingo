@@ -17,14 +17,18 @@ that reason.
 ## 2026-11-30 — Whole-project review: fixes across backend, admin and mobile
 
 **Task:** bug fixes from a four-way review. **Apps:** domain, backend, admin, mobile, docs. Closed
-the free-activation, upgrade-confirm, password-hash and receipt-matching holes and the pricing-tier
-defects; what is now true lives in `features/challenge-payments.md`, `features/pricing-tiers.md` and
-`api.md`. What was deliberately left open is `known-issues.md` #25. **Typecheck + lint only:
-migrations `035` and `036` are unrun and nothing was exercised against a database, Stripe, StoreKit
-or a device.** `036` assumes Postgres's default constraint names `payments_user_id_fkey` /
-`payments_challenge_id_fkey` — check them on stage before running. Behaviour changes to watch: play
-endpoints now 403 for non-members; uploads are image-only up to 15 MB; Apple sign-in no longer
-accepts an email from the request body.
+the free-activation, upgrade-confirm, password-hash and receipt-matching holes, the pricing-tier
+defects, and the items first left open (root navigation, Apple revocation, notification listeners,
+restore, admin delete guard, Sydney-time expiry with idle weeks credited, single nightly run, admin
+token storage + CSP, Apple revocation at deletion). What is
+now true lives in `features/challenge-payments.md`, `features/pricing-tiers.md`,
+`features/user-auth.md` and `api.md`; what remains is `known-issues.md` #25–#26. Rejected: httpOnly
+cookies for the admin (third-party on the current hosts). **Typecheck + lint only:
+migrations `035`–`037` are unrun and nothing was exercised against a database, Stripe, StoreKit,
+Apple or a device.** `036` assumes Postgres's default constraint names `payments_user_id_fkey` /
+`payments_challenge_id_fkey` — check them on stage first. Behaviour changes to watch: play endpoints
+403 for non-members; uploads image-only up to 15 MB; Apple sign-in ignores a body email; admin
+sessions end with the tab; root navigation resets instead of pushing.
 
 ## 2026-11-30 — Pricing tiers replace promo codes (all apps)
 

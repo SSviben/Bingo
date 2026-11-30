@@ -9,6 +9,7 @@ import { COLORS, FONTS } from '../../theme';
 import { Challenge } from '../../types/challenge.type';
 import { CustomButton } from '../common';
 import { Sidebar } from './Sidebar';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 type Props = {
   title: string;
@@ -50,22 +51,16 @@ export const Header: React.FC<Props> = ({ title }) => {
   const handleLogout = async () => {
     await logout();
 
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.navigate(SCREEN_NAMES.AUTH);
-    }
+    resetToRoot(SCREEN_NAMES.AUTH);
 
     setShowSidebar(false);
     // Handle logout logic
   };
 
   const handleGoToDashboard = () => {
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.navigate(SCREEN_NAMES.DASHBOARD, {
-        screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
-      });
-    }
+    resetToRoot(SCREEN_NAMES.DASHBOARD, {
+      screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
+    });
   };
 
   const handleGoToInputWeight = () => {

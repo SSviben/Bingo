@@ -9,6 +9,7 @@ export interface AppleCredential {
   identityToken: string;
   fullName?: { givenName?: string | null; familyName?: string | null } | null;
   email?: string | null;
+  authorizationCode?: string | null;
 }
 
 const randomString = (length = 32): string => {
@@ -40,6 +41,7 @@ export const requestAppleCredential =
         identityToken: response.identityToken,
         fullName: response.fullName,
         email: response.email,
+        authorizationCode: response.authorizationCode,
       };
     }
 
@@ -67,6 +69,7 @@ export const requestAppleCredential =
           }
         : null,
       email: response.user?.email ?? null,
+      authorizationCode: response.code ?? null,
     };
   };
 

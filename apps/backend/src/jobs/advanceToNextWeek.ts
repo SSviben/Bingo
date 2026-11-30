@@ -7,6 +7,7 @@ import {
   updateBingoTask,
 } from '../services/database.service/bingoTask.service';
 import {
+  addIdleWeek,
   getChallengesByStatuses,
   updateChallenge,
 } from '../services/database.service/challenge.service';
@@ -58,6 +59,7 @@ const advanceChallenge = async (challenge: AdvancingChallenge) => {
         }),
       ]);
     } else {
+      await addIdleWeek(challenge.id);
       return;
     }
 
@@ -123,6 +125,7 @@ const advanceChallenge = async (challenge: AdvancingChallenge) => {
         updateChallenge(challenge.id, {
           status: ChallengeStatus.INACTIVE,
         }),
+        addIdleWeek(challenge.id),
       ]);
     }
 
@@ -139,6 +142,8 @@ const advanceChallenge = async (challenge: AdvancingChallenge) => {
         }),
       ]);
       await notifyChallengeUpdated(challenge.id);
+    } else {
+      await addIdleWeek(challenge.id);
     }
   }
 };

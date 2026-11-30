@@ -22,6 +22,7 @@ import {
 import { SCREEN_NAMES } from '../../constants';
 import { useAuth, useRestorePurchases, useUser } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 type ProfileMode = 'setup' | 'view' | 'edit';
 
@@ -85,7 +86,7 @@ export const ProfileScreen: React.FC = () => {
           onPress: async () => {
             try {
               await deleteAccount();
-              navigation.navigate(SCREEN_NAMES.AUTH as never);
+              resetToRoot(SCREEN_NAMES.AUTH);
             } catch (error) {
               Alert.alert(
                 'Unable to delete account',

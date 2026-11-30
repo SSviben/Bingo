@@ -19,6 +19,7 @@ import { useAuth, useToast } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
 import { AuthStackParamList } from '../../types';
 import { isAppleCancel, requestAppleCredential } from '../../utils';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 export const SignInScreen: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -46,7 +47,7 @@ export const SignInScreen: React.FC = () => {
     try {
       const activated = await signIn(email, password);
       if (activated) {
-        navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+        resetToRoot(SCREEN_NAMES.DASHBOARD);
       } else {
         navigation.navigate(SCREEN_NAMES._AUTH.VERIFY_CODE, {
           email,
@@ -64,7 +65,7 @@ export const SignInScreen: React.FC = () => {
       const userInfo = await GoogleSignin.signIn();
       if (userInfo.data?.idToken) {
         await signInWithGoogle(userInfo.data.idToken);
-        navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+        resetToRoot(SCREEN_NAMES.DASHBOARD);
       }
     } catch (error: any) {
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
@@ -92,9 +93,10 @@ export const SignInScreen: React.FC = () => {
         await signInWithApple(
           credential.identityToken,
           credential.fullName,
-          credential.email
+          credential.email,
+          credential.authorizationCode
         );
-        navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+        resetToRoot(SCREEN_NAMES.DASHBOARD);
       } else {
         showToast('Apple Sign In failed', 'error');
       }

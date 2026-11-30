@@ -50,6 +50,7 @@ export const appleLoginSchema = Joi.object({
     familyName: Joi.string().allow('', null),
   }).optional(),
   email: Joi.string().email().allow('', null).optional(),
+  authorizationCode: Joi.string().allow('', null).optional(),
 });
 
 // Resend verification code validation schema

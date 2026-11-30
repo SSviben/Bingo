@@ -1,4 +1,4 @@
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { RouteProp, useRoute } from '@react-navigation/native';
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +17,7 @@ import {
 } from '../../services';
 import { COLORS, FONTS } from '../../theme';
 import { CreateChallengeStackParamList } from '../../types/navigation.type';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 type ChallengePublishedRouteProp = RouteProp<
   CreateChallengeStackParamList,
@@ -29,7 +30,6 @@ export const PayChallenge: React.FC = () => {
   const { showToast } = useToast();
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
-  const navigation = useNavigation();
   const { initPaymentSheet, presentPaymentSheet, loading } = usePaymentSheet();
   const { getPlanById } = usePlans();
 
@@ -48,7 +48,7 @@ export const PayChallenge: React.FC = () => {
 
   const finishPayment = () => {
     setIsPaid(true);
-    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+    resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
   const initializePaymentSheet = async (clientSecret: string) => {
@@ -252,7 +252,7 @@ export const PayChallenge: React.FC = () => {
               <CustomButton
                 text="Start Challenge"
                 onPress={() =>
-                  navigation.navigate(SCREEN_NAMES.DASHBOARD as never)
+                  resetToRoot(SCREEN_NAMES.DASHBOARD)
                 }
                 variant="primary"
                 buttonStyle={styles.button}

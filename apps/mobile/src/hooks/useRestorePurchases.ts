@@ -56,11 +56,16 @@ export const useRestorePurchases = () => {
       );
 
       let restored = 0;
+      const usedChallengeIds = new Set<string>();
       for (const purchase of pending) {
-        const challenge = findChallengeFor(purchase, activeChallenges);
+        const challenge = findChallengeFor(
+          purchase,
+          activeChallenges.filter(item => !usedChallengeIds.has(item.id))
+        );
         if (!challenge) {
           continue;
         }
+        usedChallengeIds.add(challenge.id);
         const result = await verifyApplePayment(
           challenge.id,
           purchase.transactionReceipt

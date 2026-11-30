@@ -22,6 +22,7 @@ import { useCardSetupTutorial, useCards } from '../../hooks';
 import { useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 import { BingoCard } from '../../types';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 export const CardSetup: React.FC = () => {
   const navigation = useNavigation();
@@ -88,7 +89,7 @@ export const CardSetup: React.FC = () => {
   };
 
   const handleCancel = () => {
-    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+    resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
   const handleAddCustomCard = (

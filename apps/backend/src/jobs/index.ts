@@ -1,3 +1,4 @@
+import { sequelize } from '../database';
 import advanceToNextWeek from './advanceToNextWeek';
 import expireElapsedChallenges from './expireElapsedChallenges';
 import moveFinishingChallenges from './moveFinishingChallenges';
@@ -15,7 +16,27 @@ const DAILY_JOBS: Array<[string, () => Promise<unknown>]> = [
   ['sendAutoRolloverReminder', sendAutoRolloverReminder],
 ];
 
+const claimDailyRun = async (): Promise<boolean> => {
+  try {
+    const [rows] = await sequelize.query(
+      `INSERT INTO job_runs (job_name, run_date)
+       VALUES ('daily', (now() AT TIME ZONE 'Australia/Sydney')::date)
+       ON CONFLICT DO NOTHING
+       RETURNING job_name`
+    );
+    return rows.length > 0;
+  } catch (error) {
+    console.error('Could not claim the daily job run; running anyway:', error);
+    return true;
+  }
+};
+
 const runDailyJobs = async (): Promise<void> => {
+  if (!(await claimDailyRun())) {
+    console.log('Daily jobs already ran today in another process');
+    return;
+  }
+
   console.log('Running daily jobs');
 
   for (const [name, job] of DAILY_JOBS) {

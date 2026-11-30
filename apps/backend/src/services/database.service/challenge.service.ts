@@ -153,6 +153,9 @@ export const activateUnpaidChallenge = async (
   return rows[0];
 };
 
+export const addIdleWeek = async (id: string) =>
+  Challenge.increment('idle_weeks', { where: { id } });
+
 export const swapChallengePaymentIntent = async (
   id: string,
   previousIntentId: string | null,

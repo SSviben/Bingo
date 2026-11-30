@@ -1,7 +1,4 @@
-import {
-  NavigationContainer,
-  createNavigationContainerRef,
-} from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation.type';
 
@@ -16,11 +13,10 @@ import { AuthNavigator } from './AuthNavigator';
 import { CreateChallengeNavigator } from './CreateChallengeNavigator';
 import { DashboardNavigator } from './DashboardNavigator';
 import { JoinChallengeNavigator } from './JoinChallengeNavigator';
+import { navigationRef, resetToRoot } from './navigationRef';
 import { PlayChallengeNavigator } from './PlayChallengeNavigator';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 export const AppNavigator = () => {
   const insets = useSafeAreaInsets();
@@ -57,10 +53,7 @@ export const AppNavigator = () => {
     ) {
       const currentRoute = navigationRef.getCurrentRoute();
       if (currentRoute?.name !== SCREEN_NAMES.AUTH) {
-        navigationRef.reset({
-          index: 0,
-          routes: [{ name: SCREEN_NAMES.AUTH as never }],
-        });
+        resetToRoot(SCREEN_NAMES.AUTH);
       }
     }
   }, [

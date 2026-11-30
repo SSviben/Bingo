@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
 import { Dropdown } from '../common/Dropdown';
 import { ProfileIcon } from '../common/ProfileIcon';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 interface DashboardHeaderProps {
   title?: string;
@@ -35,7 +36,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
   const handleLogout = () => {
     logout();
-    navigation.navigate(SCREEN_NAMES.AUTH as never);
+    resetToRoot(SCREEN_NAMES.AUTH);
   };
 
   const dropdownItems = [

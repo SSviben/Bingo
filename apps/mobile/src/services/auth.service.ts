@@ -40,7 +40,8 @@ export const signInWithGoogleService = async (idToken: string) => {
 export const signInWithAppleService = async (
   identityToken: string,
   fullName?: { givenName?: string | null; familyName?: string | null } | null,
-  email?: string | null
+  email?: string | null,
+  authorizationCode?: string | null
 ) => {
   const response = await fetch(`${API_BASE_URL}/api/auth/apple`, {
     method: 'POST',
@@ -57,6 +58,7 @@ export const signInWithAppleService = async (
         },
       }),
       ...(email && { email }),
+      ...(authorizationCode && { authorizationCode }),
     }),
   });
 

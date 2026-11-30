@@ -1,5 +1,4 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CustomButton } from '../../components/common';
@@ -12,14 +11,12 @@ import {
 } from '../../services/challenge.service';
 import { playLetsGoSound } from '../../services/sound.service';
 import { COLORS, FONTS } from '../../theme';
-import { RootStackParamList } from '../../types';
+import { resetToRoot } from '../../navigation/navigationRef';
 
 export const Join: React.FC = () => {
   const route = useRoute();
   const { challenge } = route.params as { challenge: any };
   const navigation = useNavigation();
-  const rootNavigation =
-    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { showToast } = useToast();
 
   const invitationCode = useMemo(() => {
@@ -30,7 +27,7 @@ export const Join: React.FC = () => {
     try {
       playLetsGoSound();
       await joinChallenge(invitationCode);
-      rootNavigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+      resetToRoot(SCREEN_NAMES.DASHBOARD);
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : 'Something went wrong',
@@ -44,18 +41,15 @@ export const Join: React.FC = () => {
   };
 
   const handleCancel = () => {
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.navigate(SCREEN_NAMES.DASHBOARD, {
-        screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
-      });
-    }
+    resetToRoot(SCREEN_NAMES.DASHBOARD, {
+      screen: SCREEN_NAMES._DASHBOARD.CHALLENGES_LIST,
+    });
   };
 
   const handleReject = async () => {
     try {
       await rejectChallenge(invitationCode);
-      rootNavigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+      resetToRoot(SCREEN_NAMES.DASHBOARD);
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : 'Something went wrong',

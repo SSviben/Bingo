@@ -30,6 +30,7 @@ export class Challenge
   public promo_code?: string;
   public pricing_tier?: PricingTier | null;
   public activated_at?: Date | null;
+  public idle_weeks?: number;
   public starting_day_of_week!: DayOfWeek;
   public readonly created_at!: Date;
   public readonly updated_at!: Date;
@@ -111,6 +112,11 @@ Challenge.init(
     activated_at: {
       type: DataTypes.DATE,
       allowNull: true,
+    },
+    idle_weeks: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
     },
     starting_day_of_week: {
       type: DataTypes.ENUM(...Object.values(DayOfWeek)),
