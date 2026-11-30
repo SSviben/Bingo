@@ -1,6 +1,7 @@
 import { NextFunction, Response } from 'express';
 import { PaymentPlans } from '../constants/plan';
 import { ChallengeCategory, Participant, User } from '../database/models';
+import { PRIVATE_USER_FIELDS } from '../database/models/User';
 import {
   AuthRequest,
   BingoCardAttributes,
@@ -41,6 +42,7 @@ import {
 } from '../services/challengePlan.service';
 import { emailService } from '../services/email.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
+import { cancelPaymentIntentQuietly } from '../services/paymentIntent.service';
 import {
   getPlanPrice,
   getUpgradePrice,
@@ -52,6 +54,12 @@ import { postWeighInPromptIfDue } from '../services/systemMessage.service';
 import { getTodayDayOfWeek } from '../utils/date';
 import { AppError } from '../utils/error';
 import { generateCode, shuffleArray } from '../utils/random';
+
+const RUNNABLE_STATUSES: string[] = [
+  ChallengeStatus.PENDING,
+  ChallengeStatus.ACTIVE,
+  ChallengeStatus.INACTIVE,
+];
 
 // Get my challenges
 export const getMyChallenges = async (
@@ -102,7 +110,7 @@ export const getChallengeByInvitationCode = async (
       {
         include: [
           { model: ChallengeCategory, as: 'category' },
-          { model: User, as: 'organizer' },
+          { model: User, as: 'organizer', attributes: { exclude: PRIVATE_USER_FIELDS } },
           { model: Participant, as: 'participants', where: { status: ParticipantStatus.JOINED } },
         ],
       }
@@ -308,6 +316,7 @@ export const createChallenge = async (
       invitation_code: invitationCode,
       payment_intent_id: paymentIntent?.payment_intent_id,
       ...(isPaidPlan && { pricing_tier: pricingTier }),
+      ...(price <= 0 && { activated_at: new Date() }),
     });
 
     // Send Invitation emails to participants and create participants
@@ -353,7 +362,7 @@ export const createChallenge = async (
     // Create bingo task
     const customCardTasks: string[] = bingoCards.flatMap(
       (card: BingoCardAttributes) => {
-        const count = custom_cards.find(
+        const count = (custom_cards || []).find(
           (c: IBase) => c['title'] === card.name
         )?.count;
         return Array(count).fill(card.id);
@@ -361,7 +370,7 @@ export const createChallenge = async (
     );
 
     const cardTask: string[] = shuffleArray([
-      ...default_cards,
+      ...(default_cards || []),
       ...customCardTasks,
     ]);
 
@@ -454,6 +463,8 @@ export const updateChallenge = async (
       }
     }
 
+    let supersededIntentId: string | undefined;
+
     if (updateData.plan !== undefined && updateData.plan !== challenge.plan) {
       const repriced = await repricePlanChange(challenge, updateData.plan);
 
@@ -463,13 +474,16 @@ export const updateChallenge = async (
 
       if (repriced.payment_intent_id) {
         updateData.payment_intent_id = repriced.payment_intent_id;
+        supersededIntentId = challenge.payment_intent_id;
       }
       updateData.pricing_tier = repriced.pricing_tier;
     }
 
     const todayDayOfWeek = getTodayDayOfWeek();
 
-    if (updateData.starting_day_of_week === todayDayOfWeek) {
+    const canStartToday = RUNNABLE_STATUSES.includes(challenge.status);
+
+    if (canStartToday && updateData.starting_day_of_week === todayDayOfWeek) {
       const latestBingoTask = await getLatestBingoTask(challengeId);
       const nextBingoTask = await getBingoTask(challengeId, (latestBingoTask?.week_number ?? 0) + 1);
 
@@ -493,6 +507,8 @@ export const updateChallenge = async (
     }
 
     const updatedChallenge = await updateChallengeService(challengeId, updateData);
+
+    await cancelPaymentIntentQuietly(supersededIntentId);
 
     await notifyChallengeUpdated(challengeId);
 
@@ -628,7 +644,26 @@ export const confirmChallengePlanUpgrade = async (
       );
     }
 
+    if (challenge.status === ChallengeStatus.UNPAID) {
+      return next(
+        new AppError(new Error('Pay for the challenge before upgrading it'), 400)
+      );
+    }
+
     const paymentIntent = await stripeService.confirmPayment(payment_intent_id);
+
+    const isThisUpgrade =
+      paymentIntent.metadata?.['upgrade'] === 'true' &&
+      paymentIntent.metadata?.['challenge_id'] === challengeId;
+
+    if (!isThisUpgrade) {
+      return next(
+        new AppError(
+          new Error('This payment is not an upgrade for this challenge'),
+          400
+        )
+      );
+    }
 
     const success =
       paymentIntent.status === 'succeeded' ||

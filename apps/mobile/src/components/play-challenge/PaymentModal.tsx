@@ -43,6 +43,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   const {
     pricing,
+    pricingFailed,
+    reloadPricing,
     isComplimentary,
     sku: applePlanSku,
     priceLabel,
@@ -130,6 +132,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           onPaymentSuccess();
         } else {
           showToast(result.error || 'Could not activate the challenge', 'error');
+          reloadPricing();
         }
       } finally {
         setIsProcessingPayment(false);
@@ -146,6 +149,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
         if (!intent) {
           showToast('Payment information not available', 'error');
+          reloadPricing();
           setIsProcessingPayment(false);
           return;
         }
@@ -213,6 +217,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   if (!selectedChallenge) return null;
 
+  let payButtonText = 'Pay Now';
+  if (pricingFailed) {
+    payButtonText = 'Try Again';
+  } else if (isComplimentary) {
+    payButtonText = 'Activate';
+  }
+
   return (
     <Modal visible={visible} onClose={onClose} widthPercentage={90}>
       <ScrollView
@@ -230,11 +241,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
         <View style={styles.modalButtonGroup}>
           <CustomButton
-            text={isComplimentary ? 'Activate' : 'Pay Now'}
-            onPress={handlePayNow}
+            text={payButtonText}
+            onPress={pricingFailed ? reloadPricing : handlePayNow}
             variant="primary"
             buttonStyle={styles.payButton}
-            loading={isProcessingPayment || paymentLoading || !pricing}
+            loading={
+              isProcessingPayment ||
+              paymentLoading ||
+              (!pricing && !pricingFailed)
+            }
           />
           <CustomButton
             text="Cancel"

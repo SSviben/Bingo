@@ -1,9 +1,11 @@
 import { FindOptions, Op, WhereOptions } from 'sequelize';
 import { Challenge, ChallengeCategory, User } from '../../database/models';
+import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import {
   ChallengeCreationAttributes,
   ChallengeStatus,
   ChallengeUpdateAttributes,
+  PricingTier,
 } from '../../interfaces';
 
 export const getChallengeById = async (id: string) => {
@@ -12,6 +14,7 @@ export const getChallengeById = async (id: string) => {
       {
         model: User,
         as: 'organizer',
+        attributes: { exclude: PRIVATE_USER_FIELDS },
       },
     ],
   });
@@ -136,6 +139,32 @@ export const updateChallenge = async (
   });
 
   return updatedChallenge[1][0];
+};
+
+export const activateUnpaidChallenge = async (
+  id: string,
+  status: ChallengeStatus
+) => {
+  const [, rows] = await Challenge.update(
+    { status, activated_at: new Date() },
+    { where: { id, status: ChallengeStatus.UNPAID }, returning: true }
+  );
+
+  return rows[0];
+};
+
+export const swapChallengePaymentIntent = async (
+  id: string,
+  previousIntentId: string | null,
+  nextIntentId: string,
+  pricingTier: PricingTier
+) => {
+  const [count] = await Challenge.update(
+    { payment_intent_id: nextIntentId, pricing_tier: pricingTier },
+    { where: { id, payment_intent_id: previousIntentId } as never }
+  );
+
+  return count > 0;
 };
 
 export const getChallengeByPaymentIntentId = async (

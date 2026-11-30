@@ -6,17 +6,24 @@ import { calculatePoints, calculatePointsForBingoTask } from './pointCalculator'
 
 export { calculatePointsForBingoTask };
 
+const DAILY_JOBS: Array<[string, () => Promise<unknown>]> = [
+  ['calculatePoints', calculatePoints],
+  ['advanceToNextWeek', advanceToNextWeek],
+  ['expireElapsedChallenges', expireElapsedChallenges],
+  ['moveFinishingChallenges', moveFinishingChallenges],
+  ['sendNotificationForWeighIn', sendNotificationForWeighIn],
+  ['sendAutoRolloverReminder', sendAutoRolloverReminder],
+];
+
 const runDailyJobs = async (): Promise<void> => {
-  try {
-    console.log('Running daily jobs');
-    await calculatePoints();
-    await advanceToNextWeek();
-    await expireElapsedChallenges();
-    await moveFinishingChallenges();
-    await sendNotificationForWeighIn();
-    await sendAutoRolloverReminder();
-  } catch (error) {
-    console.error('Error running daily jobs:', error);
+  console.log('Running daily jobs');
+
+  for (const [name, job] of DAILY_JOBS) {
+    try {
+      await job();
+    } catch (error) {
+      console.error(`Daily job ${name} failed:`, error);
+    }
   }
 };
 

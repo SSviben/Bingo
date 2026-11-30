@@ -33,6 +33,8 @@ export const useApplePrices = (skus: string[]): ApplePrices => {
   const key = skus.join(',');
 
   useEffect(() => {
+    setFailed(false);
+
     if (Platform.OS !== 'ios' || !key) {
       return;
     }

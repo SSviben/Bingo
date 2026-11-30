@@ -8,15 +8,14 @@ import { notifyChallengeUpdated } from '../services/notification.service';
 const TIMEZONE = 'Australia/Sydney';
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-const getChallengeEndDate = (createdAt: Date, startingDayOfWeek: string, duration: number): Date => {
+const getChallengeEndDate = (startedAt: Date, startingDayOfWeek: string, duration: number): Date => {
   const startDayIndex = DAY_NAMES.indexOf(startingDayOfWeek.toLowerCase());
-  const createdDayName = createdAt.toLocaleDateString('en-US', { weekday: 'long', timeZone: TIMEZONE }).toLowerCase();
+  const createdDayName = startedAt.toLocaleDateString('en-US', { weekday: 'long', timeZone: TIMEZONE }).toLowerCase();
   const createdDayIndex = DAY_NAMES.indexOf(createdDayName);
 
-  // Days until the first occurrence of starting_day_of_week on or after created_at
   const daysUntilStart = (startDayIndex - createdDayIndex + 7) % 7;
 
-  const firstWeekStart = new Date(createdAt);
+  const firstWeekStart = new Date(startedAt);
   firstWeekStart.setDate(firstWeekStart.getDate() + daysUntilStart);
   firstWeekStart.setHours(0, 0, 0, 0);
 
@@ -36,10 +35,11 @@ const expireElapsedChallenges = async (): Promise<void> => {
     ]);
 
     for (const challenge of challenges) {
-      if (!challenge.created_at) continue;
+      const startedAt = challenge.activated_at ?? challenge.created_at;
+      if (!startedAt) continue;
 
       const endDate = getChallengeEndDate(
-        new Date(challenge.created_at),
+        new Date(startedAt),
         challenge.starting_day_of_week,
         challenge.duration
       );

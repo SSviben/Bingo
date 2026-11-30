@@ -88,6 +88,27 @@ Not fixed — the options change who may join a challenge, which is a product de
 error naming the signed-in email, (b) case-insensitive email match, (c) let a valid code admit any
 signed-in user (subject to plan capacity) instead of requiring a pre-invited email.
 
+### 25. Review findings left open (2026-11-30)
+From the whole-project review; each needs a device, a product decision or a larger change.
+
+- **Root-level `navigate` pushes instead of resetting** (mobile). After sign-in, back-swipe can reach
+  the sign-in screen, and old PlayChallenge/Dashboard stacks stay mounted with their listeners. Logout
+  and the paid PayChallenge screen are handled; the general fix (`reset` / `pop: true` at every
+  root-level navigation) needs device testing.
+- **Account deletion does not revoke the Sign in with Apple token** (guideline 5.1.1(v) risk). Needs
+  the Apple authorization code captured at sign-in and Apple's revoke endpoint.
+- **Notification handler** (`useNotificationHandler.ts`, `useFCM.ts`): listeners registered after an
+  async setup may outlive a cleanup, and an Android cold-start tap can navigate to Chat before
+  challenges load. Not confirmed on a device.
+- **Restore Purchases with two pending transactions for the same product** reads a stale challenge
+  list inside its loop. Not traced end to end.
+- **Admin can delete a user who organizes live challenges**, which cascades those challenges away for
+  other players. Self-delete has a guard; whether admin delete should is a product decision.
+- **`expireElapsedChallenges` does its date maths in the server's zone**, not Sydney, and weeks spent
+  `INACTIVE` are not credited.
+- **The nightly cron runs inside the web process**, so more than one web dyno would run it twice.
+- **Admin tokens live in `localStorage`.** No XSS sink was found, so there is no current exploit path.
+
 ## Tech debt
 
 ### 7. File-size budget violations
@@ -98,24 +119,24 @@ with a typecheck/build after each.
 
 Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 19 entries).
 
-- **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (586),
-  `controllers/user.controller.ts` (430), `services/firebase.service.ts` (371),
-  `controllers/payment.controller.ts` (371), `controllers/auth.controller.ts` (371),
+- **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (688),
+  `controllers/user.controller.ts` (438), `services/firebase.service.ts` (371),
+  `controllers/payment.controller.ts` (486), `controllers/auth.controller.ts` (387),
   `services/email.service.ts` (350), `controllers/adminChallenge.controller.ts` (336),
   `services/database.service/payment.service.ts` (258), `controllers/leaderboard.controller.ts` (222),
   `jobs/pointCalculator.ts` (204).
-- **Admin** (`src/pages`, ≤300) — 2 files: `ChallengeManagement.tsx` (455), `Revenue.tsx` (397).
+- **Admin** (`src/pages`, ≤300) — 2 files: `ChallengeManagement.tsx` (443), `Revenue.tsx` (397).
   These carry tangled page state, so they were excluded from the
   "safe files only" pass. No admin hook/service/store exceeds the logic budget.
 - **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
   `screens/play-challenge/Leaderboard.tsx` (475),
   `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
-  `screens/create-challenge/PayChallenge.tsx` (349), `components/common/BingoCard.tsx` (399),
+  `screens/create-challenge/PayChallenge.tsx` (369), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
-  `screens/create-challenge/InviteParticipants.tsx` (375),
+  `screens/create-challenge/InviteParticipants.tsx` (387),
   `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
-  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (367),
-  `components/play-challenge/PaymentModal.tsx` (304),
+  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (369),
+  `components/play-challenge/PaymentModal.tsx` (319),
   `screens/create-challenge/CardSetup.tsx` (305),
   `components/play-challenge/AddCustomCardModal.tsx` (301).
   (2026-08-11: `components/common/HostTutorialOverlay.tsx` left the list, 305 → 286, when the

@@ -55,6 +55,10 @@ class StripeService {
     return this.stripe.webhooks.constructEvent(payload, signature, secret);
   }
 
+  async retrievePaymentIntent(paymentIntentId: string) {
+    return this.stripe.paymentIntents.retrieve(paymentIntentId);
+  }
+
   async cancelPaymentIntent(paymentIntentId: string) {
     return this.stripe.paymentIntents.cancel(paymentIntentId);
   }

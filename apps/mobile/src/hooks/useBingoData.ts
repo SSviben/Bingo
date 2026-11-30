@@ -71,6 +71,8 @@ export const useBingoData = ({
 
         if (!data?.current_progress && selectedWeek === currentWeek) {
           setShowWelcomeModal(true);
+        } else if (!data?.card_ids) {
+          setBingoCardsData([]);
         } else {
           const { current_progress, card_ids, bingoCards } = data;
 
@@ -180,6 +182,8 @@ export const useBingoData = ({
 
         if (!data?.current_progress && selectedWeek === currentWeek) {
           setShowWelcomeModal(true);
+        } else if (!data?.card_ids) {
+          setBingoCardsData([]);
         } else {
           const { current_progress, card_ids, bingoCards } = data;
 

@@ -5,7 +5,10 @@ import {
 } from '../../controllers/bingoTask.controller';
 import { ParticipantRole } from '../../interfaces';
 import { authMiddleware } from '../../middleware/auth';
-import { requireParticipantRole } from '../../middleware/permissionHandler';
+import {
+  requireMember,
+  requireParticipantRole,
+} from '../../middleware/permissionHandler';
 import requestValidator from '../../middleware/requestValidator';
 import { createBingoTaskSchema } from '../../schemas';
 
@@ -18,6 +21,6 @@ router.post(
   requestValidator.body(createBingoTaskSchema),
   addBingoTask
 );
-router.get('/:week_number', authMiddleware, showBingoTask);
+router.get('/:week_number', authMiddleware, requireMember, showBingoTask);
 
 export default router;

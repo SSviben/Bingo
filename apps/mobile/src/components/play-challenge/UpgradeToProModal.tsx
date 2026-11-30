@@ -50,6 +50,8 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
 
   const {
     pricing,
+    pricingFailed,
+    reloadPricing,
     isComplimentary,
     sku: upgradeSku,
     priceLabel,
@@ -199,7 +201,7 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
           <Text style={styles.planName}>Pro Plan</Text>
           <Text style={styles.planSub}>Best for weight loss challenges</Text>
         </View>
-        {!isComplimentary && (
+        {!!priceLabel && (
           <View style={styles.priceTag}>
             <Text
               style={styles.priceAmount}
@@ -226,7 +228,7 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         ))}
       </View>
 
-      {!isComplimentary && (
+      {!isComplimentary && !pricingFailed && (
         <Text style={styles.note}>
           {!isPricePending
             ? `Pay only the ${priceAmount} difference from your current Premium plan.`
@@ -235,11 +237,11 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
       )}
 
       <CustomButton
-        text="Upgrade Now"
-        onPress={handleUpgrade}
+        text={pricingFailed ? 'Try Again' : 'Upgrade Now'}
+        onPress={pricingFailed ? reloadPricing : handleUpgrade}
         variant="primary"
         buttonStyle={styles.upgradeButton}
-        loading={isProcessing || paymentLoading || !pricing}
+        loading={isProcessing || paymentLoading || (!pricing && !pricingFailed)}
       />
       <TouchableOpacity onPress={onClose} style={styles.cancelLink}>
         <Text style={styles.cancelText}>Maybe later</Text>

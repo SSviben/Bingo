@@ -87,6 +87,7 @@ export const getAllUsers = async (
       pageNumber?: number;
       pageSize?: number;
       search?: string;
+      role?: Role;
     } = {};
 
     if (sort) queryParams.sort = sort;
@@ -98,6 +99,8 @@ export const getAllUsers = async (
       queryParams.pageSize = pageSize;
     }
     if (search) queryParams.search = search;
+    const role = req.query['role'];
+    if (role === Role.ADMIN || role === Role.USER) queryParams.role = role;
 
     const result = await getUsers(queryParams);
 
@@ -335,6 +338,11 @@ export const deleteUserById = async (
     if (!userId) {
       return next(new AppError(new Error('User ID is required'), 400));
     }
+    if (userId === req.user?.id) {
+      return next(
+        new AppError(new Error('You cannot delete your own account here'), 403)
+      );
+    }
     const user = await getUserById(userId);
     if (!user) {
       return next(new AppError(new Error('User not found'), 404));
@@ -419,7 +427,7 @@ export const createAdmin = async (
       push_reminders: true,
     };
 
-    const admin = await createUser(adminData);
+    const { password: _password, ...admin } = await createUser(adminData);
     res.status(200).json({
       message: 'Admin created successfully',
       data: admin,

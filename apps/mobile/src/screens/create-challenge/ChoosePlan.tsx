@@ -27,7 +27,7 @@ export const ChoosePlan: React.FC = () => {
   const { setPlan, reset } = useCreateStore();
   const { setLoading: setCardsLoading } = useCardsStore();
   const { formatPrices } = usePlans();
-  const pricing = usePricing();
+  const { pricing, failed: pricingFailed } = usePricing();
   const isComplimentary = pricing?.tier === PricingTier.COMPLIMENTARY;
   const appleSkus =
     Platform.OS === 'ios'
@@ -70,7 +70,9 @@ export const ChoosePlan: React.FC = () => {
               const sku =
                 Platform.OS === 'ios' ? item?.apple_product_id : undefined;
               const pendingPrice =
-                isPaidPlan && !pricing ? PENDING_PRICE_LABEL : undefined;
+                isPaidPlan && !pricing && !pricingFailed
+                  ? PENDING_PRICE_LABEL
+                  : undefined;
               return (
                 <PriceCard
                   key={plan.id}
@@ -78,7 +80,7 @@ export const ChoosePlan: React.FC = () => {
                   description={plan.description}
                   subtitle={plan.subtitle}
                   price={(item?.price ?? plan.price) / 100}
-                  hidePrice={isPaidPlan && isComplimentary}
+                  hidePrice={isPaidPlan && (isComplimentary || pricingFailed)}
                   applePrice={
                     sku
                       ? applePriceLabel(applePrices[sku], applePricesFailed)

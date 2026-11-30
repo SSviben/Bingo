@@ -30,8 +30,9 @@ export const confirmPayment = async (
     });
 
     return {
-      success: true,
+      success: response?.success !== false,
       data: response,
+      error: response?.error || undefined,
     };
   } catch (error: any) {
     return {

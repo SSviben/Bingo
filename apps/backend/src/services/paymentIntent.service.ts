@@ -1,6 +1,9 @@
 import { AppError } from '../utils/error';
 import type { RepricableChallenge } from './challengePlan.service';
-import { updateChallenge } from './database.service/challenge.service';
+import {
+  getChallengeById,
+  swapChallengePaymentIntent,
+} from './database.service/challenge.service';
 import {
   getPlanPrice,
   PRICING_CURRENCY,
@@ -15,27 +18,32 @@ export interface SyncedPaymentIntent {
   status?: string;
 }
 
-export const replacePaymentIntent = async (
+const SETTLING_STATUSES = ['succeeded', 'processing'];
+
+export const mintPaymentIntent = async (
   challenge: RepricableChallenge,
   planId: string,
   amount: number
-) => {
-  const paymentIntent = await stripeService.createPaymentIntent({
+) =>
+  stripeService.createPaymentIntent({
     amount,
     currency: PRICING_CURRENCY,
     user_id: challenge.organizer_id || '',
     metadata: { planType: planId },
   });
 
-  if (challenge.payment_intent_id) {
-    try {
-      await stripeService.cancelPaymentIntent(challenge.payment_intent_id);
-    } catch (error) {
-      console.error('Failed to cancel the superseded payment intent:', error);
-    }
+export const cancelPaymentIntentQuietly = async (
+  paymentIntentId?: string | null
+) => {
+  if (!paymentIntentId) {
+    return;
   }
 
-  return paymentIntent;
+  try {
+    await stripeService.cancelPaymentIntent(paymentIntentId);
+  } catch (error) {
+    console.error('Failed to cancel the superseded payment intent:', error);
+  }
 };
 
 export const syncPaymentIntent = async (
@@ -53,28 +61,47 @@ export const syncPaymentIntent = async (
     };
   }
 
-  if (challenge.payment_intent_id) {
-    const existing = await stripeService.getClientSecret(
-      challenge.payment_intent_id
-    );
-    const settling =
-      existing.status === 'succeeded' || existing.status === 'processing';
+  const previousIntentId = challenge.payment_intent_id || null;
 
-    if (settling || existing.amount === amount) {
+  if (previousIntentId) {
+    const existing = await stripeService.getClientSecret(previousIntentId);
+    const isUsable =
+      existing.status !== 'canceled' && existing.amount === amount;
+
+    if (SETTLING_STATUSES.includes(existing.status) || isUsable) {
       return existing;
     }
   }
 
-  const paymentIntent = await replacePaymentIntent(
+  const paymentIntent = await mintPaymentIntent(
     challenge,
     challenge.plan || '',
     amount
   );
 
-  await updateChallenge(challenge.id, {
-    payment_intent_id: paymentIntent.payment_intent_id,
-    pricing_tier: tier,
-  });
+  const swapped = await swapChallengePaymentIntent(
+    challenge.id,
+    previousIntentId,
+    paymentIntent.payment_intent_id,
+    tier
+  );
+
+  if (!swapped) {
+    await cancelPaymentIntentQuietly(paymentIntent.payment_intent_id);
+
+    const current = await getChallengeById(challenge.id);
+    if (!current?.payment_intent_id) {
+      return {
+        error: new AppError(
+          new Error('Payment could not be prepared. Please try again.'),
+          409
+        ),
+      };
+    }
+    return stripeService.getClientSecret(current.payment_intent_id);
+  }
+
+  await cancelPaymentIntentQuietly(previousIntentId);
 
   return {
     client_secret: paymentIntent.client_secret,

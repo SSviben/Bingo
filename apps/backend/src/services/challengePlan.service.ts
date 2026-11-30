@@ -1,7 +1,7 @@
 import { PaymentPlans } from '../constants/plan';
 import { CategoryPlan, ChallengeStatus, PricingTier } from '../interfaces';
 import { AppError } from '../utils/error';
-import { replacePaymentIntent } from './paymentIntent.service';
+import { mintPaymentIntent } from './paymentIntent.service';
 import { getPlanPrice, resolvePricingTier } from './pricingTier.service';
 import { stripeService } from './stripe.service';
 
@@ -120,7 +120,7 @@ export const repricePlanChange = async (
     return { pricing_tier: tier };
   }
 
-  const paymentIntent = await replacePaymentIntent(challenge, plan.id, amount);
+  const paymentIntent = await mintPaymentIntent(challenge, plan.id, amount);
 
   return {
     payment_intent_id: paymentIntent.payment_intent_id,

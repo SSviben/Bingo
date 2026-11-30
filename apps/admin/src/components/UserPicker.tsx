@@ -24,7 +24,12 @@ const UserPicker: React.FC<UserPickerProps> = ({ selected, onChange }) => {
   const { data, isFetching } = useQuery({
     queryKey: ['user-picker', search],
     queryFn: () =>
-      userService.getUsers({ search, pageNumber: 1, pageSize: RESULT_LIMIT }),
+      userService.getUsers({
+        search,
+        role: 'user',
+        pageNumber: 1,
+        pageSize: RESULT_LIMIT,
+      }),
   });
 
   const selectedIds = new Set(selected.map(user => user.id));
@@ -63,6 +68,9 @@ const UserPicker: React.FC<UserPickerProps> = ({ selected, onChange }) => {
         type="text"
         value={term}
         onChange={e => setTerm(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
         placeholder="Search users by name or email..."
         className="w-full px-3 py-2 border border-gray-light-medium rounded-md focus:outline-none focus:ring-2 focus:ring-primary-green"
       />

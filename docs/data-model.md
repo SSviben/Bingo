@@ -88,6 +88,7 @@ weight-tracking category is now a data change, not a code change.
 | `promo_code` | STRING | yes | | Legacy: the promo code that activated the challenge. No longer written. |
 | `pricing_tier` | STRING | yes | | `standard`/`discounted`/`complimentary` — the tier the challenge was last priced at; final once paid. `NULL` for Free-plan and pre-`035` rows. |
 | `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
+| `activated_at` | DATE | yes | | When the challenge left `unpaid` (or was created, for a free or complimentary one). `expireElapsedChallenges` counts the duration from here, falling back to `created_at` for rows older than migration `036`. |
 
 ### `bingo_cards`
 | Column | Type | Null | Default | Notes |
@@ -168,8 +169,8 @@ weight-tracking category is now a data change, not a code change.
 |---|---|---|---|---|
 | `id` | UUID | no | UUIDV4 | PK |
 | `stripe_payment_id` | STRING | yes | | Stripe object id (`ch_…`/`pi_…`) or Apple `transaction_id`; unique only **with** `type` |
-| `user_id` | UUID | no | | FK → `users.id` (CASCADE) |
-| `challenge_id` | UUID | yes | | FK → `challenges.id` (CASCADE) — migration `034`. The **attribution** link used by the payments report and by the Apple replay check. Nullable because pre-`034` Apple rows have no way to recover it |
+| `user_id` | UUID | yes | | FK → `users.id` (**SET NULL**, migration `036`) — a payment outlives its user so past revenue does not change when an account is deleted |
+| `challenge_id` | UUID | yes | | FK → `challenges.id` (**SET NULL**, migration `036`; added by `034`). The **attribution** link used by the payments report and by the Apple replay check. Nullable because pre-`034` Apple rows have no way to recover it |
 | `amount` | INTEGER | no | | **cents** |
 | `currency` | STRING | no | | |
 | `status` | STRING | no | | |
@@ -285,7 +286,7 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 35 sequential files in `apps/backend/src/database/migrations` (`001-*`…`035-*`).
+Schema evolution is 36 sequential files in `apps/backend/src/database/migrations` (`001-*`…`036-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
@@ -294,6 +295,8 @@ fixed the `payment_intent_id` type; `032` added category `tracks_weight` (which 
 weight-loss category id); `033` added the unique `(stripe_payment_id, type)` payment-event
 constraint that makes `createPayment` idempotent; `034` added `payments.challenge_id` and backfilled it
 from `payment_intent` (Stripe rows only — Apple rows predating it stay null); `035` created
-`pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`.
+`pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`; `036` added
+`challenges.activated_at`, made `payments.user_id` nullable and switched both `payments` foreign keys
+from `CASCADE` to `SET NULL`.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

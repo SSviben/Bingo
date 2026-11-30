@@ -1,4 +1,5 @@
 import { Message, User } from '../../database/models';
+import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import { MessageCreationAttributes } from '../../interfaces';
 
 export const createMessage = async (message: MessageCreationAttributes) => {
@@ -17,6 +18,7 @@ export const getMessages = async (
       {
         model: User,
         as: 'sender',
+        attributes: { exclude: PRIVATE_USER_FIELDS },
       },
     ],
     limit: Number(limit),

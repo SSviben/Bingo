@@ -87,40 +87,37 @@ export interface ApplePurchaseMatch {
   amount: number;
 }
 
-export const matchApplePurchase = (
+export const listApplePurchaseMatches = (
   purchases: AppleInAppPurchase[],
   plan: CategoryPlan
-): ApplePurchaseMatch | undefined => {
+): ApplePurchaseMatch[] => {
   const pricings = PURCHASABLE_TIERS.map(buildTierPricing);
+  const seen = new Set<string>();
 
-  for (const pricing of pricings) {
-    const purchase = purchases.find(
-      p => p.product_id === pricing.upgrade.apple_product_id
-    );
-    if (purchase) {
-      return {
-        purchase,
-        isUpgrade: true,
-        tier: pricing.tier,
-        amount: pricing.upgrade.price,
-      };
+  return purchases.flatMap(purchase => {
+    if (seen.has(purchase.transaction_id)) {
+      return [];
     }
-  }
 
-  for (const pricing of pricings) {
-    const item = pricing.plans[plan];
-    const purchase = item?.apple_product_id
-      ? purchases.find(p => p.product_id === item.apple_product_id)
-      : undefined;
-    if (purchase && item) {
-      return {
-        purchase,
-        isUpgrade: false,
-        tier: pricing.tier,
-        amount: item.price,
-      };
+    for (const pricing of pricings) {
+      const item = pricing.plans[plan];
+      const isUpgrade = purchase.product_id === pricing.upgrade.apple_product_id;
+      const isPlan =
+        !!item?.apple_product_id && purchase.product_id === item.apple_product_id;
+
+      if (isUpgrade || isPlan) {
+        seen.add(purchase.transaction_id);
+        return [
+          {
+            purchase,
+            isUpgrade,
+            tier: pricing.tier,
+            amount: isUpgrade ? pricing.upgrade.price : item?.price ?? 0,
+          },
+        ];
+      }
     }
-  }
 
-  return undefined;
+    return [];
+  });
 };

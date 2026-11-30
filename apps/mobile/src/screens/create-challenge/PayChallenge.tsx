@@ -37,10 +37,19 @@ export const PayChallenge: React.FC = () => {
 
   const {
     pricing,
+    pricingFailed,
+    reloadPricing,
     isComplimentary,
     sku: applePlanSku,
     priceLabel,
   } = usePlanPrice(challenge.plan as string, planDetails?.price);
+
+  const [isPaid, setIsPaid] = useState(challenge?.status !== 'unpaid');
+
+  const finishPayment = () => {
+    setIsPaid(true);
+    navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+  };
 
   const initializePaymentSheet = async (clientSecret: string) => {
     const { error } = await initPaymentSheet({
@@ -92,7 +101,7 @@ export const PayChallenge: React.FC = () => {
       if (result.success) {
         await completePurchase(purchase);
         showToast('Payment successful!', 'success');
-        navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+        finishPayment();
       } else {
         showToast(result.error || 'Payment verification failed', 'error');
       }
@@ -112,9 +121,10 @@ export const PayChallenge: React.FC = () => {
         const result = await activateComplimentary(challenge.id, 'purchase');
 
         if (result.success) {
-          navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+          finishPayment();
         } else {
           showToast(result.error || 'Could not activate the challenge', 'error');
+          reloadPricing();
         }
       } finally {
         setIsProcessingPayment(false);
@@ -130,6 +140,7 @@ export const PayChallenge: React.FC = () => {
         const intent = await getClientSecret(challenge.id);
         if (!intent) {
           showToast('Payment information not available', 'error');
+          reloadPricing();
           return;
         }
 
@@ -162,7 +173,7 @@ export const PayChallenge: React.FC = () => {
 
               if (confirmResult.success) {
                 showToast('Payment successful!', 'success');
-                navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+                finishPayment();
               } else {
                 showToast(
                   'Payment processed but failed to update status. Please contact support.',
@@ -171,7 +182,7 @@ export const PayChallenge: React.FC = () => {
               }
             } else {
               showToast('Payment successful!', 'success');
-              navigation.navigate(SCREEN_NAMES.DASHBOARD as never);
+              finishPayment();
             }
           } catch (confirmError) {
             showToast(
@@ -187,6 +198,13 @@ export const PayChallenge: React.FC = () => {
       }
     }
   };
+
+  let payButtonText = 'Pay Now';
+  if (pricingFailed) {
+    payButtonText = 'Try Again';
+  } else if (isComplimentary) {
+    payButtonText = 'Activate Challenge';
+  }
 
   return (
     <>
@@ -219,14 +237,16 @@ export const PayChallenge: React.FC = () => {
 
         <View style={styles.buttonContainer}>
           <View style={styles.buttonRow}>
-            {challenge?.status === 'unpaid' ? (
+            {!isPaid ? (
               <CustomButton
-                text={isComplimentary ? 'Activate Challenge' : 'Pay Now'}
-                onPress={handlePayNow}
+                text={payButtonText}
+                onPress={pricingFailed ? reloadPricing : handlePayNow}
                 variant="primary"
                 buttonStyle={styles.button}
                 textStyle={styles.buttonText}
-                loading={isProcessingPayment || loading || !pricing}
+                loading={
+                  isProcessingPayment || loading || (!pricing && !pricingFailed)
+                }
               />
             ) : (
               <CustomButton

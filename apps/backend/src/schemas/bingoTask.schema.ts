@@ -7,7 +7,9 @@ export const createBingoTaskSchema = Joi.object({
       Joi.object({
         title: Joi.string().required(),
         color: Joi.string().required(),
-        count: Joi.number().required(),
+        font_color: Joi.string().allow('', null).optional(),
+        font_name: Joi.string().allow('', null).optional(),
+        count: Joi.number().integer().min(1).max(24).required(),
       })
     )
     .optional(),

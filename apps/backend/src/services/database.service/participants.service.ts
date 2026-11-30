@@ -30,7 +30,8 @@ export const getParticipantByEmailAndChallengeId = async (
 export const getParticipants = async (
   userId?: string,
   challengeId?: string,
-  status?: ParticipantStatus
+  status?: ParticipantStatus,
+  includePushToken: boolean = false
 ) => {
   const whereClause: Record<string, string | number> = {};
 
@@ -54,7 +55,13 @@ export const getParticipants = async (
         as: 'challenge',
         include: [{ association: 'category' }],
       },
-      { model: User, as: 'user' },
+      {
+        model: User,
+        as: 'user',
+        attributes: {
+          exclude: includePushToken ? ['password'] : ['password', 'fcm_token'],
+        },
+      },
     ],
     raw: true,
     nest: true,

@@ -2,6 +2,8 @@ import { API_BASE_URL } from '../config';
 import { useAuthStore } from '../store/auth.store';
 import { parseJsonSafe } from './parse-json';
 
+const REFRESH_REJECTED = 'Token refresh failed';
+
 const refreshToken = async () => {
   const { refreshToken: currentRefreshToken, token } = useAuthStore.getState();
 
@@ -29,7 +31,7 @@ const refreshToken = async () => {
 
   if (!response.ok) {
     useAuthStore.getState().reset();
-    throw new Error('Token refresh failed');
+    throw new Error(REFRESH_REJECTED);
   }
 
   const { data } = await parseJsonSafe(response);
@@ -86,16 +88,20 @@ export const apiFetch = async (
 
   if (!response.ok) {
     if (response.status === 401 && retryCount === 0 && currentRefreshToken) {
+      let newTokens;
       try {
-        const newTokens = await refreshToken();
-        useAuthStore.getState().setToken(newTokens.token);
-        useAuthStore.getState().setRefreshToken(newTokens.refreshToken);
-
-        return apiFetch(url, method, body, false, 1);
+        newTokens = await refreshToken();
       } catch (error) {
-        useAuthStore.getState().reset();
-        throw new Error('Session expired. Please login again.');
+        if (error instanceof Error && error.message === REFRESH_REJECTED) {
+          throw new Error('Session expired. Please login again.');
+        }
+        throw error;
       }
+
+      useAuthStore.getState().setToken(newTokens.token);
+      useAuthStore.getState().setRefreshToken(newTokens.refreshToken);
+
+      return apiFetch(url, method, body, multipart, 1);
     }
 
     try {

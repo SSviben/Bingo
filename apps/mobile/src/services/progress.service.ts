@@ -33,7 +33,9 @@ export const updateProgress = async (
   if (!response.ok) {
     const body = await parseJsonSafe(response);
     const message =
-      (body && (body.message as string)) || 'Failed to load bingocard';
+      (body?.error?.message as string) ||
+      (body?.message as string) ||
+      'Failed to load bingocard';
     throw new Error(message);
   }
 
@@ -59,7 +61,9 @@ export const createProgress = async (challengeId: string) => {
   if (!response.ok) {
     const body = await parseJsonSafe(response);
     const message =
-      (body && (body.message as string)) || 'Failed to load bingocard';
+      (body?.error?.message as string) ||
+      (body?.message as string) ||
+      'Failed to load bingocard';
     throw new Error(message);
   }
 

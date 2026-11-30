@@ -4,20 +4,27 @@ export const formatDate = (dateString: string, includeYear = false) => {
     month: 'short',
     day: 'numeric',
     year: includeYear ? 'numeric' : undefined,
+    timeZone: 'UTC',
   });
 };
 
 export const formatWeeklyDate = (dateString: string) => {
   const date = new Date(dateString);
-  const month = date.toLocaleDateString('en-US', { month: 'short' });
-  const day = date.getDate();
+  const month = date.toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const day = date.getUTCDate();
   const weekNumber = Math.ceil(day / 7);
   return `${month}/${weekNumber}`;
 };
 
 export const formatMonthlyDate = (dateString: string) => {
   const date = new Date(dateString);
-  const month = date.toLocaleDateString('en-US', { month: 'short' });
-  const year = date.getFullYear();
+  const month = date.toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const year = date.getUTCFullYear();
   return `${month}/${year}`;
 };

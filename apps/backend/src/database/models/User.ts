@@ -8,6 +8,8 @@ import {
   UserCreationAttributes,
 } from '../../interfaces';
 
+export const PRIVATE_USER_FIELDS = ['password', 'fcm_token'];
+
 export class User
   extends Model<UserAttributes, UserCreationAttributes>
   implements UserAttributes

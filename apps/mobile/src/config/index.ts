@@ -3,10 +3,6 @@ import {
   APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID,
   APPLE_PRODUCT_IDS,
   APPLE_UPGRADE_PRODUCT_ID,
-  CategoryPlan,
-  PaymentPlans,
-  PricingTier,
-  TierPricing,
 } from '@healthbingo/domain';
 
 export {
@@ -22,26 +18,6 @@ export const STRIPE_MERCHANT_IDENTIFIER = 'merchant.com.healthbingo.app';
 export const APPLE_SERVICE_ID = 'com.healthbingo.signin';
 export const APPLE_REDIRECT_URI =
   'https://healthbingo.com.au/auth/apple/callback';
-
-const PAID_PLANS = [CategoryPlan.PREMIUM, CategoryPlan.PRO];
-
-const catalogPrice = (plan: CategoryPlan) =>
-  PaymentPlans.find(item => item.id === plan)?.price ?? 0;
-
-export const STANDARD_PRICING: TierPricing = {
-  tier: PricingTier.STANDARD,
-  currency: 'USD',
-  plans: Object.fromEntries(
-    PAID_PLANS.map(plan => [
-      plan,
-      { price: catalogPrice(plan), apple_product_id: APPLE_PRODUCT_IDS[plan] },
-    ])
-  ),
-  upgrade: {
-    price: catalogPrice(CategoryPlan.PRO) - catalogPrice(CategoryPlan.PREMIUM),
-    apple_product_id: APPLE_UPGRADE_PRODUCT_ID,
-  },
-};
 
 export const APPLE_IAP_PLAN_BY_PRODUCT_ID: Record<string, string> =
   Object.fromEntries(

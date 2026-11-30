@@ -39,13 +39,13 @@ Payment.init(
     },
     user_id: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: 'users',
         key: 'id',
       },
       onUpdate: 'CASCADE',
-      onDelete: 'CASCADE',
+      onDelete: 'SET NULL',
     },
     amount: {
       type: DataTypes.INTEGER,
@@ -67,7 +67,7 @@ Payment.init(
         key: 'id',
       },
       onUpdate: 'CASCADE',
-      onDelete: 'CASCADE',
+      onDelete: 'SET NULL',
     },
     payment_intent: {
       type: DataTypes.STRING,

@@ -29,6 +29,7 @@ export class Challenge
   public payment_intent_id?: string;
   public promo_code?: string;
   public pricing_tier?: PricingTier | null;
+  public activated_at?: Date | null;
   public starting_day_of_week!: DayOfWeek;
   public readonly created_at!: Date;
   public readonly updated_at!: Date;
@@ -105,6 +106,10 @@ Challenge.init(
     },
     pricing_tier: {
       type: DataTypes.STRING,
+      allowNull: true,
+    },
+    activated_at: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     starting_day_of_week: {

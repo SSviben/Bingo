@@ -14,6 +14,18 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-11-30 — Whole-project review: fixes across backend, admin and mobile
+
+**Task:** bug fixes from a four-way review. **Apps:** domain, backend, admin, mobile, docs. Closed
+the free-activation, upgrade-confirm, password-hash and receipt-matching holes and the pricing-tier
+defects; what is now true lives in `features/challenge-payments.md`, `features/pricing-tiers.md` and
+`api.md`. What was deliberately left open is `known-issues.md` #25. **Typecheck + lint only:
+migrations `035` and `036` are unrun and nothing was exercised against a database, Stripe, StoreKit
+or a device.** `036` assumes Postgres's default constraint names `payments_user_id_fkey` /
+`payments_challenge_id_fkey` — check them on stage before running. Behaviour changes to watch: play
+endpoints now 403 for non-members; uploads are image-only up to 15 MB; Apple sign-in no longer
+accepts an email from the request body.
+
 ## 2026-11-30 — Pricing tiers replace promo codes (all apps)
 
 **Task:** new feature + removal. **Apps:** domain, backend, admin, mobile, docs. Admin-granted,

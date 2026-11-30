@@ -12,7 +12,12 @@ export const useChallenges = () => {
   const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [selectedStatus, setSelectedStatus] = useState<ChallengeStatus | 'all'>('all');
+  const [selectedStatus, setSelectedStatusState] = useState<ChallengeStatus | 'all'>('all');
+
+  const setSelectedStatus = (status: ChallengeStatus | 'all') => {
+    setCurrentPage(1);
+    setSelectedStatusState(status);
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,10 +101,11 @@ export const useChallenges = () => {
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (searchTerm !== '') {
+      if (currentPage !== 1) {
         setCurrentPage(1);
+      } else {
+        fetchChallenges();
       }
-      fetchChallenges();
     }, 500);
 
     return () => clearTimeout(timeoutId);

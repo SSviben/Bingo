@@ -1,4 +1,5 @@
 import { Progress, User } from '../../database/models';
+import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import {
   ProgressCreationAttributes,
   ProgressUpdateAttributes
@@ -25,6 +26,7 @@ export const getMyProgress = async (challenge_id: string, user_id: string) => {
       {
         model: User,
         as: 'user',
+        attributes: { exclude: PRIVATE_USER_FIELDS },
       },
       {
         association: 'bingo_task',
@@ -39,7 +41,7 @@ export const getMyProgress = async (challenge_id: string, user_id: string) => {
 export const getProgressesByBingoTask = async (bingo_task_id: string) => {
   return await Progress.findAll<Progress>({
     where: { bingo_task_id },
-    include: [{ model: User, as: 'user' }],
+    include: [{ model: User, as: 'user', attributes: { exclude: PRIVATE_USER_FIELDS } }],
   });
 };
 

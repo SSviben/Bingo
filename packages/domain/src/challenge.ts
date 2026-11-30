@@ -48,6 +48,7 @@ export interface ChallengeAttributes {
   payment_intent_id?: string;
   promo_code?: string;
   pricing_tier?: PricingTier | null;
+  activated_at?: Date | null;
   starting_day_of_week: DayOfWeek;
   created_at?: Date;
   updated_at?: Date;

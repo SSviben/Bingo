@@ -1,4 +1,5 @@
 import { Measure, User } from '../../database/models';
+import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import { MeasureCreationAttributes } from '../../interfaces';
 import { AppError } from '../../utils/error';
 
@@ -52,7 +53,7 @@ export const getMeasuresByWeekNumber = async (
 
   const existingMeasures = await Measure.findAll<Measure>({
     where: whereClause,
-    include: [{ model: User, as: 'user' }],
+    include: [{ model: User, as: 'user', attributes: { exclude: PRIVATE_USER_FIELDS } }],
   });
 
   return existingMeasures;
@@ -61,7 +62,7 @@ export const getMeasuresByWeekNumber = async (
 export const getMeasuresByChallenge = async (challenge_id: string) => {
   const measures = await Measure.findAll<Measure>({
     where: { challenge_id },
-    include: [{ model: User, as: 'user' }],
+    include: [{ model: User, as: 'user', attributes: { exclude: PRIVATE_USER_FIELDS } }],
     raw: true,
     nest: true,
   });

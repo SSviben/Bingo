@@ -30,6 +30,7 @@ export interface CreateGrantRequest {
 
 export interface UpdateGrantRequest {
   ends_at?: string | null;
+  end_now?: true;
   note?: string;
   user_ids?: string[];
 }

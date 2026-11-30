@@ -51,28 +51,32 @@ export const getCurrentWeekMeasures = async (
   res: Response,
   next: NextFunction
 ) => {
-  const challenge_id = req.params['challenge_id'] || '';
-  const user_id = req.user?.id || '';
+  try {
+    const challenge_id = req.params['challenge_id'] || '';
+    const user_id = req.user?.id || '';
 
-  const currentBingoTask = await getCurrentBingoTask(challenge_id || '');
-  const currentWeekNumber = currentBingoTask?.week_number;
+    const currentBingoTask = await getCurrentBingoTask(challenge_id || '');
+    const currentWeekNumber = currentBingoTask?.week_number;
 
-  if (!currentWeekNumber) {
-    return next(
-      new AppError(new Error('There is no bingo task in this week'), 404)
+    if (!currentWeekNumber) {
+      return next(
+        new AppError(new Error('There is no bingo task in this week'), 404)
+      );
+    }
+
+    const measures = await getMeasuresByWeekNumber(
+      challenge_id,
+      currentWeekNumber,
+      user_id
     );
+
+    res.json({
+      message: 'Measures fetched successfully',
+      data: measures,
+    });
+  } catch (error) {
+    return next(new AppError(error as Error, 500));
   }
-
-  const measures = await getMeasuresByWeekNumber(
-    challenge_id,
-    currentWeekNumber,
-    user_id
-  );
-
-  res.json({
-    message: 'Measures fetched successfully',
-    data: measures,
-  });
 };
 
 export const getHistory = async (

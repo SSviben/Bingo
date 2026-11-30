@@ -38,18 +38,28 @@ const PricingTiers: React.FC = () => {
   const [editing, setEditing] = useState<PricingTierGrant | undefined>();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const runAction = async (action: () => Promise<unknown>) => {
+    setActionError(null);
+    try {
+      await action();
+    } catch (failure) {
+      setActionError(
+        failure instanceof Error ? failure.message : 'The action failed'
+      );
+    }
+  };
+
   const handleEndNow = (grant: PricingTierGrant) => {
     if (confirm('End this grant now? Affected users return to their other pricing.')) {
-      updateGrant({
-        id: grant.id,
-        changes: { ends_at: new Date().toISOString() },
-      }).catch(() => undefined);
+      runAction(() => updateGrant({ id: grant.id, changes: { end_now: true } }));
     }
   };
 
   const handleDelete = (grant: PricingTierGrant) => {
     if (confirm('Delete this scheduled grant?')) {
-      deleteGrant(grant.id).catch(() => undefined);
+      runAction(() => deleteGrant(grant.id));
     }
   };
 
@@ -58,7 +68,10 @@ const PricingTiers: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-primary-blue">Pricing Tiers</h1>
         <Button
-          onClick={() => setShowCreate(true)}
+          onClick={() => {
+            setActionError(null);
+            setShowCreate(true);
+          }}
           variant="primaryGreen"
           size="pill"
         >
@@ -71,9 +84,9 @@ const PricingTiers: React.FC = () => {
         When several apply, the most favourable one wins.
       </p>
 
-      {error && (
+      {(error || actionError) && (
         <div className="bg-red-50 border-l-4 border-error text-error px-4 py-3 rounded-md mb-6">
-          {error}
+          {actionError || error}
         </div>
       )}
 

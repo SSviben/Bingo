@@ -5,6 +5,7 @@ import { PAYMENT_EVENT_TYPES } from '../constants/payment';
 import { PaymentPlans } from '../constants/plan';
 import { AuthRequest, CategoryPlan, ChallengeStatus, IBase } from '../interfaces';
 import { getReceiptPurchases, verifyAppleReceipt } from '../services/appleIap.service';
+import { selectApplePurchase } from '../services/applePurchase.service';
 import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
 import { syncPaymentIntent } from '../services/paymentIntent.service';
 import {
@@ -14,7 +15,6 @@ import {
 } from '../services/database.service/challenge.service';
 import {
   createPayment,
-  getPaymentByStripePaymentId,
   getDailyRevenue,
   getMonthlyRevenue,
   getPaymentsByDateRange,
@@ -22,9 +22,12 @@ import {
   getTotalRevenue,
   getWeeklyRevenue,
 } from '../services/database.service/payment.service';
-import { matchApplePurchase, PRICING_CURRENCY } from '../services/pricingTier.service';
+import { PRICING_CURRENCY } from '../services/pricingTier.service';
+import { notifyChallengeUpdated } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
 import { AppError } from '../utils/error';
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const getClientSecret = async (
   req: AuthRequest,
@@ -49,7 +52,9 @@ export const getClientSecret = async (
         ? challenge
         : undefined;
 
-    if (!payable && !paymentIntentId) {
+    const ownsChallenge = challenge?.organizer_id === req.user?.id;
+
+    if (!payable && (!paymentIntentId || !ownsChallenge)) {
       return next(
         new AppError(new Error('This challenge is not awaiting your payment'), 403)
       );
@@ -115,6 +120,13 @@ export const confirmPayment = async (
         success = true;
     }
 
+    if (paymentIntent.status === 'succeeded') {
+      const challenge = await getChallengeByPaymentIntentId(paymentIntent.id);
+      if (challenge && challenge.organizer_id === req.user?.id) {
+        await activateChallengeAfterPayment(challenge);
+      }
+    }
+
     res.status(200).json({
       message: success
         ? 'Payment confirmed successfully'
@@ -122,6 +134,8 @@ export const confirmPayment = async (
       success,
       error,
       data: {
+        success,
+        error,
         challenge_id,
         status: paymentIntent.status,
         payment_intent_id: paymentIntent.id,
@@ -163,31 +177,33 @@ export const verifyApplePayment = async (
     const verified = await verifyAppleReceipt(receipt);
     const purchases = getReceiptPurchases(verified);
 
-    const matched = matchApplePurchase(purchases, challenge.plan);
+    const selection = await selectApplePurchase(purchases, challenge);
+    const matched = selection.match;
+
     if (!matched) {
+      if (selection.alreadyApplied) {
+        return res.status(200).json({
+          message: 'Apple payment already applied',
+          success: true,
+          data: { challenge_id, type: 'already_applied' },
+        });
+      }
+
       return next(
-        new AppError(
-          new Error('No matching purchase found in the receipt'),
-          400
-        )
+        selection.usedElsewhere
+          ? new AppError(
+            new Error('This purchase has already been used for another challenge'),
+            409
+          )
+          : new AppError(
+            new Error('No matching purchase found in the receipt'),
+            400
+          )
       );
     }
 
     const match = matched.purchase;
     const upgradeMatch = matched.isUpgrade;
-
-    // One receipt activates one challenge. createPayment is idempotent, so a
-    // replayed transaction would otherwise record nothing new yet still fall
-    // through to activation and unlock a second challenge for free.
-    const priorPayment = await getPaymentByStripePaymentId(match.transaction_id);
-    if (priorPayment && priorPayment.challenge_id !== challenge_id) {
-      return next(
-        new AppError(
-          new Error('This purchase has already been used for another challenge'),
-          409
-        )
-      );
-    }
 
     await createPayment({
       user_id: challenge.organizer_id,
@@ -218,6 +234,25 @@ export const verifyApplePayment = async (
     });
   } catch (error) {
     next(new AppError(error as Error, 400));
+  }
+};
+
+const completeUpgradeFromIntent = async (paymentIntentId: string) => {
+  const intent = await stripeService.retrievePaymentIntent(paymentIntentId);
+  const challengeId = intent.metadata?.['challenge_id'];
+
+  if (intent.metadata?.['upgrade'] !== 'true' || !challengeId) {
+    return;
+  }
+
+  const challenge = await getChallengeById(challengeId);
+  const isUpgradable =
+    challenge?.plan === CategoryPlan.PREMIUM &&
+    challenge.status !== ChallengeStatus.UNPAID;
+
+  if (isUpgradable) {
+    await updateChallenge(challengeId, { plan: CategoryPlan.PRO });
+    await notifyChallengeUpdated(challengeId);
   }
 };
 
@@ -294,6 +329,8 @@ export const paymentWebhook = async (req: Request, res: Response) => {
 
       if (challenge) {
         await activateChallengeAfterPayment(challenge);
+      } else if (object.payment_intent) {
+        await completeUpgradeFromIntent(object.payment_intent);
       }
     }
 
@@ -410,6 +447,9 @@ export const getRevenueByDateRangeController = async (
 
     const start = new Date(startDate as string);
     const end = new Date(endDate as string);
+    if (DATE_ONLY.test(endDate as string)) {
+      end.setUTCHours(23, 59, 59, 999);
+    }
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       return next(

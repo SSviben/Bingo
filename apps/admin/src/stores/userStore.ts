@@ -93,9 +93,9 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'user-storage',
-      partialize: state => ({
-        users: state.users,
-      }),
+      version: 2,
+      partialize: () => ({}),
+      migrate: () => ({}),
     }
   )
 );

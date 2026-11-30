@@ -4,9 +4,8 @@ import {
   PricingTier,
   TierPricing,
 } from '@healthbingo/domain';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { STANDARD_PRICING } from '../config';
 import { getPricing } from '../services/payment.service';
 import {
   applePriceLabel,
@@ -14,12 +13,21 @@ import {
   useApplePrices,
 } from './useApplePrices';
 
+const RETRY_DELAYS_MS = [1000, 3000];
+
+const wait = (ms: number) =>
+  new Promise<void>(resolve => setTimeout(resolve, ms));
+
 export const usdPriceLabel = (cents: number) =>
   `$${(cents / 100).toFixed(2)} USD`;
 
 // See docs/features/pricing-tiers.md § "Mobile".
-export const usePricing = (enabled: boolean = true): TierPricing | undefined => {
+export const usePricing = (enabled: boolean = true) => {
   const [pricing, setPricing] = useState<TierPricing>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const reload = useCallback(() => setAttempt(value => value + 1), []);
 
   useEffect(() => {
     if (!enabled) {
@@ -28,41 +36,58 @@ export const usePricing = (enabled: boolean = true): TierPricing | undefined => 
 
     let cancelled = false;
     setPricing(undefined);
+    setFailed(false);
 
-    getPricing().then(result => {
-      if (!cancelled) {
-        setPricing(result ?? STANDARD_PRICING);
+    (async () => {
+      for (let tryIndex = 0; tryIndex <= RETRY_DELAYS_MS.length; tryIndex++) {
+        const result = await getPricing();
+        if (cancelled) {
+          return;
+        }
+        if (result) {
+          setPricing(result);
+          return;
+        }
+        if (tryIndex < RETRY_DELAYS_MS.length) {
+          await wait(RETRY_DELAYS_MS[tryIndex]);
+        }
       }
-    });
+
+      if (!cancelled) {
+        setFailed(true);
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [enabled, attempt]);
 
-  return pricing;
+  return { pricing, failed, reload };
 };
 
 const useItemPrice = (
-  pricing: TierPricing | undefined,
+  { pricing, failed, reload }: ReturnType<typeof usePricing>,
   item: PricedItem | undefined,
   catalogPrice: number
 ) => {
   const sku = Platform.OS === 'ios' ? item?.apple_product_id : undefined;
-  const { prices, failed } = useApplePrices(sku ? [sku] : []);
+  const { prices, failed: storeFailed } = useApplePrices(sku ? [sku] : []);
 
   const isComplimentary = pricing?.tier === PricingTier.COMPLIMENTARY && !!item;
-  const storePrice = sku ? applePriceLabel(prices[sku], failed) : undefined;
+  const storePrice = sku ? applePriceLabel(prices[sku], storeFailed) : undefined;
 
   let priceLabel: string | undefined;
-  if (!pricing) {
-    priceLabel = PENDING_PRICE_LABEL;
-  } else if (!isComplimentary) {
+  if (pricing && !isComplimentary) {
     priceLabel = storePrice ?? usdPriceLabel(item?.price ?? catalogPrice);
+  } else if (!pricing && !failed) {
+    priceLabel = PENDING_PRICE_LABEL;
   }
 
   return {
     pricing,
+    pricingFailed: failed,
+    reloadPricing: reload,
     isComplimentary,
     sku,
     priceLabel,
@@ -75,15 +100,15 @@ export const usePlanPrice = (
   catalogPrice: number = 0,
   enabled: boolean = true
 ) => {
-  const pricing = usePricing(enabled);
+  const state = usePricing(enabled);
   return useItemPrice(
-    pricing,
-    pricing?.plans[planId as CategoryPlan],
+    state,
+    state.pricing?.plans[planId as CategoryPlan],
     catalogPrice
   );
 };
 
 export const useUpgradePrice = (enabled: boolean = true) => {
-  const pricing = usePricing(enabled);
-  return useItemPrice(pricing, pricing?.upgrade, 0);
+  const state = usePricing(enabled);
+  return useItemPrice(state, state.pricing?.upgrade, 0);
 };

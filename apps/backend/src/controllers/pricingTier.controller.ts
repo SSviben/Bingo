@@ -11,6 +11,7 @@ import {
 import { AppError } from '../utils/error';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const START_GRACE_MS = 5 * 60 * 1000;
 
 const fail = (message: string, status: number) =>
   new AppError(new Error(message), status);
@@ -50,6 +51,9 @@ export const createPricingTierGrant = async (
     }
 
     const startsAt = starts_at ? new Date(starts_at) : new Date();
+    if (startsAt.getTime() < Date.now() - START_GRACE_MS) {
+      return next(fail('The start cannot be in the past', 400));
+    }
     const endsAt = duration_days
       ? new Date(startsAt.getTime() + duration_days * DAY_MS)
       : null;
@@ -82,7 +86,7 @@ export const updatePricingTierGrant = async (
 ) => {
   try {
     const id = req.params['id'] || '';
-    const { ends_at, note, user_ids } = req.body;
+    const { ends_at, end_now, note, user_ids } = req.body;
 
     const grant = await getGrantById(id);
     if (!grant) {
@@ -98,7 +102,7 @@ export const updatePricingTierGrant = async (
       return next(fail('One or more users were not found', 400));
     }
 
-    const endsAt = ends_at ? new Date(ends_at) : ends_at;
+    const endsAt = end_now ? new Date() : ends_at ? new Date(ends_at) : ends_at;
     if (endsAt && endsAt <= grant.starts_at) {
       return next(fail('The end must be after the start', 400));
     }

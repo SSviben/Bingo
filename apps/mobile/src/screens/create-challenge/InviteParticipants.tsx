@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -111,6 +111,8 @@ export const InviteParticipants: React.FC = () => {
     setLoading(false);
   };
 
+  const publishedChallenge = useRef<any>(null);
+
   const handleRemove = (participant: Participant) => {
     setParticipants((prev: Participant[]) =>
       prev.filter(p => p !== participant)
@@ -118,6 +120,13 @@ export const InviteParticipants: React.FC = () => {
   };
 
   const handlePublish = async () => {
+    if (publishedChallenge.current) {
+      navigation.navigate(SCREEN_NAMES._CREATE_CHALLENGE.PAY_CHALLENGE, {
+        challenge: publishedChallenge.current,
+      });
+      return;
+    }
+
     setPublishing(true);
     // Custom bingo cards: only name, color, count
     const customBingoCards = bingoCards
@@ -146,6 +155,7 @@ export const InviteParticipants: React.FC = () => {
     };
     try {
       const { data } = await createChallenge(challenge);
+      publishedChallenge.current = data;
 
       navigation.navigate(SCREEN_NAMES._CREATE_CHALLENGE.PAY_CHALLENGE, {
         challenge: data,

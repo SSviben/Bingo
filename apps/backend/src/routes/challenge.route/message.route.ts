@@ -1,6 +1,7 @@
 import { RequestHandler, Router } from 'express';
 import { getMessages, sendMessage } from '../../controllers/message.controller';
 import { authMiddleware } from '../../middleware/auth';
+import { requireMember } from '../../middleware/permissionHandler';
 import { default as requestValidator } from '../../middleware/requestValidator';
 import { upload } from '../../middleware/upload';
 import {
@@ -14,6 +15,7 @@ const router = Router({ mergeParams: true });
 router.get(
   '/',
   authMiddleware,
+  requireMember,
   requestValidator.params(getMessagesSchema),
   getMessages
 );
@@ -22,6 +24,7 @@ router.get(
 router.post(
   '/',
   authMiddleware,
+  requireMember,
   upload.single('image') as unknown as RequestHandler,
   requestValidator.body(createMessageSchema),
   sendMessage

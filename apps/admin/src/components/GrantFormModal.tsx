@@ -32,7 +32,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
   const [tier, setTier] = useState<GrantTier>('discounted');
   const [startsAt, setStartsAt] = useState('');
   const [hasEnd, setHasEnd] = useState(true);
-  const [durationDays, setDurationDays] = useState(15);
+  const [durationDays, setDurationDays] = useState('15');
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -42,6 +42,17 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
 
     if (!appliesToAll && users.length === 0) {
       setFormError('Select at least one user.');
+      return;
+    }
+
+    const days = Number(durationDays);
+    if (!grant && hasEnd && (!Number.isInteger(days) || days < 1)) {
+      setFormError('Duration must be a whole number of days, 1 or more.');
+      return;
+    }
+
+    if (!grant && startsAt && new Date(startsAt).getTime() < Date.now()) {
+      setFormError('The start cannot be in the past. Leave it empty to start now.');
       return;
     }
 
@@ -66,7 +77,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
             : { user_ids: users.map(user => user.id) }),
           tier,
           ...(startsAt && { starts_at: new Date(startsAt).toISOString() }),
-          ...(hasEnd && { duration_days: durationDays }),
+          ...(hasEnd && { duration_days: days }),
           ...(note.trim() && { note: note.trim() }),
         });
       }
@@ -150,7 +161,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
                   min="1"
                   value={durationDays}
                   disabled={!hasEnd}
-                  onChange={e => setDurationDays(parseInt(e.target.value) || 1)}
+                  onChange={e => setDurationDays(e.target.value)}
                   className={`${FIELD} disabled:opacity-50`}
                 />
                 <label className="flex items-center gap-2 mt-2 text-sm text-text-primary">

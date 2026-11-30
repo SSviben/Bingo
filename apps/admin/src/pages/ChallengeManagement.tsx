@@ -1,4 +1,4 @@
-import SortableTable, { SortableColumn, SortDirection } from '@/components/SortableTable';
+import SortableTable, { SortableColumn } from '@/components/SortableTable';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -37,14 +37,13 @@ const ChallengeManagement: React.FC = () => {
   useEffect(() => {
     if (error) setShowError(true);
   }, [error]);
-  const [sortColumn, setSortColumn] = useState<keyof Challenge | string | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
   const statusOptions: Array<{ value: ChallengeStatus | 'all'; label: string }> = [
     { value: 'all', label: 'All' },
     { value: 'active', label: 'Active' },
     { value: 'inactive', label: 'Inactive' },
     { value: 'finishing', label: 'Finishing' },
+    { value: 'finish', label: 'Finished' },
     { value: 'pending', label: 'Pending' },
     { value: 'unpaid', label: 'Unpaid' },
   ];
@@ -56,6 +55,7 @@ const ChallengeManagement: React.FC = () => {
       active: ['inactive', 'finishing'],
       inactive: ['active', 'finishing'],
       finishing: [],
+      finish: [],
     };
     return transitions[currentStatus] || [];
   };
@@ -65,6 +65,7 @@ const ChallengeManagement: React.FC = () => {
       active: 'bg-green-100 text-green-700',
       inactive: 'bg-gray-100 text-gray-700',
       finishing: 'bg-blue-100 text-blue-700',
+      finish: 'bg-gray-100 text-gray-700',
       pending: 'bg-yellow-100 text-yellow-700',
       unpaid: 'bg-red-100 text-red-700',
     };
@@ -117,16 +118,6 @@ const ChallengeManagement: React.FC = () => {
       setActionLoading(null);
     }
   }, [updateChallengeStatus]);
-
-  const handleSort = useCallback((columnKey: string, direction: SortDirection) => {
-    if (direction === null) {
-      setSortColumn(null);
-      setSortDirection(null);
-    } else {
-      setSortColumn(columnKey);
-      setSortDirection(direction);
-    }
-  }, []);
 
   const columns: SortableColumn<Challenge>[] = useMemo(
     () => [
@@ -395,9 +386,6 @@ const ChallengeManagement: React.FC = () => {
             columns={columns}
             keyExtractor={(challenge) => challenge.id}
             headerClassName="bg-gray-very-light"
-            sortColumn={sortColumn}
-            sortDirection={sortDirection}
-            onSort={handleSort}
           />
 
           {isLoading && (

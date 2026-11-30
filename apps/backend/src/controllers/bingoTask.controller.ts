@@ -49,7 +49,7 @@ export const addBingoTask = async (
 
     const customCardTasks: string[] = bingoCards.flatMap(
       (card: BingoCardAttributes) => {
-        const count = custom_cards.find(
+        const count = (custom_cards || []).find(
           (c: IBase) => c['title'] === card.name
         )?.count;
         return Array(count).fill(card.id);
@@ -57,7 +57,7 @@ export const addBingoTask = async (
     );
 
     const cardTask: string[] = shuffleArray([
-      ...default_cards,
+      ...(default_cards || []),
       ...customCardTasks,
     ]);
 

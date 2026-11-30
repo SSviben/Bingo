@@ -13,8 +13,12 @@ the payment-free complimentary path. This document describes the two payment rai
 1. The mobile app fetches plans (`GET /api/payment/plans`) and lets the organizer pay.
 2. **Stripe path:** client gets a PaymentIntent secret (`GET /api/payment/client-secret?challenge_id=`,
    which re-prices the intent to the organizer's current tier first), confirms
-   (`POST /api/payment/confirm`); Stripe later calls `POST /api/payment/webhook`
-   (`charge.succeeded`).
+   (`POST /api/payment/confirm`, which activates the challenge at once when the intent has
+   succeeded and the caller is its organizer); Stripe later calls `POST /api/payment/webhook`
+   (`charge.succeeded`), which activates it if the confirm call never arrived. For a Premium→Pro
+   upgrade the webhook reads the intent's metadata and completes the upgrade the same way, so an app
+   that dies between the charge and `/upgrade/confirm` does not leave the organizer charged and
+   still on Premium.
 3. **Apple IAP path (iOS):** the app buys via `react-native-iap` (`apps/mobile/src/services/iap.service.ts`)
    and sends the receipt to `POST /api/payment/apple/verify`. **Every iOS purchase entry point uses
    this path, never Stripe** — App Store Guideline 3.1.1 requires IAP for all in-app digital-content
@@ -63,14 +67,35 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
   `STRIPE_WEBHOOK_SECRET` is unset. Until 2026-08-05 there was no check at all, so a forged
   `charge.succeeded` naming a challenge's `payment_intent` activated it for free and injected an
   arbitrary `amount` into revenue.
-- **Apple receipts are single-use per challenge.** `verifyApplePayment` requires the caller to be the
-  organizer (403) and rejects a `transaction_id` already recorded against a different challenge (409).
-  Both were absent: because `createPayment` is idempotent, replaying one genuine receipt recorded
-  nothing new but still fell through to activation — one purchase unlocked unlimited challenges.
+- **Apple receipts are single-use per challenge**, and the organizer check (403) comes first. See
+  *Choosing the receipt entry* below.
+- **An upgrade confirm must be this challenge's upgrade.** `confirmChallengePlanUpgrade` requires the
+  PaymentIntent's metadata to carry `upgrade: 'true'` and this `challenge_id` (both written by
+  `upgradeChallengeToPro`), and refuses an `UNPAID` challenge. A succeeded intent alone proves
+  nothing: the challenge's own purchase intent is also a succeeded intent.
+- **Changing the start day never activates an unpaid challenge.** `updateChallenge`'s "starts today,
+  so start the week now" branch runs only for `PENDING` / `ACTIVE` / `INACTIVE` challenges.
 
 > **Deploy requirement:** `STRIPE_WEBHOOK_SECRET` must be set on `backend-stage` and `backend-prod`
 > (Stripe dashboard → Developers → Webhooks → *Signing secret*, `whsec_…`). Without it every webhook
 > 500s and **no Stripe payment can activate a challenge**. Apple IAP is unaffected.
+
+## Choosing the receipt entry (`applePurchase.service.ts`)
+A StoreKit receipt lists every consumable transaction the device has not finished, so it can hold
+more than the purchase just made. `selectApplePurchase(purchases, challenge)` decides which entry, if
+any, pays for this challenge:
+
+1. Take the entries that are this app's products for the challenge's plan
+   (`listApplePurchaseMatches`), newest first.
+2. Skip any entry whose `transaction_id` is already recorded in `payments`, noting whether it was
+   recorded for **this** challenge (`alreadyApplied`) or another one (`usedElsewhere`).
+3. Of the unrecorded entries, take the first that is eligible: a plan product only when the
+   challenge is `UNPAID`; an upgrade product only when the challenge is a paid Premium one.
+
+`verifyApplePayment` then answers: a selected entry → record it and activate or upgrade; none, but
+`alreadyApplied` → **200** with `type: 'already_applied'` and no state change (so a retry or a restore
+still lets the app finish the transaction); none, but `usedElsewhere` → **409**; otherwise **400**.
+Looking past used entries is what keeps an old unfinished transaction from blocking a new purchase.
 
 ## Apple receipt verification (`appleIap.service.ts`)
 - `verifyAppleReceipt(receiptData)` posts the base64 receipt to Apple's **production**
@@ -79,22 +104,14 @@ listed as `challenge: null`. Apple rows created **before** `034` cannot be recov
 - `APPLE_IAP_SHARED_SECRET` is sent as `password` (required for auto-renewable subs; harmless here).
 
 ## Edge cases
-- **Idempotency: `activateChallengeAfterPayment` is safe to call more than once** (guard added
-  2026-08-05). It reads the challenge's status into `wasAlreadyActive` **before** writing the new
-  status, then gates the weigh-in message on `!wasAlreadyActive`. The guard is on the *transition*,
-  not the resulting state — checking `updatedChallenge.status === ACTIVE` after the write is always
-  true and was the original bug. The other two effects need no guard: the `ACTIVE`/`PENDING` write is
-  naturally idempotent, and the first-bingo-task start is already gated on `status === Ready`.
-
-  This matters on **both** entry points, not just webhooks: Stripe retries `charge.succeeded` on any
-  non-2xx and may deliver an event more than once, and `POST /api/payment/apple/verify` is
-  **client-callable**, so an app-side retry, a double tap, or a relaunch that re-verifies a stored
-  receipt calls it again.
-
-  One limit remains: **not race-safe.** The guard reads state before the write, so two *concurrent*
-  activations could both observe non-`ACTIVE`. Sequential retries — the realistic case — are covered;
-  full safety needs a conditional `UPDATE … WHERE status != 'ACTIVE'` branching on the affected-row
-  count.
+- **Activation happens once, from `UNPAID` only.** `activateChallengeAfterPayment` calls
+  `activateUnpaidChallenge`, a single `UPDATE challenges SET status, activated_at WHERE id = … AND
+  status = 'unpaid'`. If no row matches, the challenge was already activated and the function returns
+  without notifying, starting a bingo task or posting the weigh-in prompt. This is what makes every
+  caller safe to repeat — Stripe redelivers `charge.succeeded`, `POST /api/payment/confirm` and
+  `POST /api/payment/apple/verify` are client-callable — and it is safe at any distance in time: a
+  replay weeks later cannot move a running or finished challenge back to `PENDING`. Because the
+  condition is in the `WHERE`, two concurrent activations cannot both win.
 - **Payment rows are deduplicated by `(stripe_payment_id, type)`** (constraint
   `payments_stripe_payment_id_type_unique`, migration `033`). `createPayment` catches Sequelize's
   `UniqueConstraintError`, looks the existing row up and returns it, so recording a payment is
@@ -212,9 +229,9 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
 - **Backend** (`constants/plan.ts`) re-exports `PaymentPlans` unchanged and rebuilds the product IDs
   by layering `APPLE_IAP_PREMIUM_ID` / `APPLE_IAP_PRO_ID` / `APPLE_IAP_UPGRADE_ID` env overrides on
   the package defaults (so deployments can point at different App Store Connect products).
-- **Mobile** no longer hardcodes which product to buy: purchase screens take the product ID from
-  `GET /api/payment/pricing`. `config/index.ts` keeps the canonical strings only for the offline
-  fallback (`STANDARD_PRICING`) and for restore-purchase matching.
+- **Mobile** does not hardcode which product to buy: purchase screens take the product ID from
+  `GET /api/payment/pricing`. `config/index.ts` keeps the canonical strings only for
+  restore-purchase matching.
 
 ## Displayed price on iOS uses Apple's StoreKit price, not the USD catalogue
 `PaymentPlans` prices are always `'USD'` cents — that's what Stripe charges on Android, but it is

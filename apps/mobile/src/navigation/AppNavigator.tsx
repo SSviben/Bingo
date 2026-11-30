@@ -57,7 +57,10 @@ export const AppNavigator = () => {
     ) {
       const currentRoute = navigationRef.getCurrentRoute();
       if (currentRoute?.name !== SCREEN_NAMES.AUTH) {
-        navigationRef.navigate(SCREEN_NAMES.AUTH as never);
+        navigationRef.reset({
+          index: 0,
+          routes: [{ name: SCREEN_NAMES.AUTH as never }],
+        });
       }
     }
   }, [

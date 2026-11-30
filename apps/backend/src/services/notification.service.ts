@@ -32,7 +32,7 @@ export const sendMessageNotification = async (
     const isSystemMessage = senderId === 'System';
 
     const [participants, challenge, sender] = await Promise.all([
-      getParticipants(undefined, challengeId),
+      getParticipants(undefined, challengeId, undefined, true),
       getChallengeById(challengeId),
       isSystemMessage ? Promise.resolve(null) : getUserById(senderId),
     ]);

@@ -154,6 +154,22 @@ export const signin = async (
   }
 };
 
+const claimUnverifiedAccount = async (
+  user: { id: string; activated: boolean },
+  provider: AuthProvider
+) => {
+  if (user.activated) {
+    return;
+  }
+
+  await updateUser(user.id, {
+    activated: true,
+    auth_provider: provider,
+    password: null,
+  } as never);
+  user.activated = true;
+};
+
 // Sign in with google
 export const signinWithGoogle = async (
   req: Request,
@@ -190,6 +206,7 @@ export const signinWithGoogle = async (
       push_reminders: true,
       activated: true,
     });
+    await claimUnverifiedAccount(user, AuthProvider.GOOGLE);
 
     const token = generateToken(user.id);
     const refreshToken = generateRefreshToken(user.id);
@@ -216,13 +233,11 @@ export const signinWithApple = async (
   next: NextFunction
 ) => {
   try {
-    const { identityToken, fullName, email: emailFromBody } = req.body;
+    const { identityToken, fullName } = req.body;
 
     const applePayload = await verifyAppleToken(identityToken);
 
-    // Apple includes the email claim in the identity token; on first sign-in the
-    // client may also pass it explicitly. Fall back to the body value if needed.
-    const email = String(applePayload?.email || emailFromBody || '');
+    const email = String(applePayload?.email || '');
 
     if (!email) {
       return next(
@@ -251,6 +266,7 @@ export const signinWithApple = async (
       push_reminders: true,
       activated: true,
     });
+    await claimUnverifiedAccount(user, AuthProvider.APPLE);
 
     const token = generateToken(user.id);
     const refreshToken = generateRefreshToken(user.id);

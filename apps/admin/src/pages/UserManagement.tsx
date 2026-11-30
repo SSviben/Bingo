@@ -166,18 +166,13 @@ const UserManagement: React.FC = () => {
     []
   );
 
-  if (error) {
-    return (
-      <div className="p-6">
-        <div className="bg-red-50 border-l-4 border-error text-error px-4 py-3 rounded-md">
-          Error: {error}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="p-6">
+      {error && (
+        <div className="bg-red-50 border-l-4 border-error text-error px-4 py-3 rounded-md mb-6">
+          Error: {error}
+        </div>
+      )}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-primary-blue">User Management</h1>
         <div className="flex space-x-4">

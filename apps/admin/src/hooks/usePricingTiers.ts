@@ -8,6 +8,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const GRANTS_KEY = ['pricing-tier-grants'];
+const REFRESH_MS = 60 * 1000;
 
 export const grantStatus = (
   grant: PricingTierGrant,
@@ -25,6 +26,7 @@ export const usePricingTiers = () => {
   const grantsQuery = useQuery({
     queryKey: GRANTS_KEY,
     queryFn: () => pricingTierService.getGrants(),
+    refetchInterval: REFRESH_MS,
   });
 
   const createGrant = useMutation({
@@ -44,17 +46,11 @@ export const usePricingTiers = () => {
     onSuccess: refresh,
   });
 
-  const failure =
-    grantsQuery.error ||
-    createGrant.error ||
-    updateGrant.error ||
-    deleteGrant.error;
-
   return {
     grants: grantsQuery.data ?? [],
     isLoading: grantsQuery.isLoading,
     isSaving: createGrant.isPending || updateGrant.isPending,
-    error: failure instanceof Error ? failure.message : null,
+    error: grantsQuery.error instanceof Error ? grantsQuery.error.message : null,
     createGrant: createGrant.mutateAsync,
     updateGrant: updateGrant.mutateAsync,
     deleteGrant: deleteGrant.mutateAsync,

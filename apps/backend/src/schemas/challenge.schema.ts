@@ -19,7 +19,9 @@ export const createChallengeSchema = Joi.object({
       Joi.object({
         title: Joi.string().required(),
         color: Joi.string().required(),
-        count: Joi.number().required(),
+        font_color: Joi.string().allow('', null).optional(),
+        font_name: Joi.string().allow('', null).optional(),
+        count: Joi.number().integer().min(1).max(24).required(),
       })
     )
     .optional(),
@@ -47,6 +49,6 @@ export const updateChallengeSchema = Joi.object({
 // Update challenge status schema
 export const updateChallengeStatusSchema = Joi.object({
   status: Joi.string()
-    .valid('active', 'inactive', 'finish', 'pending', 'unpaid')
+    .valid('active', 'inactive', 'finish', 'finishing', 'pending', 'unpaid')
     .required(),
 });

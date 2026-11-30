@@ -4,6 +4,8 @@ import { useAuthStore, useChallengesStore, useFirebaseAuthStore } from '../store
 
 const DEBOUNCE_MS = 500;
 
+const INITIAL_SNAPSHOT_WINDOW_MS = 3000;
+
 export const useChallengeUpdates = () => {
   const { activeChallenges, fetchChallenges } = useChallengesStore();
   const { user } = useAuthStore();
@@ -54,8 +56,14 @@ export const useChallengeUpdates = () => {
       // Firebase onValue fires once immediately with the current snapshot.
       // Drop that first call — we only want to react to genuine updates.
       let initialFire = true;
+      const subscribedAt = Date.now();
       const unsubscribe = subscribeToChallengeUpdate(id, () => {
-        if (initialFire) { initialFire = false; return; }
+        if (initialFire) {
+          initialFire = false;
+          if (Date.now() - subscribedAt < INITIAL_SNAPSHOT_WINDOW_MS) {
+            return;
+          }
+        }
         scheduleFetch();
       });
       subscriptions.set(id, unsubscribe);

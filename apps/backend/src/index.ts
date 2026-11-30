@@ -34,6 +34,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan('combined'));
 
 // Rate limiting
+app.set('trust proxy', 1);
 app.use(rateLimiter);
 
 // Setup routes
@@ -58,6 +59,10 @@ async function startServer() {
     process.exit(1);
   }
 }
+
+process.on('unhandledRejection', reason => {
+  console.error('Unhandled promise rejection:', reason);
+});
 
 startServer();
 

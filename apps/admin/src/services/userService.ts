@@ -8,6 +8,7 @@ class UserService {
     pageNumber?: number;
     pageSize?: number;
     search?: string;
+    role?: 'user' | 'admin';
   }): Promise<{
     users: User[];
     pagination: {
@@ -33,6 +34,9 @@ class UserService {
     }
     if (params?.search) {
       queryParams.append('search', params.search);
+    }
+    if (params?.role) {
+      queryParams.append('role', params.role);
     }
 
     const queryString = queryParams.toString();

@@ -1,5 +1,6 @@
 import { Op, Order } from 'sequelize';
 import { User } from '../../database/models';
+import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import { Role, UserAttributes, UserCreationAttributes } from '../../interfaces';
 
 export interface GetUsersQueryParams {
@@ -8,6 +9,7 @@ export interface GetUsersQueryParams {
   pageNumber?: number;
   pageSize?: number;
   search?: string;
+  role?: Role;
 }
 
 export interface GetUsersResult {
@@ -63,6 +65,7 @@ export const getUsers = async (params?: GetUsersQueryParams): Promise<GetUsersRe
     pageNumber = 1,
     pageSize = 10,
     search,
+    role,
   } = params || {};
 
   const validSortFields = [
@@ -114,7 +117,11 @@ export const getUsers = async (params?: GetUsersQueryParams): Promise<GetUsersRe
     };
   }
 
-  const { count, rows } = await User.findAndCountAll(findOptions as never);
+  const { count, rows } = await User.findAndCountAll({
+    ...findOptions,
+    where: { ...findOptions.where, ...(role && { role }) },
+    attributes: { exclude: PRIVATE_USER_FIELDS },
+  } as never);
 
   const totalPages = Math.ceil(count / limit);
 

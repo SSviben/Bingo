@@ -3,6 +3,7 @@ import { updateProgress } from '../services';
 import { playCompleteCardSound } from '../services/sound.service';
 import { useChallengesStore } from '../store';
 import { BingoCard } from '../types';
+import { useToast } from './useToast';
 
 interface UseBingoProgressProps {
   bingoCardsData: BingoCard[];
@@ -20,6 +21,7 @@ export const useBingoProgress = ({
   currentWeek,
 }: UseBingoProgressProps) => {
   const { selectedChallenge } = useChallengesStore();
+  const { showToast } = useToast();
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [showCelebrationModal, setShowCelebrationModal] = useState(false);
   const [showCardFullModal, setShowCardFullModal] = useState(false);
@@ -89,11 +91,20 @@ export const useBingoProgress = ({
         }
       }
 
-      const { current_progress } = await updateProgress(
-        selectedChallenge?.id as string,
-        cardId,
-        action
-      );
+      let current_progress: any;
+      try {
+        ({ current_progress } = await updateProgress(
+          selectedChallenge?.id as string,
+          cardId,
+          action
+        ));
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'Could not update the card',
+          'error'
+        );
+        return;
+      }
       const _cardData = bingoCardsData.map((card, index) => {
         return {
           ...card,

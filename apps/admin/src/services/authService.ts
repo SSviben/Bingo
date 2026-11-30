@@ -20,7 +20,9 @@ class AuthService {
       const errorData = await response.json().catch(() => ({
         message: 'An error occurred',
       }));
-      throw new Error(errorData.message || 'Request failed');
+      throw new Error(
+        errorData.error?.message || errorData.message || 'Request failed'
+      );
     }
 
     return response.json();

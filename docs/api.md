@@ -12,14 +12,17 @@ behavior is in `docs/features/*.md`.
 - **Auth:** JWT Bearer. Protected routes use `authMiddleware` (`Authorization: Bearer <accessToken>`),
   which verifies the token and loads `req.user`. Tokens are issued by `/api/auth/*`
   (access `24h`, refresh `7d` by default — see `docs/features/user-auth.md`).
+- **Membership:** `requireMember` gates every play endpoint under `/api/challenge/:challenge_id`
+  (`bingo-task` GET, `progress`, `message`, `measure`, `leaderboard`, `my-profile`): the caller must
+  have a participant row with status `joined` or `finished`, otherwise 403.
 - **Roles:** `requireUserRole([Role.ADMIN|USER])` gates admin/user endpoints; `requireParticipantRole([
   ParticipantRole.ORGANIZER|PARTICIPANT])` gates per-challenge actions (loads the caller's participant
   row for `:challenge_id`).
 - **Validation:** Joi schemas (`src/schemas`) via `express-joi-validation` (`requestValidator.body|query|
   params`); failures return 4xx.
 - **Response envelope:** most handlers return `{ message, data }`; list endpoints add a sibling
-  `pagination` (`{ total, page, limit, totalPages }`). Errors return `{ message, error? }` via the
-  central `errorHandler`.
+  `pagination` (`{ total, page, limit, totalPages }`). Errors return `{ error: { message, statusCode } }`
+  via the central `errorHandler` — there is no top-level `message` on an error.
 - **Cross-cutting:** Helmet, CORS (open `cors()`), compression, Morgan, global rate limiter
   (`RATE_LIMIT_MAX_REQUESTS` default 100 per `RATE_LIMIT_WINDOW_MS` default 15 min, per IP).
   `POST /api/payment/webhook` gets `express.raw` **before** the global `express.json()` so its
@@ -72,11 +75,11 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | GET | `/profile` | user | `getProfile` |
 | GET | `/search` | user | `searchUser` |
 | GET | `/image-url` | user | `getImageUrl` |
-| GET | `/` | admin | `getAllUsers` |
+| GET | `/` | admin | `getAllUsers` — query `sort`, `desc`, `pageNumber`, `pageSize`, `search`, `role` (`user`/`admin`). Never returns `password` or `fcm_token`. |
 | PATCH | `/profile` | user | `updateProfile` |
 | DELETE | `/remove-image` | user | `removeImage` |
 | DELETE | `/me` | user | `deleteMyAccount` |
-| DELETE | `/:id` | admin | `deleteUserById` |
+| DELETE | `/:id` | admin | `deleteUserById` — 403 when the id is the caller's own account. |
 
 ## `/api/pricing-tier` (`pricingTier.route.ts`)
 Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.md`.
@@ -84,8 +87,8 @@ Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.m
 | Method | Path | Auth | Controller |
 |---|---|---|---|
 | GET | `/grants` | admin | `getPricingTierGrants` — every grant with its `users` (`id`, `email`, `first_name`, `last_name`), newest start first |
-| POST | `/grants` | admin | `createPricingTierGrant` — body: `tier` (`discounted`/`complimentary`), **either** `applies_to_all: true` **or** `user_ids` (non-empty UUID array; both → 400), optional `starts_at` (ISO, default now), `duration_days` (omit for no end), `note`. Unknown user id → 400 |
-| PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
+| POST | `/grants` | admin | `createPricingTierGrant` — body: `tier` (`discounted`/`complimentary`), **either** `applies_to_all: true` (a real boolean) **or** `user_ids` (non-empty UUID array; both → 400), optional `starts_at` (ISO, default now; not in the past), `duration_days` (1–3650; omit for no end), `note`. Unknown user id → 400 |
+| PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `end_now: true` (ends it at the server's time; not together with `ends_at`), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
 | DELETE | `/grants/:id` | admin | `deletePricingTierGrant` — only before `starts_at`; a started grant is ended via PATCH (400 otherwise) |
 
 ## `/api/challenge-category`, `/api/bingo-card`
@@ -100,8 +103,8 @@ Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.m
 ## `/api/payment` (`payment.route.ts`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). |
-| GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). Query: `challenge_id` **or** `payment_intent_id` (legacy clients). For an `UNPAID` challenge organized by the caller the intent is first re-priced to the organizer's current pricing tier and replaced if the amount changed, so the returned `payment_intent_id` may differ from the stored one. **409** when nothing is owed (complimentary), **403** for a `challenge_id` the caller cannot pay, **404** unknown challenge. |
+| POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). When the intent has succeeded and belongs to an unpaid challenge the caller organizes, the challenge is activated here. `data` carries `success` and `error` alongside the intent fields. |
+| GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). Query: `challenge_id` **or** `payment_intent_id` (legacy clients). For an `UNPAID` challenge organized by the caller the intent is first re-priced to the organizer's current pricing tier and replaced if the amount changed, so the returned `payment_intent_id` may differ from the stored one. **409** when nothing is owed (complimentary), **403** unless the challenge or intent belongs to a challenge the caller organizes, **404** unknown challenge. |
 | GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`) — the standard-price catalogue, the same for every user. |
 | GET | `/pricing` | user | The caller's `TierPricing`: `tier`, `currency`, `plans.{premium,pro}` and `upgrade`, each `{ price (cents), apple_product_id? }`. No Apple ids for `complimentary`. |
 | POST | `/complimentary` | user — **must be the challenge's organizer** (403), and the organizer's tier must be `complimentary` (403) | `activateComplimentary` (`complimentarySchema`): `challenge_id`, `action`. `purchase` activates an `UNPAID` challenge; `upgrade` moves a paid Premium challenge to Pro. 400 when the challenge is in the wrong state. |

@@ -14,7 +14,11 @@ import {
 import { getLeaderboard } from '../../controllers/leaderboard.controller';
 import { ParticipantRole, Role } from '../../interfaces';
 import { authMiddleware } from '../../middleware/auth';
-import { requireParticipantRole, requireUserRole } from '../../middleware/permissionHandler';
+import {
+  requireMember,
+  requireParticipantRole,
+  requireUserRole,
+} from '../../middleware/permissionHandler';
 import requestValidator from '../../middleware/requestValidator';
 import {
   createChallengeSchema,
@@ -55,7 +59,12 @@ router.post(
   requestValidator.body(createChallengeSchema),
   createChallenge
 );
-router.get('/:challenge_id/my-profile', authMiddleware, getMyProfile);
+router.get(
+  '/:challenge_id/my-profile',
+  authMiddleware,
+  requireMember,
+  getMyProfile
+);
 router.patch(
   '/:challenge_id',
   authMiddleware,
@@ -84,6 +93,7 @@ router.post(
 router.get(
   '/:challenge_id/leaderboard/:week_number/:measure_type',
   authMiddleware,
+  requireMember,
   getLeaderboard
 );
 

@@ -58,11 +58,11 @@ BingoCard.init(
     },
     font_color: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
     font_name: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
   },
   {

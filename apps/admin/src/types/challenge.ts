@@ -5,7 +5,13 @@ export interface ChallengeCategory {
   updated_at?: string;
 }
 
-export type ChallengeStatus = 'active' | 'inactive' | 'finishing' | 'pending' | 'unpaid';
+export type ChallengeStatus =
+  | 'active'
+  | 'inactive'
+  | 'finishing'
+  | 'finish'
+  | 'pending'
+  | 'unpaid';
 
 export type ChallengePlan = 'premium' | 'pro' | 'free' | 'basic';
 

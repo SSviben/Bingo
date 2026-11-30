@@ -5,9 +5,9 @@ period of time — to one or more selected users, or to all users (a sale). The 
 anything in the app. It is the only discount mechanism, on both platforms.
 
 > **Verification status.** Typecheck and lint pass for backend, admin and mobile, and the price /
-> product-matching functions were exercised by a throwaway script. **Not yet done:** migration `035`
-> has not been run against any database, and nothing has been exercised against a live backend,
-> Stripe, StoreKit, a browser or a device. `[UNKNOWN — needs verification]` until that happens.
+> receipt-matching functions were exercised by a throwaway script. **Not yet done:** migrations `035`
+> and `036` have not been run against any database, and nothing has been exercised against a live
+> backend, Stripe, StoreKit, a browser or a device. `[UNKNOWN — needs verification]` until then.
 
 ## Why
 
@@ -92,10 +92,12 @@ Pure pricing logic plus the one DB-backed resolver.
 - `buildTierPricing(tier)` — the `TierPricing` payload. Apple product IDs come from
   `constants/plan.ts`: the standard set, the discounted set, or none for `complimentary` (so a
   comped iOS client has nothing to buy).
-- `matchApplePurchase(purchases, plan)` — finds the receipt entry to honour. It builds the pricing
-  for `standard` and `discounted` and looks first for either **upgrade** product, then for either
-  tier's product for the challenge's plan (upgrade-first is the pre-existing precedence). Returns the
-  purchase, whether it is an upgrade, the tier, and the amount to record. It does **not** consult the
+- `listApplePurchaseMatches(purchases, plan)` — every receipt entry that is one of this app's
+  products for the challenge's plan (either tier's plan product, or either upgrade product), each
+  with whether it is an upgrade, its tier and the amount to record. Entries are deduplicated by
+  `transaction_id`, because Apple can list one transaction in both `in_app` and
+  `latest_receipt_info`. Which entry is honoured is decided by `applePurchase.service.ts`
+  (`docs/features/challenge-payments.md` § *Choosing the receipt entry*). It does **not** consult the
   organizer's current tier — see *Edge cases*.
 - `PRICING_CURRENCY` — `'USD'`.
 
@@ -108,17 +110,23 @@ Pure pricing logic plus the one DB-backed resolver.
 - `deleteGrant`, `countUsersByIds` (used to reject unknown user IDs).
 
 ### `services/paymentIntent.service.ts`
-- `replacePaymentIntent(challenge, planId, amount)` — mints a PaymentIntent and cancels the
-  challenge's previous one (a failed cancel is logged, not fatal). Shared with `repricePlanChange`.
+- `mintPaymentIntent(challenge, planId, amount)` — creates a PaymentIntent; shared with
+  `repricePlanChange`.
+- `cancelPaymentIntentQuietly(id)` — cancels an intent; a failure is logged, not thrown.
 - `syncPaymentIntent(challenge)` — the pay-time evaluation for Stripe. Resolves the organizer's tier
-  and price; returns a 409 error if nothing is owed; otherwise returns the existing intent when it is
-  already `succeeded`/`processing` or already at the right amount, and only then replaces it, writing
-  the new `payment_intent_id` and `pricing_tier` to the challenge.
+  and price and returns a 409 error if nothing is owed. It returns the existing intent when that is
+  `succeeded`/`processing`, or when it has the right amount and is not `canceled`. Otherwise it
+  replaces it in an order that can never leave the challenge on a dead intent: mint the new one, then
+  `swapChallengePaymentIntent` (an `UPDATE … WHERE payment_intent_id = <the one we read>`), and only
+  then cancel the old one. If the swap matches no row, another request replaced the intent first: the
+  intent just minted is cancelled and the challenge's current one is returned, so two simultaneous
+  requests cannot each hand out a payable intent.
 
 ### `services/challengePlan.service.ts`
-`repricePlanChange` now prices the new plan at the organizer's tier and reuses
-`replacePaymentIntent`. For a complimentary organizer it mints nothing and leaves the old intent in
-place; `syncPaymentIntent` corrects a stale intent if the organizer ever has to pay.
+`repricePlanChange` prices the new plan at the organizer's tier and mints the new intent with
+`mintPaymentIntent`. It does not cancel the old one: `updateChallenge` cancels it only after the new
+id has been saved. For a complimentary organizer it mints nothing and leaves the old intent in place;
+`syncPaymentIntent` corrects a stale intent if the organizer ever has to pay.
 
 ### Controllers and routes
 - `controllers/pricing.controller.ts`
@@ -130,9 +138,10 @@ place; `syncPaymentIntent` corrects a stale intent if the organizer ever has to 
     steps as `confirmChallengePlanUpgrade`.
 - `controllers/pricingTier.controller.ts` + `routes/pricingTier.route.ts` (`/api/pricing-tier`, all
   admin) — `getPricingTierGrants`, `createPricingTierGrant` (dedupes `user_ids`, rejects unknown IDs,
-  `ends_at = starts_at + duration_days × 24 h` or null), `updatePricingTierGrant` (rejects `user_ids`
-  on an all-users grant and an `ends_at` not after `starts_at`), `deletePricingTierGrant` (only
-  before `starts_at`).
+  `ends_at = starts_at + duration_days × 24 h` or null, rejects a `starts_at` more than five minutes
+  in the past), `updatePricingTierGrant` (rejects `user_ids` on an all-users grant and an `ends_at`
+  not after `starts_at`; `end_now: true` ends the grant at the **server's** clock),
+  `deletePricingTierGrant` (only before `starts_at`).
 - `controllers/challenge.controller.ts`
   - `createChallenge` resolves the tier for paid plans and prices the PaymentIntent with it. **When
     the price is 0 no intent is created and the challenge is created `ACTIVE`/`PENDING` directly**,
@@ -141,10 +150,11 @@ place; `syncPaymentIntent` corrects a stale intent if the organizer ever has to 
   - `upgradeChallengeToPro` prices the upgrade intent by tier and returns 409 when nothing is owed.
 - `controllers/payment.controller.ts`
   - `getClientSecret` accepts `challenge_id` (new clients) or `payment_intent_id` (old clients). When
-    it resolves to an `UNPAID` challenge organized by the caller it runs `syncPaymentIntent`;
-    otherwise it falls back to the plain intent lookup.
-  - `verifyApplePayment` uses `matchApplePurchase`, records the matched amount and, for a purchase,
-    writes the matched tier to `challenges.pricing_tier`.
+    it resolves to an `UNPAID` challenge organized by the caller it runs `syncPaymentIntent`.
+    Otherwise it returns the plain intent only when the intent belongs to a challenge the caller
+    organizes, and 403 in every other case.
+  - `verifyApplePayment` picks the receipt entry with `selectApplePurchase`, records the matched
+    amount and, for a purchase, writes the matched tier to `challenges.pricing_tier`.
 - `schemas/pricingTier.schema.ts`, `schemas/payment.schema.ts` (`getClientSecretSchema` now requires
   one of the two ids; `complimentarySchema`).
 - `constants/plan.ts` + `config/env.ts` — discounted product IDs with optional env overrides
@@ -159,14 +169,18 @@ Endpoint list and auth: `docs/api.md`.
 - `pages/PricingTiers.tsx` (`/pricingtiers`, sidebar "Pricing Tiers") — table of grants: target
   ("All users", one email, or "N users" that expands to the list), tier, start, end, note, status.
   Actions by status: **Edit users** (selected-users grants not yet ended), **End now** (active —
-  `PATCH` with `ends_at = now`), **Delete** (scheduled).
+  `PATCH` with `end_now: true`, so the end time is the server's), **Delete** (scheduled). A failed
+  action shows in a banner that the next action clears.
 - `components/GrantFormModal.tsx` — create form (tier, selected users / all users, optional start,
   duration in days or "No end date", note) and, when given a `grant`, an edit-users-only form.
-  Creating a complimentary grant for all users asks for an explicit `confirm`.
-- `components/UserPicker.tsx` — multi-select: a 300 ms debounced search against `GET /api/user`
-  (20 results), a checkbox list, and removable chips for the selection.
-- `hooks/usePricingTiers.ts` — TanStack Query: one `useQuery` for the list and three mutations that
-  invalidate it. Also exports `grantStatus(grant)` → `scheduled` / `active` / `ended`, derived from
+  The duration is kept as text and validated on submit (a whole number, 1 or more), and a start in
+  the past is refused. Creating a complimentary grant for all users asks for an explicit `confirm`.
+- `components/UserPicker.tsx` — multi-select: a 300 ms debounced search against
+  `GET /api/user?role=user` (20 results; admin accounts are excluded because a grant on one has no
+  effect), a checkbox list, and removable chips for the selection. Enter in the search box is
+  swallowed so it cannot submit the surrounding form.
+- `hooks/usePricingTiers.ts` — TanStack Query: one `useQuery` for the list (refetched every 60 s so
+  statuses move as time passes) and three mutations that invalidate it. Also exports `grantStatus(grant)` → `scheduled` / `active` / `ended`, derived from
   the window on the client.
 - `services/pricingTierService.ts`, `types/pricingTier.ts`.
 - `pages/ChallengeManagement.tsx` — "Pricing Tier" column, next to the "Promo Code" column that
@@ -176,28 +190,34 @@ Endpoint list and auth: `docs/api.md`.
 
 - `services/payment.service.ts` — `getPricing()` (undefined on failure), `getClientSecret(challengeId)`
   (now returns `{ client_secret, payment_intent_id }`), `activateComplimentary(challengeId, action)`.
-- `config/index.ts` — `STANDARD_PRICING` (a `TierPricing` built from the domain constants, used when
-  the pricing request fails), `APPLE_IAP_PLAN_BY_PRODUCT_ID` and `APPLE_IAP_UPGRADE_PRODUCT_IDS`
+- `config/index.ts` — `APPLE_IAP_PLAN_BY_PRODUCT_ID` and `APPLE_IAP_UPGRADE_PRODUCT_IDS`
   (standard **and** discounted, for restore). Purchase screens never read product IDs from here;
   they take them from the server.
 - `hooks/usePricing.ts`
-  - `usePricing(enabled)` — fetches the caller's `TierPricing` on mount, and again whenever
-    `enabled` flips true (the modals pass `visible`, so each opening re-reads the tier). `undefined`
-    while loading; `STANDARD_PRICING` if the request fails.
+  - `usePricing(enabled)` — returns `{ pricing, failed, reload }`. It fetches the caller's
+    `TierPricing` on mount, whenever `enabled` flips true (the modals pass `visible`, so each opening
+    re-reads the tier) and whenever `reload()` is called. A failed request is retried twice (after
+    1 s and 3 s). **There is no fallback to standard prices:** if all three attempts fail, `pricing`
+    stays `undefined` and `failed` becomes true. Guessing the tier would sell a discounted or
+    complimentary iOS organizer the full-price product.
   - `usePlanPrice(planId, catalogPrice, enabled)` / `useUpgradePrice(enabled)` — wrap `usePricing`
-    and `useApplePrices` and return `{ pricing, isComplimentary, sku, priceLabel, isPricePending }`.
-    `priceLabel` is `"…"` while pricing is loading, `undefined` for a complimentary item (**no price
-    is rendered at all**), otherwise StoreKit's label on iOS or `"$12.99 USD"` from the server price.
-    `sku` is iOS-only.
+    and `useApplePrices` and return `{ pricing, pricingFailed, reloadPricing, isComplimentary, sku,
+    priceLabel, isPricePending }`. `priceLabel` is `"…"` while pricing is loading, `undefined` for a
+    complimentary item or after a failure (**no price is rendered at all**), otherwise StoreKit's
+    label on iOS or `"$12.99 USD"` from the server price. `sku` is iOS-only.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
-  user.
+  user or when pricing could not be loaded.
 - `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx` —
   `handlePayNow`: complimentary → `activateComplimentary(…, 'purchase')`;
   iOS → Apple IAP with the server-chosen SKU; Android → `getClientSecret(challenge.id)` immediately
   before presenting the sheet, then `confirmPayment` with the returned `payment_intent_id`. The
-  button reads "Activate Challenge" / "Activate" for a complimentary organizer and stays in its
-  loading state until pricing has loaded.
+  button reads "Activate Challenge" / "Activate" for a complimentary organizer, stays in its loading
+  state until pricing has loaded, and becomes "Try Again" (calling `reloadPricing`) if pricing could
+  not be loaded. A rejected activation or a missing intent also calls `reloadPricing`, so a tier that
+  changed while the screen was open is picked up. `PayChallenge` keeps an `isPaid` flag set on
+  success: the screen stays mounted under the Dashboard, and without the flag a back-swipe would
+  return to a live "Pay Now".
 - `components/play-challenge/UpgradeToProModal.tsx` — `useUpgradePrice(visible)`; complimentary →
   `activateComplimentary(…, 'upgrade')` with the price tag and the "pay only the difference" note
   hidden.
@@ -222,7 +242,9 @@ characters, later ones exactly 12. Dropping both is a separate decision.
 - **Apple verify accepts either tier's product regardless of the organizer's current tier.** A
   purchase made in the last minute of a sale and verified after it ends is a real payment and must
   activate the challenge. The consequence is that a tampered client could buy the discounted product
-  without holding a grant; it still pays Apple, so this is accepted.
+  without holding a grant; it still pays Apple, so this is accepted. What is **not** accepted is
+  crossing plans: an upgrade product only counts on a paid Premium challenge, and a plan product only
+  on an unpaid challenge of that plan.
 - **Old app versions.** `GET /api/payment/plans` is unchanged, so old builds keep working. An old iOS
   build keeps buying the standard products, so a discounted user on it pays full price. An old
   Android build is charged the correct tier price (the server prices the intent) but displays the
@@ -237,9 +259,12 @@ characters, later ones exactly 12. Dropping both is a separate decision.
   cannot pay (the price stays `"…"`, then falls back to the USD figure, and purchase fails).
 - **Durations are exact:** "15 days" is 15 × 24 hours from the start, stored in UTC.
 - **No usage limit.** Within its window a grant covers every challenge the user creates.
-- **Not race-safe at the window edge.** Tier resolution and the write that follows are separate
-  steps; a payment started in the final moment of a grant is priced by whichever side of the boundary
-  the resolution happened on.
+- **Not exact at the window edge.** Tier resolution and the write that follows are separate steps;
+  a payment started in the final moment of a grant is priced by whichever side of the boundary the
+  resolution happened on.
+- **Apple product ID env overrides.** The backend can override all six product IDs by env var; the
+  mobile restore-purchase mapping uses the package defaults. If a deployment sets an override,
+  restore will not recognise that product.
 
 ## Client decisions (confirmed 2026-11-30)
 
