@@ -14,6 +14,16 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-01 — "Save Tasks" hidden on an already-saved bingo board
+
+**Task:** bug fix. **Apps:** mobile, docs. Client report: a host viewing a saved future-week board saw
+both *Reset Tasks* and *Save Tasks* and doubted the save. *Save Tasks* now shows only when the working
+set differs from what was loaded, or the week is not `ready`; rule and files in
+`features/bingo-board.md` § *Setup buttons*. Rejected: a "was reset" flag set in `handleResetTaskSetup`
+— it would also need setting on every tap and custom card, where comparing against the loaded board
+needs no bookkeeping. Adds lines to two files already over budget (#7). **Typecheck only; not seen on
+a device.**
+
 ## 2026-12-01 — Rollover reminder no longer posted before a challenge starts
 
 **Task:** bug fix. **Apps:** backend, docs. Client report: a challenge created Friday to start Monday

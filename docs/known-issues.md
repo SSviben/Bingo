@@ -122,7 +122,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   "safe files only" pass. No admin hook/service/store exceeds the logic budget.
 - **Mobile** (`src/`, UI ≤300) — 15 files: `screens/play-challenge/Chat.tsx` (530),
   `screens/play-challenge/Leaderboard.tsx` (475),
-  `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (400),
+  `components/play-challenge/Sidebar.tsx` (418), `screens/play-challenge/Bingo.tsx` (405),
   `screens/create-challenge/PayChallenge.tsx` (369), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (387),
@@ -136,7 +136,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   `CardSetup.tsx` 450 → 305 and `Bingo.tsx` 449 → 400 the same day, both by moving their tutorial
   wiring into hooks — so those two are now marginal rather than the worst offenders.)
 - **Mobile** (`src/`, logic ≤200) — 3 files: `services/sound.service.ts` (343), `hooks/useAuth.ts` (266),
-  `hooks/useBingoData.ts` (238).
+  `hooks/useBingoData.ts` (247).
 
 Mobile cannot be visually verified without a native build, so its component splits stay deferred; its
 three logic files are the safer starting point. Re-measure before splitting — these drift with every

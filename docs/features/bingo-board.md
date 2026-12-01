@@ -34,6 +34,24 @@ cards. `useBingoData` (setup mode) loads the category catalogue and overlays cur
 `shouldShowTutorial` gates the host "what's next" overlay (organizer + not-yet-completed, via
 `hostTutorial.store`).
 
+**Setup buttons.** `SetupModeActions` always shows *Add Custom Task* and *Reset Tasks*; *Save Tasks*
+is shown only while `canSave` is true, so a board that is already saved does not invite a second
+save. `useBoardSetup` derives `canSave = weekStatus !== 'ready' || setupBoardKey(bingoCardsData) !==
+savedBoardKey`:
+- `setupBoardKey` (`utils/board-key.ts`) reduces a working set to a string of `id:count` pairs for
+  every card with `count > 0`, sorted, so two sets with the same selection give the same key
+  whatever their order and whatever zero-count cards they carry.
+- `savedBoardKey` is state in `useBingoData`, set from the freshly loaded cards each time setup data
+  is fetched (`getData` and `refreshDataSilent`) — i.e. it is the key of what the server holds.
+- `weekStatus` is `useBingoData`'s `currentWeekStatus`. A week that is not `ready` (no board yet, or
+  a partly filled `not_ready` one) always shows *Save Tasks*, because that board is not finished.
+
+The resulting flow on a `ready` board: only *Reset Tasks* shows → reset zeroes the counts, the key
+no longer matches, *Save Tasks* appears → saving refetches, the keys match again, it hides. Nothing
+else can change a full board (a tap is ignored at `card_size`, and a custom card added to a full
+board gets `count` 0), so reset is the only way back to *Save Tasks*. The "card full" modal's own
+save button is independent of `canSave`.
+
 ## Playing (participant)
 - **Start:** `progress.controller.ts → startProgress` (`POST .../progress`) creates a `Progress` with
   `current_progress` = all `'unmark'` (length = `card_ids.length`).
@@ -120,6 +138,7 @@ Card Setup → 336dp board, 69dp cards; a 360dp phone → 312dp board, 63dp card
   `routes/challenge.route/{progress,bingoTask}.route.ts`, `schemas/{progress,bingoTask}.schema.ts`,
   domain `bingoTask.ts` / `progress.ts` / `bingoCard.ts` / `awards.ts`.
 - Mobile: `hooks/useBingoData.ts`, `hooks/useBingoProgress.ts`, `hooks/useBoardSetup.ts`,
+  `utils/board-key.ts`,
   `services/progress.service.ts`, `services/bingocard.service.ts`, `services/sound.service.ts`,
   `screens/play-challenge/Bingo.tsx`, `components/common/{BingoBoard,BingoCard}.tsx`,
   `components/play-challenge/{AddCustomCardModal,SetupModeActions,BoardReadyBanner,WeekTabBar}.tsx`.

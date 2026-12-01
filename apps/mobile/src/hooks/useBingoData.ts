@@ -5,6 +5,7 @@ import { playNewBoardSound } from '../services/sound.service';
 import { useChallengesStore } from '../store';
 import { COLORS } from '../theme';
 import { BingoCard } from '../types';
+import { setupBoardKey } from '../utils/board-key';
 
 interface UseBingoDataProps {
   selectedWeek: number;
@@ -24,6 +25,7 @@ export const useBingoData = ({
   const [currentWeekStatus, setCurrentWeekStatus] = useState<string | null>(
     null
   );
+  const [savedBoardKey, setSavedBoardKey] = useState('');
 
   const getData = useCallback(async (): Promise<void> => {
     if (!isFocused) {
@@ -62,6 +64,7 @@ export const useBingoData = ({
             };
           });
           setBingoCardsData(_cardData);
+          setSavedBoardKey(setupBoardKey(_cardData));
         }
       } else {
         const data = await getProgress(
@@ -171,6 +174,7 @@ export const useBingoData = ({
             };
           });
           setBingoCardsData(_cardData);
+          setSavedBoardKey(setupBoardKey(_cardData));
         }
         setCurrentWeekStatus(status || null);
         return status;
@@ -238,5 +242,6 @@ export const useBingoData = ({
     refreshData: getData,
     refreshDataSilent,
     currentWeekStatus,
+    savedBoardKey,
   };
 };

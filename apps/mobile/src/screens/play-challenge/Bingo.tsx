@@ -66,9 +66,11 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({ weekTabBarRef }) => {
     setShowWelcomeModal,
     refreshDataSilent,
     currentWeekStatus,
+    savedBoardKey,
   } = useBingoData({ selectedWeek, isSetupMode });
 
   const {
+    canSave,
     saving,
     showBoardSavedModal,
     setShowBoardSavedModal,
@@ -81,6 +83,8 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({ weekTabBarRef }) => {
     shouldShowTutorial,
   } = useBoardSetup({
     selectedWeek,
+    weekStatus: currentWeekStatus,
+    savedBoardKey,
     bingoCardsData,
     setBingoCardsData,
     refreshDataSilent,
@@ -266,6 +270,7 @@ export const BingoScreen: React.FC<BingoScreenProps> = ({ weekTabBarRef }) => {
               onAddCustom={() => setShowAddCustomModal(true)}
               onReset={handleResetTaskSetup}
               onSave={handleSaveTaskSetup}
+              canSave={canSave}
               saving={saving}
             />
           )}

@@ -8,6 +8,7 @@ interface SetupModeActionsProps {
   onAddCustom: () => void;
   onReset: () => void;
   onSave: () => void;
+  canSave: boolean;
   saving: boolean;
 }
 
@@ -15,6 +16,7 @@ export const SetupModeActions: React.FC<SetupModeActionsProps> = ({
   onAddCustom,
   onReset,
   onSave,
+  canSave,
   saving,
 }) => {
   return (
@@ -36,13 +38,15 @@ export const SetupModeActions: React.FC<SetupModeActionsProps> = ({
           variant="primary"
           buttonStyle={styles.resetButton}
         />
-        <CustomButton
-          text="Save Tasks"
-          onPress={onSave}
-          variant="primary"
-          buttonStyle={styles.saveButton}
-          loading={saving}
-        />
+        {canSave && (
+          <CustomButton
+            text="Save Tasks"
+            onPress={onSave}
+            variant="primary"
+            buttonStyle={styles.saveButton}
+            loading={saving}
+          />
+        )}
       </View>
     </>
   );

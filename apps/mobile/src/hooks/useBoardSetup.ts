@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { updateBingoTasks } from '../services';
 import { useChallengesStore, useHostTutorialStore } from '../store';
 import { BingoCard } from '../types';
+import { setupBoardKey } from '../utils/board-key';
 
 interface UseBoardSetupProps {
   selectedWeek: number;
+  weekStatus: string | null;
+  savedBoardKey: string;
   bingoCardsData: BingoCard[];
   setBingoCardsData: React.Dispatch<React.SetStateAction<BingoCard[]>>;
   refreshDataSilent: () => Promise<string | null | undefined>;
@@ -12,10 +15,14 @@ interface UseBoardSetupProps {
 
 export const useBoardSetup = ({
   selectedWeek,
+  weekStatus,
+  savedBoardKey,
   bingoCardsData,
   setBingoCardsData,
   refreshDataSilent,
 }: UseBoardSetupProps) => {
+  const canSave =
+    weekStatus !== 'ready' || setupBoardKey(bingoCardsData) !== savedBoardKey;
   const { selectedChallenge } = useChallengesStore();
   const { completedWhatsNextTutorial, hasHydrated } = useHostTutorialStore();
   const [saving, setSaving] = useState(false);
@@ -117,6 +124,7 @@ export const useBoardSetup = ({
   };
 
   return {
+    canSave,
     saving,
     showBoardSavedModal,
     setShowBoardSavedModal,
