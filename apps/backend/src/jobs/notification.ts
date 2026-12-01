@@ -54,14 +54,13 @@ export const sendAutoRolloverReminder = async () => {
   try {
     const tomorrowDayOfWeek = getDayOfWeek(1);
 
-    const challenges = await getChallengesByStatuses([ChallengeStatus.ACTIVE, ChallengeStatus.PENDING, ChallengeStatus.INACTIVE]);
+    const challenges = await getChallengesByStatuses([ChallengeStatus.ACTIVE]);
 
-    // Filter to challenges that roll over tomorrow and are not on their final week
     const rollingOverTomorrow = await Promise.all(
       challenges.map(async (challenge) => {
         if (challenge.starting_day_of_week !== tomorrowDayOfWeek) return null;
         const currentBingoTask = await getCurrentBingoTask(challenge.id);
-        if ((currentBingoTask?.week_number ?? 0) >= challenge.duration) return null;
+        if (!currentBingoTask || currentBingoTask.week_number >= challenge.duration) return null;
         return challenge;
       })
     );

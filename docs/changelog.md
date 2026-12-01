@@ -14,6 +14,15 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-01 — Rollover reminder no longer posted before a challenge starts
+
+**Task:** bug fix. **Apps:** backend, docs. Client report: a challenge created Friday to start Monday
+got "Your challenge rolls into a new week tomorrow!" in chat on Sunday. `sendAutoRolloverReminder`
+(`jobs/notification.ts`) selected `PENDING` and `INACTIVE` challenges as well as `ACTIVE`, and treated
+a missing in-progress week as week 0. It now requires `ACTIVE` plus an in-progress week below
+`duration`; rule in `modules/backend.md` § Jobs. Dropping `INACTIVE` is a reading of "end of an active
+challenge week", not something the client spelled out. **Typecheck only; not run against a database.**
+
 ## 2026-12-01 — Pre-release review: regressions from the review fixes, and release steps
 
 **Task:** bug fixes. **Apps:** backend, admin, mobile, docs. Four would have bitten in production:
