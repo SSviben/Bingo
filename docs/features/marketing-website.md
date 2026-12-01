@@ -3,7 +3,8 @@
 The public marketing/landing site at **healthbingo.com.au** — an Astro 5 static site whose job is to
 explain the product, answer common questions, host a blog, and drive App Store / Google Play
 installs. The rendered pages never call the backend and ship zero client JavaScript (the only
-interactivity — the mobile menu and FAQ/blog accordions — is CSS-only via `<details>`). The one
+interactivity — the mobile menu and FAQ/blog accordions via `<details>`, the Get-the-app panel via
+`:target` — is CSS-only). The one
 server-side piece is a **Cloudflare Pages Function** at `functions/auth/apple/callback.js` that
 relays the mobile app's Sign in with Apple redirect (see §6).
 
@@ -80,10 +81,11 @@ round out discoverability.
   charset/viewport/favicon/`theme-color`, a "Skip to content" a11y link, `<Header/>`,
   `<main id="main"><slot/></main>`, `<Footer/>`. Props (`title` required, `description`,
   `canonicalPath`, `image`, `type`, `jsonLd`, `noindex`) pass straight to `Seo`.
-- `components/Header.astro` — sticky nav from `NAV_LINKS` + a Download CTA; CSS-only `<details>`
-  mobile menu.
-- `components/Footer.astro` — brand blurb, support mailto, Explore/Company link columns, dynamic
-  `© {year}` + `legalName`.
+- `components/Header.astro` — sticky nav from `NAV_LINKS` + a **Get the app** CTA; CSS-only
+  `<details>` mobile menu.
+- `components/GetAppPanel.astro` — the panel "Get the app" opens, on every page (§5).
+- `components/Footer.astro` — brand blurb, support mailto, Explore/Company link columns, a
+  **Follow Health Bingo** column (`SOCIAL_LINKS`), dynamic `© {year}` + `legalName`.
 - `components/StoreButtons.astro` — App Store + Google Play badge links to `STORE_LINKS`; a `context`
   prop flows into `data-cta` attributes for analytics.
 
@@ -91,9 +93,21 @@ round out discoverability.
 
 - `STORE_LINKS` (`config/site.ts`) is the **only** place the App Store / Google Play URLs live — swap
   there and every CTA updates.
-- Every install CTA carries a `data-cta="{appstore|googleplay}-{context}"` attribute
-  (`hero`, `footer-cta`, `blog-post`, `faq`, `appstore-header`, `appstore-mobilemenu`) so downloads
-  can be attributed by placement.
+- **Get the app** (header button + mobile-menu link) does not go to a store. It links to
+  `#get-the-app`, which opens the panel on the same page so iPhone and Android visitors each choose
+  their store. The panel holds, in order: "Get Health Bingo", "Free to download. Players always join
+  free.", the two store badges labelled iPhone / Android, the "Invited by a friend?" and "Starting
+  your own?" prompts, and on desktop widths a QR code ("Scan to get Health Bingo on your phone")
+  pointing at `https://www.healthbingo.com.au/#get-the-app` — i.e. the same panel on the phone, not
+  a single store. Mechanism in `docs/modules/web.md` (`GetAppPanel.astro`).
+- Every install CTA carries a `data-cta="{appstore|googleplay}-{context}"` attribute (`hero`,
+  `footer-cta`, `blog-post`, `faq`, `why-it-works`, `get-the-app`); the links that open the panel
+  carry `get-the-app-header` / `get-the-app-mobilemenu`; social links carry
+  `follow-{instagram|facebook}-{footer|blog-post}` — so clicks can be attributed by placement.
+- **Social profiles** — `SOCIAL_LINKS` (`config/site.ts`) is the only place they live: Instagram
+  `https://www.instagram.com/healthbingoapp/`, Facebook
+  `https://www.facebook.com/profile.php?id=61595081087385` (the page has no vanity handle). It feeds
+  the footer column, the closing line of every blog post, and `Organization.sameAs`.
 
 ## 6. Sign in with Apple callback (Pages Function)
 `functions/auth/apple/callback.js` is a Cloudflare Pages Function (not part of the static build) that
@@ -111,13 +125,15 @@ supports the mobile app's Android web-OAuth Apple sign-in flow:
 - **Draft posts** never render (filtered in both `/blog` and `getStaticPaths`).
 - **`updatedDate`** only appears in `BlogPosting` JSON-LD when present.
 - **`SITE.social` empty** ⇒ `Organization.sameAs` is omitted rather than emitted empty.
-- **No JS fallback:** menus/accordions rely on native `<details>`, so the site is fully usable with
-  JS disabled.
+- **No JS fallback:** menus/accordions rely on native `<details>` and the Get-the-app panel on CSS
+  `:target`, so the site is fully usable with JS disabled.
+- **Get-the-app panel from the mobile menu:** the `<details>` menu stays open underneath the panel
+  and is still open when the panel closes.
 
 ## Implementation files
-- Config/data: `src/config/site.ts` (`SITE`, `STORE_LINKS`, `NAV_LINKS`, `FOOTER_LINKS`),
+- Config/data: `src/config/site.ts` (`SITE`, `STORE_LINKS`, `SOCIAL_LINKS`, `GET_APP_ANCHOR`, `NAV_LINKS`, `FOOTER_LINKS`),
   `src/data/faqs.ts` (`FAQS`), `src/content.config.ts` (`blog` collection schema).
-- Layout/components: `src/layouts/BaseLayout.astro`, `src/components/{Seo,Header,Footer,StoreButtons}.astro`.
+- Layout/components: `src/layouts/BaseLayout.astro`, `src/components/{Seo,Header,Footer,StoreButtons,GetAppPanel}.astro`.
 - Pages: `src/pages/index.astro`, `faq.astro`, `blog/index.astro`, `blog/[...slug].astro`,
   `why-it-works.astro`, `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`,
   `404.astro`.
@@ -132,9 +148,8 @@ See also the module-level file reference in `docs/modules/web.md`.
 
 ## Config
 - `astro.config.mjs` `site` **must equal** `SITE.url` (`https://www.healthbingo.com.au`).
-- **Pre-launch placeholders (TODO):** `STORE_LINKS` (real App Store / Google Play listing URLs),
-  `SITE.social` (real profile URLs for `Organization.sameAs`), and the official App Store / Google
-  Play badge images in `StoreButtons.astro`. `SITE.ogImage` now points at the existing
+- **Still to do:** the official App Store / Google Play badge images in `StoreButtons.astro` (the
+  badges are drawn in CSS + inline SVG). `SITE.ogImage` now points at the existing
   `/hero-poster.png`; swapping in a purpose-built share image is optional polish, not a blocker.
 - **Legal pages:** `privacy.astro` holds the **full published Privacy Policy** (19 numbered sections,
   effective 9 July 2026, operator "Blue Day Enterprises", ABN 80 144 675 909) and links its §8

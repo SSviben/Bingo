@@ -1,4 +1,11 @@
 // Single source of truth for site-wide constants. See docs/features/marketing-website.md.
+export const SOCIAL_LINKS = [
+  { name: 'Instagram', label: '@healthbingoapp', href: 'https://www.instagram.com/healthbingoapp/' },
+  { name: 'Facebook', label: 'Health Bingo', href: 'https://www.facebook.com/profile.php?id=61595081087385' },
+] as const;
+
+export const GET_APP_ANCHOR = 'get-the-app';
+
 export const SITE = {
   name: 'Health Bingo',
   // Canonical host — keep in sync with astro.config.mjs `site`.
@@ -15,11 +22,9 @@ export const SITE = {
   // Default Open Graph share image. Reuses the hero poster until a purpose-built
   // share asset exists — must name a file that is actually in /public.
   ogImage: '/hero-poster.png',
-  // TODO(launch): replace social profiles with real URLs for Organization.sameAs.
-  social: [] as string[],
+  social: SOCIAL_LINKS.map((link) => link.href),
 } as const;
 
-// App store links. PLACEHOLDERS — replace with real listing URLs before launch.
 // Only place store URLs live; swap here and they update everywhere.
 export const STORE_LINKS = {
   appStore: 'https://apps.apple.com/us/app/healthbingo/id6753671025',

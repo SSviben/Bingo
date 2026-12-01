@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-01 — Website: Get-the-app panel, social links, BINGO Method cards, new FAQ
+
+**Task:** new feature + copy updates (client request). **Apps:** web, docs. Header "Download" became
+"Get the app" and opens a store-choice panel on every page (`GetAppPanel.astro`, CSS `:target`, QR on
+desktop); footer gained "Follow Health Bingo" and blog posts a closing follow line, both from the new
+`SOCIAL_LINKS`; BINGO Method rows lost their emoji and gained larger text; one FAQ added (18). Detail
+in `modules/web.md` and `features/marketing-website.md` §5. Rejected: a `<dialog>`/Popover panel —
+neither can be opened by a URL, which the QR code needs, without adding client JS. New build-time
+dependency `qrcode`. The client's badge image was not used (stock-photo watermark). **`astro check` +
+build pass; not viewed in a browser.**
+
 ## 2026-12-01 — Task selection shows each task once
 
 **Task:** bug fix. **Apps:** mobile, docs. Client report: "No sugar all day" appeared four times in

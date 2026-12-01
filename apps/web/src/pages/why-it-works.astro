@@ -5,11 +5,11 @@ import StoreButtons from '@/components/StoreButtons.astro';
 // The BINGO Method™ — one row per letter. `text`/`bg` are paired so each row
 // stays readable (white on the dark rows, navy on the light mint "O" row).
 const bingoMethod = [
-  { letter: 'B', name: 'Belonging', brain: 'The brain loves to connect.', body: 'We achieve more together. Encouragement, accountability and shared experiences help healthy habits stick.', bg: 'bg-brand-green', text: 'text-white', icon: '🤝' },
-  { letter: 'I', name: 'Incentives', brain: 'The brain loves to be rewarded.', body: 'Points, badges and achievements celebrate progress and motivate us to keep going.', bg: 'bg-brand-navy', text: 'text-white', icon: '🏆' },
-  { letter: 'N', name: 'Novelty', brain: 'The brain loves to play.', body: 'Turning health into a game sparks curiosity, makes healthy choices more enjoyable and keeps people coming back.', bg: 'bg-bingo-coral', text: 'text-white', icon: '🎮' },
-  { letter: 'G', name: 'Goals', brain: 'The brain loves to progress.', body: 'Small, achievable goals build confidence, create momentum and make success feel attainable.', bg: 'bg-bingo-violet', text: 'text-white', icon: '🎯' },
-  { letter: 'O', name: 'Ownership', brain: 'The brain loves to choose.', body: "When you choose your own path, you're more engaged, more committed and more likely to create lasting change.", bg: 'bg-bingo-mint', text: 'text-brand-navy', icon: '🧭' },
+  { letter: 'B', name: 'Belonging', brain: 'The brain loves to connect.', body: 'We achieve more together. Encouragement, accountability and shared experiences help healthy habits stick.', bg: 'bg-brand-green', text: 'text-white' },
+  { letter: 'I', name: 'Incentives', brain: 'The brain loves to be rewarded.', body: 'Points, badges and achievements celebrate progress and motivate us to keep going.', bg: 'bg-brand-navy', text: 'text-white' },
+  { letter: 'N', name: 'Novelty', brain: 'The brain loves to play.', body: 'Turning health into a game sparks curiosity, makes healthy choices more enjoyable and keeps people coming back.', bg: 'bg-bingo-coral', text: 'text-white' },
+  { letter: 'G', name: 'Goals', brain: 'The brain loves to progress.', body: 'Small, achievable goals build confidence, create momentum and make success feel attainable.', bg: 'bg-bingo-violet', text: 'text-white' },
+  { letter: 'O', name: 'Ownership', brain: 'The brain loves to choose.', body: "When you choose your own path, you're more engaged, more committed and more likely to create lasting change.", bg: 'bg-bingo-mint', text: 'text-brand-navy' },
 ];
 
 const title = 'Why Health Bingo Works — The BINGO Method™';
@@ -50,14 +50,13 @@ const description =
       <ul class="mt-10 space-y-4">
         {
           bingoMethod.map((m) => (
-            <li class={`flex items-center gap-5 rounded-2xl p-6 shadow-card ${m.bg} ${m.text}`}>
-              <span class="font-display text-5xl font-extrabold leading-none">{m.letter}</span>
-              <div class="flex-1">
-                <h3 class={`text-lg ${m.text}`}>{m.name}</h3>
-                <p class="text-sm font-semibold opacity-90">{m.brain}</p>
-                <p class="mt-1 text-sm leading-relaxed opacity-80">{m.body}</p>
+            <li class={`flex items-center gap-5 rounded-2xl px-6 py-5 shadow-card sm:gap-6 ${m.bg} ${m.text}`}>
+              <span class="w-12 flex-none text-center font-display text-5xl font-extrabold leading-none sm:w-16 sm:text-6xl">{m.letter}</span>
+              <div class="flex-1 border-l-2 border-current pl-5 sm:pl-6">
+                <h3 class={`text-xl sm:text-2xl ${m.text}`}>{m.name}</h3>
+                <p class="text-base font-semibold sm:text-lg">{m.brain}</p>
+                <p class="text-base leading-snug sm:text-lg">{m.body}</p>
               </div>
-              <span class="hidden text-4xl sm:block" aria-hidden="true">{m.icon}</span>
             </li>
           ))
         }

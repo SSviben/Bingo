@@ -36,6 +36,13 @@ export const FAQS: Faq[] = [
     ],
   },
   {
+    q: "Why can't I see the full task names on my bingo board?",
+    a: [
+      "Health Bingo uses your phone's text size setting. If you use a larger text size, some task names may be cut off at the edge of a bingo square.",
+      "To adjust this, open your phone's Settings and search for Text Size on iPhone or Font size on Android. Try reducing the size by one step, then return to your bingo board to check whether you can read the full task names.",
+    ],
+  },
+  {
     q: 'How do points and badges work?',
     a: [
       'Players earn points as they complete tasks, submit Bingo and unlock badges throughout the week. Points help track progress and add a little friendly competition on the challenge leaderboard. Badges include:',

@@ -1,0 +1,50 @@
+---
+import QRCode from 'qrcode';
+import StoreButtons from '@/components/StoreButtons.astro';
+import { GET_APP_ANCHOR, SITE } from '@/config/site';
+
+const qrSvg = await QRCode.toString(new URL(`/#${GET_APP_ANCHOR}`, SITE.url).href, {
+  type: 'svg',
+  margin: 0,
+});
+---
+
+<div
+  id={GET_APP_ANCHOR}
+  class="fixed inset-0 z-[60] hidden items-center justify-center p-4 target:flex"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="get-app-title"
+>
+  <a href="#_" class="absolute inset-0 cursor-default bg-brand-navy/60" aria-label="Close" tabindex="-1"></a>
+
+  <div class="relative max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-card-lg sm:p-8">
+    <a
+      href="#_"
+      class="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full text-gray-500 hover:bg-gray-100"
+      aria-label="Close"
+    >
+      <span aria-hidden="true">✕</span>
+    </a>
+
+    <h2 id="get-app-title" class="text-2xl">Get Health Bingo</h2>
+    <p class="mt-1 text-sm text-gray-600">Free to download. Players always join free.</p>
+
+    <StoreButtons context="get-the-app" platforms class="mt-5" />
+
+    <p class="mt-6 text-sm leading-relaxed text-gray-700">
+      <strong class="text-brand-navy">Invited by a friend?</strong> Open Health Bingo and tap
+      <strong class="text-brand-navy">Join a Challenge</strong>.
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-gray-700">
+      <strong class="text-brand-navy">Starting your own?</strong> Tap
+      <strong class="text-brand-navy">Host a Challenge</strong>. You can start free with a ready-made
+      board and invite a friend.
+    </p>
+
+    <div class="mt-6 hidden items-center gap-4 border-t border-gray-100 pt-6 md:flex">
+      <div class="h-28 w-28 flex-none [&>svg]:h-full [&>svg]:w-full" set:html={qrSvg} />
+      <p class="text-sm font-semibold text-brand-navy">Scan to get Health Bingo on your phone</p>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import { SITE, NAV_LINKS, STORE_LINKS } from '@/config/site';
+import { SITE, NAV_LINKS, GET_APP_ANCHOR } from '@/config/site';
 import logo from '@/assets/logo.png';
 ---
 
@@ -25,8 +25,8 @@ import logo from '@/assets/logo.png';
       }
     </ul>
 
-    <a class="btn-primary hidden md:inline-flex" href={STORE_LINKS.appStore} data-cta="appstore-header">
-      Download
+    <a class="btn-primary hidden md:inline-flex" href={`#${GET_APP_ANCHOR}`} data-cta="get-the-app-header">
+      Get the app
     </a>
 
     <!-- Mobile menu toggle (CSS-only via :target-free details for zero JS) -->
@@ -48,8 +48,8 @@ import logo from '@/assets/logo.png';
           ))
         }
         <li class="mt-1 border-t border-gray-100 pt-2">
-          <a class="block rounded-lg bg-brand-green px-3 py-2 text-center text-sm font-semibold text-white" href={STORE_LINKS.appStore} data-cta="appstore-mobilemenu">
-            Download the app
+          <a class="block rounded-lg bg-brand-green px-3 py-2 text-center text-sm font-semibold text-white" href={`#${GET_APP_ANCHOR}`} data-cta="get-the-app-mobilemenu">
+            Get the app
           </a>
         </li>
       </ul>
