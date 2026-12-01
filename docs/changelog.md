@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-01 — Task selection shows each task once
+
+**Task:** bug fix. **Apps:** mobile, docs. Client report: "No sugar all day" appeared four times in
+task selection. Cause: the create flow sent every selected `type: 'custom'` tile as `custom_cards`, so
+reusing a saved custom task in a new challenge created another `bingo_cards` row, and the catalogue
+lists all of a host's rows for the category. Fixed at both ends in `utils/setup-cards.ts`: saved
+custom cards now go by id, and tiles are merged by name. Detail in `features/bingo-board.md` § *One
+tile per task*. Rejected: de-duplicating in `GET /api/bingo-card` — saved boards reference the hidden
+ids, so their counts would vanish, and the admin uses the same endpoint. Existing duplicate rows are
+left in the database. **Typecheck + lint only; not seen on a device.**
+
 ## 2026-12-01 — "Save Tasks" hidden on an already-saved bingo board
 
 **Task:** bug fix. **Apps:** mobile, docs. Client report: a host viewing a saved future-week board saw

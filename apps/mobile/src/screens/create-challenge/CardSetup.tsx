@@ -23,6 +23,7 @@ import { useCreateStore } from '../../store';
 import { COLORS, FONTS } from '../../theme';
 import { BingoCard } from '../../types';
 import { resetToRoot } from '../../navigation/navigationRef';
+import { addSetupCard, toSetupCards } from '../../utils/setup-cards';
 
 export const CardSetup: React.FC = () => {
   const navigation = useNavigation();
@@ -53,15 +54,12 @@ export const CardSetup: React.FC = () => {
   useEffect(() => {
     if (cards && cards.length > 0) {
       setBingoCards(
-        cards.map(card => ({
-          ...card,
-          count: 0,
-          font_color: card.font_color || COLORS.primary.black,
-          font_name: card.font_name || 'Poppins-Regular',
-        }))
+        toSetupCards(
+          plan === 'free' ? cards.filter(card => card.type !== 'custom') : cards
+        )
       );
     }
-  }, [cards, setBingoCards]);
+  }, [cards, plan, setBingoCards]);
 
   const selectedCardsCount = useMemo(
     () => bingoCards.reduce((total, card) => total + card.count, 0),
@@ -113,7 +111,7 @@ export const CardSetup: React.FC = () => {
         type: 'custom',
         count: cardCount,
       };
-      setBingoCards(prev => [...prev, newCard]);
+      setBingoCards(prev => addSetupCard(prev, newCard));
     }
   };
 

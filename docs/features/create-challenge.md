@@ -10,7 +10,10 @@ Steps, each backed by `store/create.store.ts` (`useCreateStore`):
    size (`BoardLayout`), starting day (`StartingDaySelector`).
 2. **`ChoosePlan`** — Free / Premium / Pro (`PriceCard`, from `plans.store`).
 3. **`CardSetup`** — fill the week-1 board with default + custom cards up to `card_size` (see
-   `docs/features/bingo-board.md`).
+   `docs/features/bingo-board.md`). Tiles come from `toSetupCards`, one per task name. On the
+   **Free** plan the host's own saved custom cards are left out of the tiles, matching the hidden
+   *Add Custom Task* button — a saved custom card is sent by id in `default_cards`, which the
+   backend's Free-plan gate (it only looks at `custom_cards`) would not catch.
 4. **`InviteParticipants`** — participant emails. "Publish & Send Invites" creates the challenge
    once and keeps it in a ref; the emails sent with it are held in `invitedEmails`. Coming back from
    `PayChallenge` and publishing again does not create a second challenge: any email added since is

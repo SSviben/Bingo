@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { updateBingoTasks } from '../services';
 import { useChallengesStore, useHostTutorialStore } from '../store';
 import { BingoCard } from '../types';
-import { setupBoardKey } from '../utils/board-key';
+import {
+  addSetupCard,
+  isUnsavedCustomCard,
+  setupBoardKey,
+} from '../utils/setup-cards';
 
 interface UseBoardSetupProps {
   selectedWeek: number;
@@ -42,7 +46,7 @@ export const useBoardSetup = ({
 
     for (let i = 0; i < bingoCardsData.length; i++) {
       const card = bingoCardsData[i];
-      if (card.id.startsWith('custom-')) {
+      if (isUnsavedCustomCard(card)) {
         if (card.count > 0) {
           customCardData.push({
             title: card.name,
@@ -83,7 +87,7 @@ export const useBoardSetup = ({
   const handleResetTaskSetup = () => {
     setBingoCardsData(prev =>
       prev
-        .filter(card => !card.id.startsWith('custom-'))
+        .filter(card => !isUnsavedCustomCard(card))
         .map(card => ({ ...card, count: 0 }))
     );
   };
@@ -112,7 +116,7 @@ export const useBoardSetup = ({
       type: 'custom',
       count: cardCount,
     };
-    setBingoCardsData(prev => [...prev, newCard]);
+    setBingoCardsData(prev => addSetupCard(prev, newCard));
   };
 
   const shouldShowTutorial = (): boolean => {

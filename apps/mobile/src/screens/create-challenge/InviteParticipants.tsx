@@ -23,6 +23,7 @@ import { Participant, useCreateStore } from '../../store';
 import { COLORS } from '../../theme';
 import { CreateChallengeStackParamList } from '../../types/navigation.type';
 import { resetToRoot } from '../../navigation/navigationRef';
+import { isUnsavedCustomCard } from '../../utils/setup-cards';
 
 type NavigationProp = NativeStackNavigationProp<CreateChallengeStackParamList>;
 
@@ -154,7 +155,7 @@ export const InviteParticipants: React.FC = () => {
     setPublishing(true);
     // Custom bingo cards: only name, color, count
     const customBingoCards = bingoCards
-      .filter(card => card.count > 0 && card.type === 'custom')
+      .filter(card => card.count > 0 && isUnsavedCustomCard(card))
       .map(card => ({
         title: card.name,
         color: card.color,
@@ -162,7 +163,7 @@ export const InviteParticipants: React.FC = () => {
       }));
     // Default bingo cards: array of IDs repeated by count
     const defaultBingoCardIds = bingoCards
-      .filter(card => card.count > 0 && card.type !== 'custom')
+      .filter(card => card.count > 0 && !isUnsavedCustomCard(card))
       .flatMap(card => Array(card.count).fill(card.id));
     const challenge: any = {
       title,

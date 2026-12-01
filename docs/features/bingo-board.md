@@ -30,15 +30,42 @@ scores the week. Organizers set up each week's board.
 Mobile (`hooks/useBoardSetup.ts`): `handleSaveTaskSetup` splits the working set into repeated default
 card ids + custom card payloads and calls `updateBingoTasks`; `handleAddCustomCard` caps new cards to
 the remaining spots (`card_size - currentTotal`); `handleResetTaskSetup` clears counts + drops custom
-cards. `useBingoData` (setup mode) loads the category catalogue and overlays current per-card counts.
+cards. `useBingoData` (setup mode) loads the category catalogue and overlays current per-card counts
+with `toSetupCards` (below).
 `shouldShowTutorial` gates the host "what's next" overlay (organizer + not-yet-completed, via
 `hostTutorial.store`).
+
+**One tile per task (`utils/setup-cards.ts`).** `GET /api/bingo-card?category_id=` returns every
+default card of the category plus every custom card **the signed-in user created in that category** —
+custom cards belong to a creator and a category, not to a challenge, so a host sees their custom
+tasks from all their challenges of that category. Several rows can carry the same name (rows created
+before 2026-12-01, when reusing a custom tile in a new challenge created a fresh row each time; or two
+default cards an admin named alike). Both selection screens — Card Setup in the create flow and setup
+mode on the play screen — therefore build their tiles through the same helpers:
+- `toSetupCards(catalogue, cardIds = [])` groups the catalogue by name (trimmed, case-insensitive) and
+  returns **one tile per name**, in first-appearance order. Each row's count is its number of
+  occurrences in `cardIds` (the saved board); the tile's `count` is the group's sum. The tile takes
+  its id and appearance from the group's preferred row: highest count on the saved board, then a
+  default card over a custom one, then lowest id (so the choice is stable between loads). It also
+  applies the font defaults (`COLORS.primary.black`, `Poppins-Regular`) and `type: 'default'`.
+- `addSetupCard(cards, newCard)` is how *Add Custom Task* enters the working set: a name that already
+  has a tile adds the new count to that tile (the colour and font picked in the modal are dropped);
+  only a new name appends a `custom-<timestamp>` tile.
+- `isUnsavedCustomCard(card)` — id starts with `custom-`. Only these are sent as `custom_cards` (which
+  the backend turns into new `BingoCard` rows); every other tile, including a saved custom card, is
+  sent by id in `default_cards`. Both save paths use it: `handleSaveTaskSetup` and the create flow's
+  `InviteParticipants`.
+
+Consequences: a board saved before the merge that used two same-name rows shows one tile with the
+combined count and is not rewritten until the host saves again, at which point all of that task's
+cells take the preferred row's id. Play mode is untouched — it renders `card_ids` one cell each.
+Duplicate rows stay in `bingo_cards`; nothing deletes them, since saved boards reference their ids.
 
 **Setup buttons.** `SetupModeActions` always shows *Add Custom Task* and *Reset Tasks*; *Save Tasks*
 is shown only while `canSave` is true, so a board that is already saved does not invite a second
 save. `useBoardSetup` derives `canSave = weekStatus !== 'ready' || setupBoardKey(bingoCardsData) !==
 savedBoardKey`:
-- `setupBoardKey` (`utils/board-key.ts`) reduces a working set to a string of `id:count` pairs for
+- `setupBoardKey` (`utils/setup-cards.ts`) reduces a working set to a string of `id:count` pairs for
   every card with `count > 0`, sorted, so two sets with the same selection give the same key
   whatever their order and whatever zero-count cards they carry.
 - `savedBoardKey` is state in `useBingoData`, set from the freshly loaded cards each time setup data
@@ -138,7 +165,7 @@ Card Setup → 336dp board, 69dp cards; a 360dp phone → 312dp board, 63dp card
   `routes/challenge.route/{progress,bingoTask}.route.ts`, `schemas/{progress,bingoTask}.schema.ts`,
   domain `bingoTask.ts` / `progress.ts` / `bingoCard.ts` / `awards.ts`.
 - Mobile: `hooks/useBingoData.ts`, `hooks/useBingoProgress.ts`, `hooks/useBoardSetup.ts`,
-  `utils/board-key.ts`,
+  `utils/setup-cards.ts`, `screens/create-challenge/{CardSetup,InviteParticipants}.tsx`,
   `services/progress.service.ts`, `services/bingocard.service.ts`, `services/sound.service.ts`,
   `screens/play-challenge/Bingo.tsx`, `components/common/{BingoBoard,BingoCard}.tsx`,
   `components/play-challenge/{AddCustomCardModal,SetupModeActions,BoardReadyBanner,WeekTabBar}.tsx`.

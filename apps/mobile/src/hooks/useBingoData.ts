@@ -5,7 +5,7 @@ import { playNewBoardSound } from '../services/sound.service';
 import { useChallengesStore } from '../store';
 import { COLORS } from '../theme';
 import { BingoCard } from '../types';
-import { setupBoardKey } from '../utils/board-key';
+import { setupBoardKey, toSetupCards } from '../utils/setup-cards';
 
 interface UseBingoDataProps {
   selectedWeek: number;
@@ -49,20 +49,7 @@ export const useBingoData = ({
           const cards = await getAllBingoCards(
             selectedChallenge?.category_id as string
           );
-          const _cardData = cards.map((card: any) => {
-            const count = card_ids?.length
-              ? card_ids.filter((id: string) => id === card.id).length
-              : 0;
-            return {
-              id: card.id,
-              name: card.name,
-              color: card.color,
-              font_color: card.font_color || COLORS.primary.black,
-              font_name: card.font_name || 'Poppins-Regular',
-              type: card.type || 'default',
-              count,
-            };
-          });
+          const _cardData = toSetupCards(cards, card_ids || []);
           setBingoCardsData(_cardData);
           setSavedBoardKey(setupBoardKey(_cardData));
         }
@@ -159,20 +146,7 @@ export const useBingoData = ({
           const cards = await getAllBingoCards(
             selectedChallenge?.category_id as string
           );
-          const _cardData = cards.map((card: any) => {
-            const count = card_ids?.length
-              ? card_ids.filter((id: string) => id === card.id).length
-              : 0;
-            return {
-              id: card.id,
-              name: card.name,
-              color: card.color,
-              font_color: card.font_color || COLORS.primary.black,
-              font_name: card.font_name || 'Poppins-Regular',
-              type: card.type || 'default',
-              count,
-            };
-          });
+          const _cardData = toSetupCards(cards, card_ids || []);
           setBingoCardsData(_cardData);
           setSavedBoardKey(setupBoardKey(_cardData));
         }
