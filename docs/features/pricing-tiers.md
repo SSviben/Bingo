@@ -140,7 +140,8 @@ id has been saved. For a complimentary organizer it mints nothing and leaves the
   admin) — `getPricingTierGrants`, `createPricingTierGrant` (dedupes `user_ids`, rejects unknown IDs,
   `ends_at = starts_at + duration_days × 24 h` or null, rejects a `starts_at` more than five minutes
   in the past), `updatePricingTierGrant` (rejects `user_ids` on an all-users grant and an `ends_at`
-  not after `starts_at`; `end_now: true` ends the grant at the **server's** clock),
+  not after `starts_at`; `end_now: true` ends the grant at the **server's** clock and is refused with a clear 400 on a grant
+  that has not started),
   `deletePricingTierGrant` (only before `starts_at`).
 - `controllers/challenge.controller.ts`
   - `createChallenge` resolves the tier for paid plans and prices the PaymentIntent with it. **When
@@ -170,7 +171,9 @@ Endpoint list and auth: `docs/api.md`.
   ("All users", one email, or "N users" that expands to the list), tier, start, end, note, status.
   Actions by status: **Edit users** (selected-users grants not yet ended), **End now** (active —
   `PATCH` with `end_now: true`, so the end time is the server's), **Delete** (scheduled). A failed
-  action shows in a banner that the next action clears.
+  action shows in a banner that the next action clears. The page keeps a `now` state refreshed every
+  30 s and passes it to `grantStatus`, so a badge and its actions change when a grant starts or ends
+  even though the refetched list is identical and would not re-render the table by itself.
 - `components/GrantFormModal.tsx` — create form (tier, selected users / all users, optional start,
   duration in days or "No end date", note) and, when given a `grant`, an edit-users-only form.
   The duration is kept as text and validated on submit (a whole number, 1 or more), and a start in
@@ -180,7 +183,7 @@ Endpoint list and auth: `docs/api.md`.
   effect), a checkbox list, and removable chips for the selection. Enter in the search box is
   swallowed so it cannot submit the surrounding form.
 - `hooks/usePricingTiers.ts` — TanStack Query: one `useQuery` for the list (refetched every 60 s so
-  statuses move as time passes) and three mutations that invalidate it. Also exports `grantStatus(grant)` → `scheduled` / `active` / `ended`, derived from
+  statuses move as time passes) and three mutations that invalidate it. Also exports `grantStatus(grant, now)` → `scheduled` / `active` / `ended`, derived from
   the window on the client.
 - `services/pricingTierService.ts`, `types/pricingTier.ts`.
 - `pages/ChallengeManagement.tsx` — "Pricing Tier" column, next to the "Promo Code" column that
@@ -207,7 +210,8 @@ Endpoint list and auth: `docs/api.md`.
     label on iOS or `"$12.99 USD"` from the server price. `sku` is iOS-only.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
-  user or when pricing could not be loaded.
+  user or when pricing could not be loaded. After a failure a "Prices could not be loaded. Tap to try
+  again." line under the title calls `reload`.
 - `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx` —
   `handlePayNow`: complimentary → `activateComplimentary(…, 'purchase')`;
   iOS → Apple IAP with the server-chosen SKU; Android → `getClientSecret(challenge.id)` immediately
@@ -216,11 +220,11 @@ Endpoint list and auth: `docs/api.md`.
   state until pricing has loaded, and becomes "Try Again" (calling `reloadPricing`) if pricing could
   not be loaded. A rejected activation or a missing intent also calls `reloadPricing`, so a tier that
   changed while the screen was open is picked up. `PayChallenge` keeps an `isPaid` flag set on
-  success: the screen stays mounted under the Dashboard, and without the flag a back-swipe would
-  return to a live "Pay Now".
+  success, which swaps "Pay Now" for "Start Challenge" until the user leaves the flow.
 - `components/play-challenge/UpgradeToProModal.tsx` — `useUpgradePrice(visible)`; complimentary →
   `activateComplimentary(…, 'upgrade')` with the price tag and the "pay only the difference" note
-  hidden.
+  hidden. A rejected complimentary upgrade calls `reloadPricing`, so a grant that ended while the
+  dialog was open is replaced by the real price.
 - `hooks/useRestorePurchases.ts` — matches pending transactions against both tiers' product IDs.
 
 ## Legacy promo data

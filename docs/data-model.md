@@ -2,7 +2,7 @@
 
 Backend persistence is **PostgreSQL via Sequelize 6**. Models live in
 `apps/backend/src/database/models`; associations are wired in `models/index.ts`; schema evolution is
-in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `030-*`). Every
+in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `037-*`). Every
 model uses `underscored: true` (snake_case columns) and has `created_at` / `updated_at` timestamps
 unless noted. TypeScript shapes are the domain `*Attributes` interfaces in `@healthbingo/domain`
 (documented in `docs/modules/packages.md`).
@@ -89,7 +89,7 @@ weight-tracking category is now a data change, not a code change.
 | `pricing_tier` | STRING | yes | | `standard`/`discounted`/`complimentary` — the tier the challenge was last priced at; final once paid. `NULL` for Free-plan and pre-`035` rows. |
 | `starting_day_of_week` | ENUM | no | | `monday`…`sunday` |
 | `activated_at` | DATE | yes | | When the challenge left `unpaid` (or was created, for a free or complimentary one). `expireElapsedChallenges` counts the duration from here, falling back to `created_at` for rows older than migration `036`. |
-| `idle_weeks` | INTEGER | no | `0` | Start days on which the challenge was not playing; each one extends the end date by a week (migration `037`). |
+| `idle_weeks` | INTEGER | no | `0` | Start days on which the challenge was not playing; each one extends the end date by a week, up to `duration` weeks in total (migration `037`). |
 
 ### `bingo_cards`
 | Column | Type | Null | Default | Notes |

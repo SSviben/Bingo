@@ -88,13 +88,23 @@ any, pays for this challenge:
 1. Take the entries that are this app's products for the challenge's plan
    (`listApplePurchaseMatches`), newest first.
 2. Skip any entry whose `transaction_id` is already recorded in `payments`, noting whether it was
-   recorded for **this** challenge (`alreadyApplied`) or another one (`usedElsewhere`).
+   recorded for **this** challenge (`alreadyApplied`, and the newest such entry is kept as `applied`)
+   or another one (`usedElsewhere`).
 3. Of the unrecorded entries, take the first that is eligible: a plan product only when the
    challenge is `UNPAID`; an upgrade product only when the challenge is a paid Premium one.
 
 `verifyApplePayment` then answers: a selected entry → record it and activate or upgrade; none, but
-`alreadyApplied` → **200** with `type: 'already_applied'` and no state change (so a retry or a restore
-still lets the app finish the transaction); none, but `usedElsewhere` → **409**; otherwise **400**.
+`alreadyApplied` → `finishAppliedPurchase`, then **200** with `type: 'already_applied'` (so a retry or
+a restore still lets the app finish the transaction); none, but `usedElsewhere` → **409**; otherwise
+**400**.
+
+`finishAppliedPurchase(challenge, applied)` completes a purchase whose payment row was written but
+whose effect was not — the request died between the two steps. Without it the retry would answer
+"already applied", the app would finish the StoreKit transaction, and the organizer would have paid
+for a challenge that is still `UNPAID`. For a plan product it writes the tier and activates, but only
+while the challenge is `UNPAID` **and has never been activated** (`activated_at` is null): a challenge
+an admin moved back to `UNPAID` is not re-activated by an old receipt. For an upgrade product it sets
+the plan to Pro when the challenge is still a paid Premium one. In every other case it does nothing.
 Looking past used entries is what keeps an old unfinished transaction from blocking a new purchase.
 
 ## Apple receipt verification (`appleIap.service.ts`)
@@ -153,9 +163,10 @@ transaction in `SKPaymentQueue` forever, the organizer charged, and the challeng
   `premium` challenge. A match is re-sent to `POST /api/payment/apple/verify` (idempotent per
   `transaction_id` + challenge — see *Anti-fraud controls*; the backend decides create-vs-upgrade from
   the receipt) and, on success, `completePurchase` finishes the transaction. Zero or several candidates
-  → the transaction is left pending and counted as `unresolved` rather than guessed. A challenge
-  matched by one transaction is excluded for the rest of the run, so two pending transactions for
-  the same product cannot both be applied to it. Ends with a silent
+  → the transaction is left pending and counted as `unresolved` rather than guessed. Once a transaction
+  has been verified for a challenge, that challenge is excluded for the rest of the run, so two
+  pending transactions for the same product cannot both be applied to it. A transaction that fails
+  to verify does not exclude the challenge, so the next pending transaction can still pay for it. Ends with a silent
   `fetchChallenges(true)`. Returns `{ restored, unresolved }`.
 - `screens/dashboard/Profile.tsx` — iOS-only **"Restore Purchases"** button above "Delete Account"
   (every mode but `edit`), with the hint *"Purchases are linked to your account and available on any

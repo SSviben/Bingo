@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 import { env } from '../config';
 import { AppError } from '../utils/error';
 import { ValidationError } from './requestValidator';
@@ -33,8 +34,14 @@ export function errorHandler(
   }
 
   // Handle other errors
-  const statusCode = (error as AppError).statusCode || 500;
-  const message = error.message || 'Internal Server Error';
+  const uploadStatus = error instanceof MulterError
+    ? error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+    : undefined;
+  const statusCode = (error as AppError).statusCode || uploadStatus || 500;
+  const message =
+    uploadStatus === 413
+      ? 'The image is too large. The limit is 15 MB.'
+      : error.message || 'Internal Server Error';
 
   // The 5xx response body is sanitized below, so this is the only record of the cause.
   if (statusCode >= 500) {

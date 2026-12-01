@@ -5,7 +5,10 @@ import { PAYMENT_EVENT_TYPES } from '../constants/payment';
 import { PaymentPlans } from '../constants/plan';
 import { AuthRequest, CategoryPlan, ChallengeStatus, IBase } from '../interfaces';
 import { getReceiptPurchases, verifyAppleReceipt } from '../services/appleIap.service';
-import { selectApplePurchase } from '../services/applePurchase.service';
+import {
+  finishAppliedPurchase,
+  selectApplePurchase,
+} from '../services/applePurchase.service';
 import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
 import { syncPaymentIntent } from '../services/paymentIntent.service';
 import {
@@ -141,7 +144,6 @@ export const confirmPayment = async (
         payment_intent_id: paymentIntent.id,
         amount: paymentIntent.amount,
         currency: paymentIntent.currency,
-        client_secret: paymentIntent.client_secret,
       },
     });
   } catch (error) {
@@ -182,6 +184,7 @@ export const verifyApplePayment = async (
 
     if (!matched) {
       if (selection.alreadyApplied) {
+        await finishAppliedPurchase(challenge, selection.applied);
         return res.status(200).json({
           message: 'Apple payment already applied',
           success: true,

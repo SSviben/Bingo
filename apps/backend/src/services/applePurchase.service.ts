@@ -1,5 +1,7 @@
 import { CategoryPlan, ChallengeStatus } from '../interfaces';
 import { AppleInAppPurchase } from './appleIap.service';
+import { activateChallengeAfterPayment } from './challengeActivation.service';
+import { updateChallenge } from './database.service/challenge.service';
 import { getPaymentByStripePaymentId } from './database.service/payment.service';
 import {
   ApplePurchaseMatch,
@@ -14,6 +16,7 @@ interface PayableChallenge {
 
 export interface ApplePurchaseSelection {
   match?: ApplePurchaseMatch;
+  applied?: ApplePurchaseMatch;
   alreadyApplied: boolean;
   usedElsewhere: boolean;
 }
@@ -46,6 +49,7 @@ export const selectApplePurchase = async (
     if (prior) {
       if (prior.challenge_id === challenge.id) {
         selection.alreadyApplied = true;
+        selection.applied ??= match;
       } else {
         selection.usedElsewhere = true;
       }
@@ -59,4 +63,28 @@ export const selectApplePurchase = async (
   }
 
   return selection;
+};
+
+// See docs/features/challenge-payments.md § "Choosing the receipt entry".
+export const finishAppliedPurchase = async (
+  challenge: PayableChallenge & {
+    activated_at?: Date | null;
+    starting_day_of_week?: string;
+  },
+  applied: ApplePurchaseMatch | undefined
+) => {
+  if (!applied) {
+    return;
+  }
+
+  const isUnpaid = challenge.status === ChallengeStatus.UNPAID;
+
+  if (applied.isUpgrade) {
+    if (challenge.plan === CategoryPlan.PREMIUM && !isUnpaid) {
+      await updateChallenge(challenge.id, { plan: CategoryPlan.PRO });
+    }
+  } else if (isUnpaid && !challenge.activated_at) {
+    await updateChallenge(challenge.id, { pricing_tier: applied.tier });
+    await activateChallengeAfterPayment(challenge);
+  }
 };

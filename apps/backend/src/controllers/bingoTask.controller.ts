@@ -41,6 +41,8 @@ export const addBingoTask = async (
       (custom_cards || []).map((card: IBase) => ({
         name: card['title'],
         color: card['color'],
+        ...(card['font_color'] ? { font_color: card['font_color'] } : {}),
+        ...(card['font_name'] ? { font_name: card['font_name'] } : {}),
         type: BingoCardType.CUSTOM,
         category_ids: [challenge.category_id],
         created_by: req.user?.id,

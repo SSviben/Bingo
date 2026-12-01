@@ -13,7 +13,7 @@ over REST via `src/services/*` (auth'd through `utils/api-fetch`); realtime chat
 composes per-flow navigators:
 | File | Holds |
 |---|---|
-| `AppNavigator.tsx` | Root: gates authenticated vs `AuthNavigator`; hosts the create/join/play stacks. |
+| `AppNavigator.tsx` | Root: gates authenticated vs `AuthNavigator`; hosts the create/join/play stacks. An effect resets to `Auth` when the session ends (e.g. a rejected token refresh). It compares the **root** route (`getRootState()`), not `getCurrentRoute()` — that returns the focused leaf screen, which is never `Auth`, so the reset would fire again after a logout that already reset. |
 | `navigationRef.ts` | `navigationRef` (the container ref) and `resetToRoot(name, params?)`. **Leaving a flow goes through `resetToRoot`, never `navigate`**: with this router version `navigate` to a root screen pushes a new copy, so the flow just left stays mounted underneath — back-swipe returned to a paid PayChallenge or to authenticated screens after logout, and old PlayChallenge stacks kept their chat listeners. `resetToRoot` replaces the whole root stack. It is used after sign-in/verification (→ Dashboard), on logout and account deletion (→ Auth), when the create or join flow finishes or is cancelled, and when PlayChallenge returns to the Dashboard. Opening a flow *from* the Dashboard (PlayChallenge, CreateChallenge) still uses `navigate`, so back returns to the Dashboard. |
 | `AuthNavigator.tsx` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode`. |
 | `DashboardNavigator.tsx` | Bottom tabs: `ChallengesList`, `Profile`. |

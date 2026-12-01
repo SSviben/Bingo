@@ -2,7 +2,9 @@ import GrantFormModal from '@/components/GrantFormModal';
 import { Button } from '@/components/ui/button';
 import { grantStatus, usePricingTiers } from '@/hooks/usePricingTiers';
 import { GrantStatus, PricingTierGrant } from '@/types';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+
+const STATUS_TICK_MS = 30 * 1000;
 
 const TH =
   'px-6 py-4 text-left text-xs font-semibold text-gray-very-dark uppercase tracking-wider';
@@ -39,6 +41,12 @@ const PricingTiers: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), STATUS_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   const runAction = async (action: () => Promise<unknown>) => {
     setActionError(null);
@@ -115,7 +123,7 @@ const PricingTiers: React.FC = () => {
                 </tr>
               )}
               {grants.map(grant => {
-                const status = grantStatus(grant);
+                const status = grantStatus(grant, now);
                 const isGroup = !grant.applies_to_all && grant.users.length > 1;
 
                 return (

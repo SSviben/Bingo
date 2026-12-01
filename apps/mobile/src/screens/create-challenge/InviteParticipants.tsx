@@ -18,6 +18,7 @@ import { DashboardHeader } from '../../components/dashboard';
 import { SCREEN_NAMES } from '../../constants';
 import { usePlans, useToast } from '../../hooks';
 import { createChallenge, searchUsers } from '../../services';
+import { inviteParticipants } from '../../services/participant.service';
 import { Participant, useCreateStore } from '../../store';
 import { COLORS } from '../../theme';
 import { CreateChallengeStackParamList } from '../../types/navigation.type';
@@ -113,6 +114,7 @@ export const InviteParticipants: React.FC = () => {
   };
 
   const publishedChallenge = useRef<any>(null);
+  const [invitedEmails, setInvitedEmails] = useState<string[]>([]);
 
   const handleRemove = (participant: Participant) => {
     setParticipants((prev: Participant[]) =>
@@ -122,6 +124,27 @@ export const InviteParticipants: React.FC = () => {
 
   const handlePublish = async () => {
     if (publishedChallenge.current) {
+      const added = participants
+        .map(p => p.email)
+        .filter(email => !invitedEmails.includes(email));
+
+      if (added.length > 0) {
+        setPublishing(true);
+        try {
+          await inviteParticipants(publishedChallenge.current.id, added);
+          setInvitedEmails(prev => [...prev, ...added]);
+        } catch (error) {
+          showToast(
+            error instanceof Error && error.message
+              ? error.message
+              : 'Failed to send the new invites'
+          );
+          return;
+        } finally {
+          setPublishing(false);
+        }
+      }
+
       navigation.navigate(SCREEN_NAMES._CREATE_CHALLENGE.PAY_CHALLENGE, {
         challenge: publishedChallenge.current,
       });
@@ -157,6 +180,7 @@ export const InviteParticipants: React.FC = () => {
     try {
       const { data } = await createChallenge(challenge);
       publishedChallenge.current = data;
+      setInvitedEmails(challenge.participants);
 
       navigation.navigate(SCREEN_NAMES._CREATE_CHALLENGE.PAY_CHALLENGE, {
         challenge: data,
@@ -232,12 +256,14 @@ export const InviteParticipants: React.FC = () => {
                 <Text style={styles.rowText}>
                   {item.displayName || item.email}
                 </Text>
-                <TouchableOpacity
-                  onPress={() => handleRemove(item)}
-                  style={styles.deleteBtn}
-                >
-                  <Text style={styles.deleteBtnText}>×</Text>
-                </TouchableOpacity>
+                {!invitedEmails.includes(item.email) && (
+                  <TouchableOpacity
+                    onPress={() => handleRemove(item)}
+                    style={styles.deleteBtn}
+                  >
+                    <Text style={styles.deleteBtnText}>×</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ))}
           </View>

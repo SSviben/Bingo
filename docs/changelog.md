@@ -14,6 +14,19 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-01 — Pre-release review: regressions from the review fixes, and release steps
+
+**Task:** bug fixes. **Apps:** backend, admin, mobile, docs. Four would have bitten in production:
+Revenue page crashed on a payment whose user was deleted; the nightly-run claim read the date from
+the database clock and could skip a night; an Apple retry answered `already_applied` without finishing
+a half-done activation; uncapped `idle_weeks` kept an abandoned challenge live forever. Plus invite
+edits after publishing, restore, upload errors, logout double reset, custom-card fonts, grant badges,
+sort keys, pricing retry. Detail in `features/challenge-payments.md`, `modules/backend.md`,
+`features/create-challenge.md`; release order and steps in `deployment.md`. The idle-week cap
+(`duration`) is a judgement call, not a client decision. Rejected: deleting a not-yet-started grant on
+`end_now` (the response would have no grant to return) — it is a clear 400 instead. **Typecheck, lint
+and build only; still nothing run against a database, Stripe, StoreKit, Apple or a device.**
+
 ## 2026-11-30 — Whole-project review: fixes across backend, admin and mobile
 
 **Task:** bug fixes from a four-way review. **Apps:** domain, backend, admin, mobile, docs. Closed

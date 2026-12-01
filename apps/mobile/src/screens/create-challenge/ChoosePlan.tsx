@@ -28,7 +28,11 @@ export const ChoosePlan: React.FC = () => {
   const { setPlan, reset } = useCreateStore();
   const { setLoading: setCardsLoading } = useCardsStore();
   const { formatPrices } = usePlans();
-  const { pricing, failed: pricingFailed } = usePricing();
+  const {
+    pricing,
+    failed: pricingFailed,
+    reload: reloadPricing,
+  } = usePricing();
   const isComplimentary = pricing?.tier === PricingTier.COMPLIMENTARY;
   const appleSkus =
     Platform.OS === 'ios'
@@ -65,6 +69,13 @@ export const ChoosePlan: React.FC = () => {
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.priceCardsContainer}>
             <Text style={styles.title}>Choose how you want to play!</Text>
+            {pricingFailed && (
+              <TouchableOpacity onPress={reloadPricing}>
+                <Text style={styles.retry}>
+                  Prices could not be loaded. Tap to try again.
+                </Text>
+              </TouchableOpacity>
+            )}
             {formatPrices?.map(plan => {
               const item = pricing?.plans[plan.id as CategoryPlan];
               const isPaidPlan = plan.price > 0;
@@ -127,6 +138,11 @@ const styles = StyleSheet.create({
     fontWeight: FONTS.weight.bold,
     marginBottom: 8,
     marginTop: 16,
+    textAlign: 'center',
+  },
+  retry: {
+    color: COLORS.primary.green,
+    fontSize: FONTS.size.sm,
     textAlign: 'center',
   },
   priceCardsContainer: {

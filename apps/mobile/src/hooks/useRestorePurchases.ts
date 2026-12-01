@@ -65,12 +65,12 @@ export const useRestorePurchases = () => {
         if (!challenge) {
           continue;
         }
-        usedChallengeIds.add(challenge.id);
         const result = await verifyApplePayment(
           challenge.id,
           purchase.transactionReceipt
         );
         if (result.success) {
+          usedChallengeIds.add(challenge.id);
           await completePurchase(purchase);
           restored += 1;
         }

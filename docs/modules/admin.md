@@ -13,9 +13,9 @@ Zustand stores or local React state.
 | `/login` | `Login.tsx` | `useAuth().login` | Operator login (only unprotected route). |
 | `/` | `UserManagement.tsx` (same as `/users`) | see `/users` | Landing after login. |
 | `/users` | `UserManagement.tsx` | `useUsers` + `userStore`, `CreateAdminModal`, `SortableTable` | List/search/paginate users; create admins; delete. |
-| `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. |
+| `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. A payment outlives its user and its challenge (both are nullable in `types/revenue.ts`), so the payment-history table shows "Deleted user" / "-" for those. |
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
-| `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. |
+| `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. `SortableTable` sorts by reading `row[column.key]`, so a sortable column's `key` must be the row's field name (`starting_day_of_week`, `createdAt`). |
 | `/pricingtiers` | `PricingTiers.tsx` | `usePricingTiers` (TanStack Query), `GrantFormModal`, `UserPicker` | List/create/end/delete pricing tier grants; edit a grant's users. See `docs/features/pricing-tiers.md`. |
 | `*` | `NotFound.tsx` | — | 404. |
 
@@ -50,7 +50,7 @@ does not apply under `vite dev`.
 | File | State | Notes |
 |---|---|---|
 | `authStore.ts` | `user`, `token`, `refreshToken`, `isAuthenticated`, `isLoading`, `error` + `login`/`setTokens`/`logout`/… | Persists (`auth-storage`) only user/tokens/isAuthenticated, in **`sessionStorage`** — the session ends with the tab, and the operator signs in again in a new one. `setTokens` is what `apiClient` calls after refresh. |
-| `userStore.ts` | `users` + pagination/search/sort/loading/error + CRUD mutators | Persists only `users`. Changing pageSize/search/sort resets `currentPage` to 1. |
+| `userStore.ts` | `users` + pagination/search/sort/loading/error + CRUD mutators | Persists nothing (user records never reach browser storage). Changing pageSize/search/sort resets `currentPage` to 1. |
 | `bingoCardStore.ts` | `bingoCards` + page/search/category + `getFilteredBingoCards` | Defensive `Array.isArray` guards + custom `merge` on rehydrate (tolerates corrupt persisted state). |
 | `themeStore.ts` | `theme` + `setTheme`/`applyTheme` | `applyTheme` toggles `light`/`dark` classes on `<html>`; `'system'` follows `prefers-color-scheme`. Persists (`theme-storage`). |
 

@@ -17,7 +17,11 @@ interface AuthState {
   clearError: () => void;
 }
 
-localStorage.removeItem('auth-storage');
+try {
+  localStorage.removeItem('auth-storage');
+} catch {
+  // storage is unavailable in this browser mode; nothing to clear
+}
 
 export const useAuthStore = create<AuthState>()(
   persist(

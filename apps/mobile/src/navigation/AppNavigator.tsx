@@ -51,8 +51,9 @@ export const AppNavigator = () => {
       !isAuthenticated &&
       navigationRef.isReady()
     ) {
-      const currentRoute = navigationRef.getCurrentRoute();
-      if (currentRoute?.name !== SCREEN_NAMES.AUTH) {
+      const rootState = navigationRef.getRootState();
+      const rootRoute = rootState?.routes[rootState.index ?? 0];
+      if (rootRoute?.name !== SCREEN_NAMES.AUTH) {
         resetToRoot(SCREEN_NAMES.AUTH);
       }
     }

@@ -16,13 +16,22 @@ const DAILY_JOBS: Array<[string, () => Promise<unknown>]> = [
   ['sendAutoRolloverReminder', sendAutoRolloverReminder],
 ];
 
+const sydneyDate = (): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Australia/Sydney',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+
 const claimDailyRun = async (): Promise<boolean> => {
   try {
     const [rows] = await sequelize.query(
       `INSERT INTO job_runs (job_name, run_date)
-       VALUES ('daily', (now() AT TIME ZONE 'Australia/Sydney')::date)
+       VALUES ('daily', $1)
        ON CONFLICT DO NOTHING
-       RETURNING job_name`
+       RETURNING job_name`,
+      { bind: [sydneyDate()] }
     );
     return rows.length > 0;
   } catch (error) {

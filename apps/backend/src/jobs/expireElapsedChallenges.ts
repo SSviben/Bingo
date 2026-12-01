@@ -54,7 +54,7 @@ const expireElapsedChallenges = async (): Promise<void> => {
           challenge.starting_day_of_week,
           challenge.duration
         ) +
-        (challenge.idle_weeks ?? 0) * 7;
+        Math.min(challenge.idle_weeks ?? 0, challenge.duration) * 7;
 
       if (today >= endDay) {
         await updateChallenge(challenge.id, { status: ChallengeStatus.FINISHING });

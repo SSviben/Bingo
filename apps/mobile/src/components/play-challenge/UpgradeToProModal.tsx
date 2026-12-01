@@ -96,6 +96,7 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
           onUpgradeSuccess();
         } else {
           showToast(result.error || 'Upgrade failed', 'error');
+          reloadPricing();
         }
         return;
       }

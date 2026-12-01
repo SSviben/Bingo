@@ -40,7 +40,7 @@ export interface PaymentHistoryChallenge {
 
 export interface PaymentHistory {
   id: string;
-  user_id: string;
+  user_id: string | null;
   stripe_payment_id: string;
   amount: number;
   currency: string;
@@ -49,8 +49,8 @@ export interface PaymentHistory {
   type: string;
   created_at: string;
   updated_at: string;
-  user: PaymentHistoryUser;
-  challenge?: PaymentHistoryChallenge;
+  user: PaymentHistoryUser | null;
+  challenge?: PaymentHistoryChallenge | null;
 }
 
 export interface DateRangeRevenue {

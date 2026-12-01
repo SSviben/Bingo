@@ -466,6 +466,29 @@ not admin/web.
 4. Because the backend uses npm workspaces, Heroku installs and builds from the **repo root** (do
   not set a subdirectory); the `Procfile` and `heroku-postbuild` target the backend workspace.
 
+**Deploy the backend before a mobile build that sends a new field.** Request bodies are validated
+with Joi schemas that reject unknown keys, so an app build that adds a field to an existing request
+gets a 400 from a backend that does not know it yet. The reverse order is always safe. Confirm the
+release is live (`heroku releases -a <app> -n 5`) before dispatching a store build.
+
+**Releasing pricing tiers + Sign in with Apple revocation (migrations `035`–`037`).** Per
+environment, stage first:
+1. Before the release runs, confirm the two foreign keys `036` drops exist under Postgres's default
+   names: `payments_user_id_fkey` and `payments_challenge_id_fkey` (query
+   `information_schema.table_constraints`, as below). Under another name the migration fails and the
+   release is rolled back.
+2. Set `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the `.p8` contents with `\n` escapes) and,
+   if the Android callback differs from the default, `APPLE_REDIRECT_URI`. Without the first three,
+   Apple revocation silently does nothing (`known-issues.md` #26).
+3. Create the three discounted In-App Purchases in App Store Connect and have them approved before
+   creating any `discounted` grant (`features/pricing-tiers.md`).
+4. Merge; confirm the release output lists `035`, `036` and `037` as migrated.
+5. Open the admin with the browser console open and visit every page: the Content-Security-Policy in
+   `apps/admin/public/_headers` blocks anything it does not list. Cloudflare's Rocket Loader must be
+   off for the admin project — it injects an inline script.
+6. Only then dispatch the mobile builds — the new build sends `authorizationCode` in
+   `POST /api/auth/apple`, which the previous backend rejects.
+
 **Diffing stage vs production schemas.** Local `psql` is not installed, so `heroku pg:psql` is
 unavailable. Pull `DATABASE_URL` per app (`heroku config:get DATABASE_URL -a <app>`) and query
 `information_schema.columns`, `information_schema.table_constraints` + `key_column_usage`, and

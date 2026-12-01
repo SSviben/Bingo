@@ -336,14 +336,18 @@ const Revenue: React.FC = () => {
                             {formatCurrency(payment.amount)}
                           </td>
                           <td className="p-3">
-                            <div>
-                              <div className="font-medium">
-                                {payment.user.first_name} {payment.user.last_name}
+                            {payment.user ? (
+                              <div>
+                                <div className="font-medium">
+                                  {payment.user.first_name} {payment.user.last_name}
+                                </div>
+                                <div className="text-sm text-text-secondary">
+                                  {payment.user.email}
+                                </div>
                               </div>
-                              <div className="text-sm text-text-secondary">
-                                {payment.user.email}
-                              </div>
-                            </div>
+                            ) : (
+                              <span className="text-text-secondary">Deleted user</span>
+                            )}
                           </td>
                           <td className="p-3">
                             {payment.challenge ? (

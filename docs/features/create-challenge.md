@@ -11,7 +11,12 @@ Steps, each backed by `store/create.store.ts` (`useCreateStore`):
 2. **`ChoosePlan`** — Free / Premium / Pro (`PriceCard`, from `plans.store`).
 3. **`CardSetup`** — fill the week-1 board with default + custom cards up to `card_size` (see
    `docs/features/bingo-board.md`).
-4. **`InviteParticipants`** — participant emails.
+4. **`InviteParticipants`** — participant emails. "Publish & Send Invites" creates the challenge
+   once and keeps it in a ref; the emails sent with it are held in `invitedEmails`. Coming back from
+   `PayChallenge` and publishing again does not create a second challenge: any email added since is
+   sent through `inviteParticipants` (`POST /api/challenge/:id/participant`) and added to
+   `invitedEmails`, then the screen moves on with the same challenge. An already-invited player has
+   no remove button, because their invitation has gone out.
 5. **`PayChallenge`** — Free creates immediately; paid plans pay first (Stripe / Apple IAP), then
    create (see `docs/features/challenge-payments.md`).
 
@@ -27,7 +32,8 @@ Steps, each backed by `store/create.store.ts` (`useCreateStore`):
 Request body: `{ category_id, title, plan, card_size, duration, starting_day_of_week, default_cards,
 custom_cards, participants, start_immediately }`. Flow (full detail in `docs/modules/backend.md`):
 1. **Plan gate:** custom cards are rejected on the **Free** plan (403).
-2. Creates any **custom `BingoCard`s** for the category.
+2. Creates any **custom `BingoCard`s** for the category (`title` → `name`, `color`, and
+   `font_color` / `font_name` when sent; `createBingoTask` does the same for later weeks).
 3. Generates an `invitation_code`; validates the category + resolves the `PaymentPlans` entry.
 4. **Paid plans:** creates a Stripe **PaymentIntent** (returns its `client_secret`).
 5. **Status:** Free → `ACTIVE` if it starts today else `PENDING`; paid → `UNPAID` (activated later by

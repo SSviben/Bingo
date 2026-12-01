@@ -102,6 +102,10 @@ export const updatePricingTierGrant = async (
       return next(fail('One or more users were not found', 400));
     }
 
+    if (end_now && grant.starts_at > new Date()) {
+      return next(fail('This grant has not started yet. Delete it instead.', 400));
+    }
+
     const endsAt = end_now ? new Date() : ends_at ? new Date(ends_at) : ends_at;
     if (endsAt && endsAt <= grant.starts_at) {
       return next(fail('The end must be after the start', 400));

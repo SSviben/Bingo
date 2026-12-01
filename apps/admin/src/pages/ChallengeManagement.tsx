@@ -237,7 +237,7 @@ const ChallengeManagement: React.FC = () => {
         },
       },
       {
-        key: 'starting_day',
+        key: 'starting_day_of_week',
         label: 'Starting Day',
         sortable: true,
         render: (_, challenge) => (
@@ -267,7 +267,7 @@ const ChallengeManagement: React.FC = () => {
         ),
       },
       {
-        key: 'created_at',
+        key: 'createdAt',
         label: 'Created',
         sortable: true,
         render: (_, challenge) => (

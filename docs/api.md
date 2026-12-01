@@ -69,7 +69,7 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | Method | Path | Auth | Controller |
 |---|---|---|---|
 | POST | `/check-display-name` | **public** | `checkDisplayName` |
-| POST | `/upload-image` | user | `uploadImage` (multipart) |
+| POST | `/upload-image` | user | `uploadImage` (multipart). Images only (400 otherwise), 15 MB at most (413). |
 | POST | `/fcm-token` | user | `registerFCMToken` |
 | POST | `/admin` | admin | `createAdmin` |
 | GET | `/profile` | user | `getProfile` |
@@ -88,7 +88,7 @@ Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.m
 |---|---|---|---|
 | GET | `/grants` | admin | `getPricingTierGrants` — every grant with its `users` (`id`, `email`, `first_name`, `last_name`), newest start first |
 | POST | `/grants` | admin | `createPricingTierGrant` — body: `tier` (`discounted`/`complimentary`), **either** `applies_to_all: true` (a real boolean) **or** `user_ids` (non-empty UUID array; both → 400), optional `starts_at` (ISO, default now; not in the past), `duration_days` (1–3650; omit for no end), `note`. Unknown user id → 400 |
-| PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `end_now: true` (ends it at the server's time; not together with `ends_at`), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
+| PATCH | `/grants/:id` | admin | `updatePricingTierGrant` — any of `ends_at` (ISO or `null`; must be after `starts_at`), `end_now: true` (ends it at the server's time; not together with `ends_at`; 400 on a grant that has not started — delete it instead), `note`, `user_ids` (replaces the list; 400 on an all-users grant) |
 | DELETE | `/grants/:id` | admin | `deletePricingTierGrant` — only before `starts_at`; a started grant is ended via PATCH (400 otherwise) |
 
 ## `/api/challenge-category`, `/api/bingo-card`
@@ -103,12 +103,12 @@ Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.m
 ## `/api/payment` (`payment.route.ts`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). When the intent has succeeded and belongs to an unpaid challenge the caller organizes, the challenge is activated here. `data` carries `success` and `error` alongside the intent fields. |
+| POST | `/confirm` | user | Confirm a Stripe payment (`confirmPaymentSchema`). When the intent has succeeded and belongs to an unpaid challenge the caller organizes, the challenge is activated here. `data` carries `success`, `error`, `status`, `payment_intent_id`, `amount` and `currency` — never the intent's client secret. |
 | GET | `/client-secret` | user | Stripe PaymentIntent client secret (`getClientSecretSchema`). Query: `challenge_id` **or** `payment_intent_id` (legacy clients). For an `UNPAID` challenge organized by the caller the intent is first re-priced to the organizer's current pricing tier and replaced if the amount changed, so the returned `payment_intent_id` may differ from the stored one. **409** when nothing is owed (complimentary), **403** unless the challenge or intent belongs to a challenge the caller organizes, **404** unknown challenge. |
 | GET | `/plans` | user | Payment plans (from `PaymentPlans` in `@healthbingo/domain`) — the standard-price catalogue, the same for every user. |
 | GET | `/pricing` | user | The caller's `TierPricing`: `tier`, `currency`, `plans.{premium,pro}` and `upgrade`, each `{ price (cents), apple_product_id? }`. No Apple ids for `complimentary`. |
 | POST | `/complimentary` | user — **must be the challenge's organizer** (403), and the organizer's tier must be `complimentary` (403) | `activateComplimentary` (`complimentarySchema`): `challenge_id`, `action`. `purchase` activates an `UNPAID` challenge; `upgrade` moves a paid Premium challenge to Pro. 400 when the challenge is in the wrong state. |
-| POST | `/apple/verify` | user — **must be the challenge's organizer** (403 otherwise) | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). A `transaction_id` already recorded against a **different** challenge is rejected **409** — one purchase activates one challenge. |
+| POST | `/apple/verify` | user — **must be the challenge's organizer** (403 otherwise) | Verify an Apple IAP receipt + activate (`verifyApplePaymentSchema`). A `transaction_id` already recorded against a **different** challenge is rejected **409** — one purchase activates one challenge. `data.type` is `purchase`, `upgrade`, or `already_applied` when the receipt's transaction was recorded for this challenge before (a retry; it also completes an activation or upgrade that did not finish the first time). |
 | POST | `/webhook` | **none — signature-verified** | Stripe webhook (raw body + `stripe-signature`). |
 | GET | `/revenue/{total,daily,weekly,monthly,range}` | admin | Revenue reporting. |
 
