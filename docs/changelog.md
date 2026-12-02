@@ -14,6 +14,16 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-02 — Android targets API 36 (Play internal upload was rejected)
+
+**Task:** bug fix. **Apps:** mobile, docs. Play refused the internal upload with `Target SDK of
+artifact is too low: 24` although the bundle targeted 35; Play has required 36 for updates since
+2026-08-31. `android/build.gradle` compile/target SDK 35 → 36, and `AndroidManifest.xml` opts out of
+predictive back so `BackHandler` keeps working on RN 0.78. Detail in `deployment.md` (Fastlane rules)
+and `modules/mobile.md` § *Android SDK levels*. Release Kotlin/Java compile + manifest merge pass
+locally; **no upload retried and not run on a device** — check hardware back and edge-to-edge
+layout on Android 16 in the internal build.
+
 ## 2026-12-01 — Website: Get-the-app panel, social links, BINGO Method cards, new FAQ
 
 **Task:** new feature + copy updates (client request). **Apps:** web, docs. Header "Download" became

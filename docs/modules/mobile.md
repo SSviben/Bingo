@@ -160,7 +160,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
   - **It is an in-window overlay, not a `Modal` — deliberately.** Targets are located with
     `View.measure()`, whose `pageX/pageY` are relative to the **app window**; a RN `Modal` is a
     separate window, so on Android its contents are offset from those coordinates by the status-bar
-    height (the app window is edge-to-edge under `targetSdkVersion 35`, the modal window is not), and
+    height (the app window is edge-to-edge under `targetSdkVersion` 35 and above, the modal window is not), and
     the offset flips sign on pre-Android-15 devices. Both the misplaced spotlight and the tooltip
     clipped off the bottom edge traced back to that. The overlay is now an `absoluteFillObject` view
     in the same tree as its targets, so there is one coordinate space.
@@ -215,6 +215,19 @@ and use camelCase client shapes — treat the domain package as the source of tr
 ## Native config
 - Android: `android/` (Gradle; `google-services.json` committed — see *What is and isn't committed*).
 - iOS: `ios/` (`Podfile`, `GoogleService-Info.plist`, sound assets, `.xcworkspace`).
+
+### Android SDK levels and the predictive-back opt-out
+`android/build.gradle` sets `compileSdkVersion = 36` and `targetSdkVersion = 36` (`minSdkVersion = 24`,
+`buildToolsVersion = "35.0.0"`). The target is dictated by Google Play, which only accepts app updates
+at its current target API level (36 since 2026-08-31) — see `docs/deployment.md`. Raise both values
+together when Play raises the bar; the AGP that React Native 0.78 pins prints a "compileSdk 36 not
+tested" warning that is harmless.
+
+`android/app/src/main/AndroidManifest.xml` sets `android:enableOnBackInvokedCallback="false"` on
+`<application>`. Targeting 36 turns predictive back on by default, under which Android stops calling
+`Activity.onBackPressed()` — the hook React Native 0.78 uses to feed `BackHandler` and therefore
+React Navigation's hardware-back handling. The attribute keeps the pre-36 back behaviour. Remove it
+only after upgrading to a React Native version with predictive-back support (0.81+).
 
 ### Appearance is pinned to light on both platforms
 The JS layer has no dark palette — `src/theme/colors.ts` is a single light set and screens hardcode

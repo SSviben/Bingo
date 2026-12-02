@@ -199,12 +199,17 @@ Fastfile are deliberately built, not open issues.
   `gradle` and `upload_to_play_store` it downloads a pinned bundletool jar (`BUNDLETOOL_URL` at the top
   of the Fastfile, `curl --retry 3`, deleted in `ensure`) and runs
   `bundletool dump manifest --xpath /manifest/uses-sdk/@android:targetSdkVersion` on the AAB, so the
-  log shows the value Play will read. It is diagnostic only — it does not gate the upload. Added
-  2026-11-27 after Play rejected an internal upload with `Target SDK of artifact is too low: 24` while
-  the repo builds `targetSdkVersion 35` (the merged release manifest confirms 35 locally); 24 is the
-  `minSdkVersion`. If the printed value is 35 and Play still reports 24, the offending artifact is an
-  older bundle in a Play Console release on some track, not this build — check App bundle explorer.
-  Root cause `[UNKNOWN — needs verification]`.
+  log shows the value Play will read. It is diagnostic only — it does not gate the upload.
+- **Play rejects an update whose `targetSdkVersion` is below its current requirement, and the error
+  does not name that requirement.** Since 2026-08-31 new apps and updates must target API 36
+  (https://developer.android.com/google/play/requirements/target-sdk); the bar rises every August.
+  Uploads of a `targetSdkVersion 35` bundle failed at the edit commit ("Uploading all changes to
+  Google Play") with `Target SDK of artifact is too low: 24` — 24 is the app's `minSdkVersion`, not
+  the bundle's target (the bundletool step printed 35), so do not read that number as the built
+  value. The repo now builds 36 (`docs/modules/mobile.md` § *Android SDK levels*). Whether the bump
+  alone clears the error is `[UNKNOWN — needs verification]` until an internal upload succeeds; if the
+  lane prints the required level and Play still refuses, look for an older bundle in an active
+  release on another track (Play Console → App bundle explorer).
 - **The Android job caches Gradle and warms the wrapper before Fastlane.** `gradle/actions/setup-gradle`
   (with `cache-read-only: false`, so `workflow_dispatch` runs off `dev` still populate the cache — the
   action defaults to read-only outside the default branch) caches `~/.gradle` including the wrapper
