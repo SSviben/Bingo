@@ -60,6 +60,40 @@ custom_cards, participants, start_immediately }`. Flow (full detail in `docs/mod
   mobile's `EditChallengeForm` therefore renders the `PlanSelector` only when
   `status === 'unpaid'` and shows a read-only plan field otherwise. See
   `docs/features/challenge-payments.md`.
+- **Ending a challenge early** (`screens/play-challenge/Settings.tsx`). The red-outlined *End
+  Challenge* button shows to the organizer of any challenge that is neither `unpaid` nor already
+  finished. Tapping it only sets `showEndModal`; nothing is sent until the host confirms in the
+  pop-up — `BingoCompletionConfirmationModal` with `destructive`, titled "End this challenge?",
+  body "This will end the challenge for all Players. / If you simply wish to stop participating, you
+  can leave the challenge running without you.", buttons *Cancel* (on top; also tap-outside and
+  Android back) and a red *End Challenge*. `destructive` is what turns that shared modal's title
+  dark instead of green, its confirm button `COLORS.primary.red`, and puts cancel above confirm
+  (`column-reverse`). It is a custom modal, not `Alert.alert`, because Android does not colour a
+  native alert button red. Confirming runs `handleEndChallenge`: close the modal, `finishChallenge`
+  (`POST /api/challenge/:id/finish`), merge the response into `activeChallenges`, reselect.
+  - **What ending does.** `finishChallenge` (`controllers/challenge.controller.ts`), in order:
+    (1) if the challenge has an `InProgress` bingo task (`getCurrentBingoTask` — only an `ACTIVE`
+    challenge does), score it with `calculatePointsForBingoTask` and mark it `Finished`; (2) set the
+    status straight to `FINISH` (no `FINISHING` grace period); (3) send the challenge-updated RTDB
+    notification; (4) if the challenge was `ACTIVE` or `INACTIVE`, post the challenge-completion
+    system message (`sendChallengeCompletionMessage`). Nothing is deleted: participants, progress,
+    points, awards, measures and chat stay as they are.
+  - **Why that order.** Scoring runs first and throws on failure, so a scoring error returns 500
+    with the challenge still live; the host can tap again, and `calculatePointsForBingoTask`'s
+    `points_earned > 0` guard keeps a retry from double-crediting anyone already scored.
+  - **Why the message is conditional.** A `PENDING` challenge never started, so "amazing effort
+    everyone" would be untrue; a `FINISHING` one already received the message from
+    `advanceToNextWeek`.
+  - **What stays reachable.** `getMyChallenges` returns challenges in every status, and mobile files
+    `finish` / `finishing` under **View Completed** for the host and for every joined player. Opening
+    one gives the usual play screens read-only: board ("This week has now closed"), leaderboard,
+    weigh-in history, chat without a composer, settings without actions.
+  - **The week in play is scored as it stands.** Players who had completed Bingo get their points
+    (the earliest completer so far is the Bingo Winner), weight-loss points use the weigh-ins logged
+    so far, and the streak bonus applies as in any week. A player part-way through the board gets
+    nothing for that week. Earlier weeks keep their points.
+  - There is no "leave challenge" action for a host; "leave the challenge running without you"
+    means simply not playing.
 
 ## Edge cases
 - **Custom cards on Free** → 403; enforce the plan gate before board setup in the UI too.

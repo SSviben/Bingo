@@ -24,6 +24,25 @@ and `modules/mobile.md` § *Android SDK levels*. Release Kotlin/Java compile + m
 locally; **no upload retried and not run on a device** — check hardware back and edge-to-edge
 layout on Android 16 in the internal build.
 
+## 2026-12-06 — Ending a challenge early now scores the week in play
+
+**Task:** update. **Apps:** backend, docs. `finishChallenge` used to flip the status to `FINISH` and
+nothing else, so points and badges earned in the current week never reached the leaderboard and chat
+went silent. It now scores and closes the in-progress week, then posts the completion message for a
+challenge that had started. Order and reasons in `features/create-challenge.md` § *Related flows*.
+Rejected: warning the host in the pop-up that the week would not count — it penalises players for the
+host's decision. **Typecheck + lint only; not run against a database.**
+
+## 2026-12-06 — End Challenge confirmation pop-up reworded and made a custom modal
+
+**Task:** update (client request). **Apps:** mobile, docs. The client reported no confirmation on *End
+Challenge*; the code has had a native `Alert.alert` there since the monorepo port, so why they saw
+none is unexplained. Replaced it with the client's wording in the shared confirmation modal (new
+`destructive` prop) so the *End Challenge* button is red on Android too. Behaviour of an early end,
+including that the week in play is never scored, is now in `features/create-challenge.md` § *Related
+flows*. Rejected: a new modal component — it would duplicate `BingoCompletionConfirmationModal`.
+**Typecheck + lint only; not seen on a device.**
+
 ## 2026-12-01 — Website: Get-the-app panel, social links, BINGO Method cards, new FAQ
 
 **Task:** new feature + copy updates (client request). **Apps:** web, docs. Header "Download" became

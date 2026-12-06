@@ -24,6 +24,7 @@ import {
   getChallengeById,
   getChallengeByInvitationCode as getChallengeByInvitationCodeService,
   getChallengeCategoryById,
+  getCurrentBingoTask,
   getLatestBingoTask,
   getMyProgress,
   getParticipantByEmailAndChallengeId,
@@ -35,6 +36,8 @@ import {
   updateChallenge as updateChallengeService,
   updateParticipant
 } from '../services/database.service';
+import { sendChallengeCompletionMessage } from '../jobs/notification';
+import { calculatePointsForBingoTask } from '../jobs/pointCalculator';
 import {
   checkPlanCapacity,
   checkPlanDuration,
@@ -542,11 +545,26 @@ export const finishChallenge = async (
       return next(new AppError(new Error('Challenge is already finished'), 400));
     }
 
+    const currentBingoTask = await getCurrentBingoTask(challengeId);
+    if (currentBingoTask) {
+      await calculatePointsForBingoTask(currentBingoTask);
+      await updateBingoTask(currentBingoTask.id, {
+        status: BingoTaskStatus.Finished,
+      });
+    }
+
     const updatedChallenge = await updateChallengeService(challengeId, {
       status: ChallengeStatus.FINISH,
     });
 
     await notifyChallengeUpdated(challengeId);
+
+    if (
+      challenge.status === ChallengeStatus.ACTIVE ||
+      challenge.status === ChallengeStatus.INACTIVE
+    ) {
+      await sendChallengeCompletionMessage(challengeId, challenge.title);
+    }
 
     res.status(200).json({
       message: 'Challenge ended successfully',

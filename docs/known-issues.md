@@ -111,7 +111,7 @@ with a typecheck/build after each.
 
 Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 19 entries).
 
-- **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (688),
+- **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (708),
   `controllers/user.controller.ts` (438), `services/firebase.service.ts` (371),
   `controllers/payment.controller.ts` (486), `controllers/auth.controller.ts` (387),
   `services/email.service.ts` (350), `controllers/adminChallenge.controller.ts` (336),
@@ -127,7 +127,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (415),
   `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
-  `screens/play-challenge/Settings.tsx` (328), `components/play-challenge/UpgradeToProModal.tsx` (369),
+  `screens/play-challenge/Settings.tsx` (333), `components/play-challenge/UpgradeToProModal.tsx` (369),
   `components/play-challenge/PaymentModal.tsx` (319),
   `screens/create-challenge/CardSetup.tsx` (304),
   `components/play-challenge/AddCustomCardModal.tsx` (301).

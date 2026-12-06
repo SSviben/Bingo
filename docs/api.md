@@ -126,7 +126,7 @@ Top-level (`index.ts`), all require `authMiddleware`:
 | POST | `/` | user | `createChallenge` |
 | GET | `/:challenge_id/my-profile` | user | `getMyProfile` |
 | PATCH | `/:challenge_id` | organizer | `updateChallenge` — see the plan-change rule below |
-| POST | `/:challenge_id/finish` | organizer | `finishChallenge` |
+| POST | `/:challenge_id/finish` | organizer | `finishChallenge` — ends the challenge now (`FINISH`); scores and closes the week in play first, and posts the completion message to chat. 400 if already `FINISH`. Detail in `features/create-challenge.md` § *Related flows*. |
 | POST | `/:challenge_id/upgrade` | organizer | `upgradeChallengeToPro` |
 | POST | `/:challenge_id/upgrade/confirm` | organizer | `confirmChallengePlanUpgrade` |
 | GET | `/:challenge_id/leaderboard/:week_number/:measure_type` | user | `getLeaderboard` |

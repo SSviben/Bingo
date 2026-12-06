@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CustomButton, LoadingCard } from '../../components/common';
+import {
+  BingoCompletionConfirmationModal,
+  CustomButton,
+  LoadingCard,
+} from '../../components/common';
 import {
   ChallengeDetailsView,
   EditChallengeForm,
@@ -24,6 +28,7 @@ export const SettingsScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showEndModal, setShowEndModal] = useState(false);
   const [formData, setFormData] = useState({
     title: selectedChallenge?.title || '',
     plan: selectedChallenge?.plan || '',
@@ -104,38 +109,24 @@ export const SettingsScreen: React.FC = () => {
     setShowPaymentModal(false);
   };
 
-  const handleEndChallenge = () => {
-    Alert.alert(
-      'End Challenge',
-      'End this challenge for everyone? It will be marked completed and can no longer be played.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'End',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setLoading(true);
-              const response = await finishChallenge(
-                selectedChallenge?.id as string
-              );
-              setActiveChallenges((prev: Challenge[]) =>
-                prev.map((challenge: Challenge) =>
-                  challenge.id === selectedChallenge?.id
-                    ? { ...challenge, ...response }
-                    : challenge
-                )
-              );
-              selectChallenge(selectedChallenge?.id as string);
-            } catch (error) {
-              Alert.alert('Error', 'Failed to end challenge');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+  const handleEndChallenge = async () => {
+    setShowEndModal(false);
+    try {
+      setLoading(true);
+      const response = await finishChallenge(selectedChallenge?.id as string);
+      setActiveChallenges((prev: Challenge[]) =>
+        prev.map((challenge: Challenge) =>
+          challenge.id === selectedChallenge?.id
+            ? { ...challenge, ...response }
+            : challenge
+        )
+      );
+      selectChallenge(selectedChallenge?.id as string);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to end challenge');
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!selectedChallenge) {
@@ -243,7 +234,7 @@ export const SettingsScreen: React.FC = () => {
               {selectedChallenge?.status !== 'unpaid' && (
                 <CustomButton
                   text="End Challenge"
-                  onPress={handleEndChallenge}
+                  onPress={() => setShowEndModal(true)}
                   variant="outline"
                   buttonStyle={styles.endChallengeButton}
                   textStyle={styles.endChallengeText}
@@ -259,6 +250,19 @@ export const SettingsScreen: React.FC = () => {
         visible={loading}
         message="Updating challenge settings..."
         subMessage="Please wait a moment"
+      />
+
+      <BingoCompletionConfirmationModal
+        visible={showEndModal}
+        onConfirm={handleEndChallenge}
+        onCancel={() => setShowEndModal(false)}
+        title="End this challenge?"
+        subtitle={
+          'This will end the challenge for all Players.\n\nIf you simply wish to stop participating, you can leave the challenge running without you.'
+        }
+        confirmButtonText="End Challenge"
+        cancelButtonText="Cancel"
+        destructive
       />
 
       <PaymentModal

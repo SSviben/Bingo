@@ -19,6 +19,7 @@ interface BingoCompletionConfirmationModalProps {
   subtitle?: string;
   confirmButtonText?: string;
   cancelButtonText?: string;
+  destructive?: boolean;
 }
 
 export const BingoCompletionConfirmationModal: React.FC<
@@ -31,6 +32,7 @@ export const BingoCompletionConfirmationModal: React.FC<
   subtitle = 'This will lock in your achievement and notify the group.\n\nAre you ready to complete?',
   confirmButtonText = 'Complete Bingo',
   cancelButtonText = 'Not yet',
+  destructive = false,
 }) => {
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.8)).current;
@@ -89,14 +91,24 @@ export const BingoCompletionConfirmationModal: React.FC<
                 ]}
               >
                 <View style={styles.content}>
-                  <Text style={styles.title}>{title}</Text>
+                  <Text style={[styles.title, destructive && styles.destructiveTitle]}>
+                    {title}
+                  </Text>
                   <Text style={styles.subtitle}>{subtitle}</Text>
 
-                  <View style={styles.buttonContainer}>
+                  <View
+                    style={[
+                      styles.buttonContainer,
+                      destructive && styles.destructiveButtonContainer,
+                    ]}
+                  >
                     <CustomButton
                       text={confirmButtonText}
                       onPress={onConfirm}
-                      buttonStyle={styles.confirmButton}
+                      buttonStyle={[
+                        styles.confirmButton,
+                        destructive && styles.destructiveButton,
+                      ]}
                       textStyle={styles.confirmButtonText}
                     />
                     <CustomButton
@@ -164,6 +176,15 @@ const styles = StyleSheet.create({
   confirmButton: {
     height: 48,
     width: '100%',
+  },
+  destructiveTitle: {
+    color: COLORS.text.primary,
+  },
+  destructiveButtonContainer: {
+    flexDirection: 'column-reverse',
+  },
+  destructiveButton: {
+    backgroundColor: COLORS.primary.red,
   },
   confirmButtonText: {
     color: COLORS.primary.white,
