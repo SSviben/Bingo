@@ -3,7 +3,7 @@ title: 'Bingo for Weight Loss: A Fun, Social Way to Stay Accountable'
 description: 'Why turning weight-loss goals into a game of bingo with friends makes them easier to stick to — and how Health Bingo weight-loss challenges work.'
 pubDate: 2026-06-07
 author: Health Bingo
-tags: ['weight loss', 'wellness challenge', 'accountability']
+tags: ['weight loss', 'health challenge', 'accountability']
 ---
 
 Losing weight is rarely about knowing what to do — it's about staying consistent long

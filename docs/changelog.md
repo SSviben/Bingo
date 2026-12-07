@@ -24,6 +24,16 @@ and `modules/mobile.md` § *Android SDK levels*. Release Kotlin/Java compile + m
 locally; **no upload retried and not run on a device** — check hardware back and edge-to-edge
 layout on Android 16 in the internal build.
 
+## 2026-12-07 — Website: privacy §14, "wellness" → "health", tutorial wording
+
+**Task:** update (client request). **Apps:** web, mobile, docs. Privacy Policy §14 replaced with the
+client's service-vs-marketing text (effective date left at 9 July 2026 — client to confirm). Every
+"wellness" on the site became "health", including two blog slugs; the old URLs now 404 — a
+`_redirects` file was written and removed at the developer's request. Card-setup tutorial step 1 reworded
+(`useCardSetupTutorial.ts`). `terms.astro` now carries the client's full Terms of Service, with
+Privacy / Community Guidelines references linked; it shows no effective date because the document
+has none. Web check + build pass.
+
 ## 2026-12-07 — Marketing consent: registration, Profile, Admin Dashboard
 
 **Task:** new feature (client request). **Apps:** domain, backend, mobile, admin, docs. Optional,
@@ -32,8 +42,7 @@ anyone can opt in or withdraw); two new `users` columns (migration `038`, unrun)
 gains a Marketing column, a consent filter and a CSV email-list download (`GET /api/user/export`).
 Detail in `features/user-auth.md` § *Marketing consent*. Rejected: a single nullable timestamp (a
 withdrawal would erase the date); a separate consent screen for social sign-ups (Profile setup is
-already their first screen). Open for the client: `/terms` on the website is still the draft
-placeholder, and no unsubscribe link exists until a mailing tool is chosen. **Typecheck + lint only;
+already their first screen). Open for the client: no unsubscribe link exists until a mailing tool is chosen. **Typecheck + lint only;
 not run against a database, a browser or a device.**
 
 ## 2026-12-06 — Ending a challenge early now scores the week in play

@@ -7,9 +7,9 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
 );
 
-const title = 'Health Bingo Blog — Wellness challenges & healthy-habit ideas';
+const title = 'Health Bingo Blog — Health challenges & healthy-habit ideas';
 const description =
-  'Tips and ideas for building healthy habits, running wellness challenges with friends, and staying motivated — from the team behind Health Bingo.';
+  'Tips and ideas for building healthy habits, running health challenges with friends, and staying motivated — from the team behind Health Bingo.';
 
 const dateFmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium' });
 
@@ -30,7 +30,7 @@ const jsonLd = [
       <p class="eyebrow">Blog</p>
       <h1 class="mt-2 text-4xl sm:text-5xl">Healthy habits, made fun</h1>
       <p class="mt-4 text-lg text-gray-600">
-        Ideas and guides for wellness challenges, healthy habits, and staying motivated with friends.
+        Ideas and guides for health challenges, healthy habits, and staying motivated with friends.
       </p>
     </div>
   </section>

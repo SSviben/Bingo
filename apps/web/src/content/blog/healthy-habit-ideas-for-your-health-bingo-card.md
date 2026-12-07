@@ -1,12 +1,12 @@
 ---
-title: '50 Healthy Habit Ideas for Your Wellness Bingo Card'
-description: 'Stuck for ideas? Here are 50 simple, achievable healthy habits to fill your weekly wellness bingo card — across movement, nutrition, sleep, mind, and connection.'
+title: '50 Healthy Habit Ideas for Your Health Bingo Card'
+description: 'Stuck for ideas? Here are 50 simple, achievable healthy habits to fill your weekly health bingo card — across movement, nutrition, sleep, mind, and connection.'
 pubDate: 2026-06-09
 author: Health Bingo
-tags: ['healthy habits', 'wellness challenge', 'ideas']
+tags: ['healthy habits', 'health challenge', 'ideas']
 ---
 
-The best wellness bingo card is full of small, achievable habits you can actually tick off
+The best health bingo card is full of small, achievable habits you can actually tick off
 in a week. Below are 50 ideas, grouped by theme, to inspire your next Health Bingo card.
 
 ## Movement

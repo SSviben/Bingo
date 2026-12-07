@@ -1,8 +1,8 @@
 # Health Bingo
 
-> Health Bingo is a free wellness game app (iOS and Android) that turns healthy
+> Health Bingo is a free health game app (iOS and Android) that turns healthy
 > habits into a game. Users join a challenge built around a weekly bingo card of
-> wellness tasks, tick off tasks each week, earn points and badges, and climb a
+> health tasks, tick off tasks each week, earn points and badges, and climb a
 > leaderboard with friends and family.
 
 ## Key facts

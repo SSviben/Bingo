@@ -1,12 +1,12 @@
 ---
-title: 'How to Run a Wellness Challenge With Friends (That People Actually Finish)'
-description: 'A simple step-by-step guide to running a wellness challenge with friends — picking habits, setting the length, keeping everyone motivated, and finishing strong.'
+title: 'How to Run a Health Challenge With Friends (That People Actually Finish)'
+description: 'A simple step-by-step guide to running a health challenge with friends — picking habits, setting the length, keeping everyone motivated, and finishing strong.'
 pubDate: 2026-06-08
 author: Health Bingo
-tags: ['wellness challenge', 'friends', 'accountability']
+tags: ['health challenge', 'friends', 'accountability']
 ---
 
-Most wellness challenges fizzle out by week two. The fix isn't more willpower — it's
+Most health challenges fizzle out by week two. The fix isn't more willpower — it's
 structure and social accountability. Here's how to run a challenge your group will actually
 finish.
 

@@ -49,6 +49,11 @@ Why it works, Features, FAQ, Blog. `FOOTER_LINKS`: Support, Community Guidelines
   (`content.config.ts`). Frontmatter schema: `title`, `description`, `pubDate` (required),
   `updatedDate?`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default
   `false`). Draft posts are excluded from `/blog` and from `getStaticPaths`.
+  **Renaming a post changes its URL** (the slug is the filename) and nothing redirects the old
+  one — the site has no `_redirects` file.
+- **Terminology** — the site says "health", never "wellness" (the client's positioning: the
+  wellness industry is a narrower market). Applies to page copy, blog text, tags, slugs and
+  `public/llms.txt`.
 
 > **Copy accuracy is a hard rule.** All marketing copy (features, FAQ answers, plan claims) must
 > describe the product as it actually behaves — **no invented features, stats, or promises**. In
@@ -155,5 +160,10 @@ See also the module-level file reference in `docs/modules/web.md`.
   effective 9 July 2026, operator "Blue Day Enterprises", ABN 80 144 675 909) and links its §8
   content-moderation clause to `/community-guidelines`. `community-guidelines.astro` holds the **full
   published Community Guidelines** (11 numbered sections, effective 9 July 2026). Both are linked from
-  the footer "Company" column via `FOOTER_LINKS`. `terms.astro` is still a `[DRAFT — pending legal
-  review]` placeholder.
+  the footer "Company" column via `FOOTER_LINKS`. `terms.astro` holds the **full published Terms of
+  Service** (24 numbered sections, operator "Blue Day Enterprises Pty Ltd", ACN 144 675 909; no
+  effective date shown — the client's document gives none). Every mention of the Privacy Policy
+  or Community Guidelines that names the document links to `/privacy` / `/community-guidelines`,
+  and every support address is a `mailto:` built from `SITE.supportEmail`. The page is 262 lines
+  of prose, one paragraph per line. The mobile registration screen links here and to `/privacy`
+  (`TERMS_URL` / `PRIVACY_URL`).

@@ -2,42 +2,260 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SITE } from '@/config/site';
 
-const title = 'Terms of Use | Health Bingo';
+const title = 'Terms of Service | Health Bingo';
 const description =
-  'The terms that govern your use of Health Bingo, operated by Blue Day Enterprises Pty Ltd.';
+  'The terms that govern your use of the Health Bingo app, website and services, operated by Blue Day Enterprises Pty Ltd.';
 
-// TODO(launch): replace this placeholder with the finalised, legally-reviewed terms
-// (see docs/features/marketing-website.md §13).
-const effectiveDate = 'TBD';
+const email = SITE.supportEmail;
+const mailto = `mailto:${email}`;
 ---
 
 <BaseLayout title={title} description={description} canonicalPath="/terms">
   <section class="section">
     <div class="container-content max-w-3xl">
-      <h1 class="text-4xl sm:text-5xl">Terms of Use</h1>
-      <p class="mt-3 text-sm text-gray-500">Effective date: {effectiveDate}</p>
+      <h1 class="text-4xl sm:text-5xl">Terms of Service</h1>
 
       <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green">
+        <h2>1. About Health Bingo</h2>
+        <p>Health Bingo is a health and wellbeing app designed to help people build healthier habits through weekly bingo challenges, group encouragement, personal accountability and friendly competition.</p>
+        <p>Health Bingo is owned and operated by:</p>
         <p>
-          <strong>[DRAFT — pending legal review.]</strong> This page is a placeholder for
-          Health Bingo's terms of use. The final terms will be in place before launch.
+          Blue Day Enterprises Pty Ltd<br />
+          Trading as Health Bingo<br />
+          ABN: 80 144 675 909<br />
+          ACN: 144 675 909<br />
+          New South Wales, Australia<br />
+          Email: <a href={mailto}>{email}</a>
         </p>
-        <h2>Using Health Bingo</h2>
-        <p>[To be completed — eligibility, acceptable use, and account responsibilities.]</p>
-        <h2>Challenges and payments</h2>
+        <p>These Terms of Service apply to the Health Bingo mobile app, website and associated services.</p>
+
+        <h2>2. Acceptance of these Terms</h2>
+        <p>By creating an account, accessing or using Health Bingo, you agree to these Terms of Service and our <a href="/community-guidelines">Community Guidelines</a>.</p>
+        <p>Our <a href="/privacy">Privacy Policy</a> explains how we collect, use, store and protect your personal information.</p>
+        <p>If you do not agree to these Terms, you should not use Health Bingo.</p>
+
+        <h2>3. Eligibility and age requirements</h2>
+        <p>Health Bingo is designed for people who are able to understand and participate responsibly in health and wellbeing challenges.</p>
+        <p>Users under the age of 16 may only participate in Free Challenges with the consent and supervision of a parent or legal guardian.</p>
+        <p>Users must be at least 16 years of age to create or participate in Premium or Pro Challenges, including challenges with weight-loss features.</p>
+        <p>Users under 18 must have the consent of a parent or legal guardian before making an in-app purchase or participating in weight-loss activities.</p>
+        <p>Parents and guardians should consider whether the activities and features available through Health Bingo are appropriate for the young person in their care.</p>
+
+        <h2>4. Health and wellbeing disclaimer</h2>
+        <p>Health Bingo is designed to support general health, wellbeing and positive habit formation through gamification, social encouragement and personal accountability.</p>
+        <p>Health Bingo does not provide personalised medical, nutritional, psychological or other professional health advice. It is not intended to diagnose, treat, cure or prevent any medical condition.</p>
+        <p>Bingo tasks, suggested activities and challenges may not be suitable for everyone. Users should consider their individual health, fitness, medical conditions and personal circumstances before undertaking any activity.</p>
+        <p>You should seek advice from a qualified healthcare professional where appropriate, particularly if you have an existing medical condition, are pregnant or breastfeeding, are recovering from an injury or illness, or have a history of disordered eating.</p>
+        <p>Participation in any challenge or individual activity is voluntary. You should not undertake or continue any activity that may compromise your physical or mental wellbeing.</p>
+        <p>Health Bingo does not guarantee weight loss, improved fitness, behavioural change or any other specific health outcome. Individual experiences and results will vary.</p>
+
+        <h2>5. User accounts</h2>
+        <p>When creating and using a Health Bingo account, you agree to:</p>
+        <ul>
+          <li>Provide accurate account information.</li>
+          <li>Keep your login details secure.</li>
+          <li>Use your own account and not impersonate another person.</li>
+          <li>Notify Health Bingo at <a href={mailto}>{email}</a> if you become aware of unauthorised access to your account.</li>
+          <li>Use the app in accordance with these Terms and our <a href="/community-guidelines">Community Guidelines</a>.</li>
+        </ul>
+        <p>You are responsible for taking reasonable steps to protect your account and prevent unauthorised use.</p>
+
+        <h2>6. Hosts and Players</h2>
+        <p>Health Bingo allows users to participate as a Host, a Player or both.</p>
+        <p>A Host is a user who creates and manages a challenge. A Player is a user who participates in a challenge, whether created by themselves or another Host.</p>
+        <p>Hosts may select challenge themes, create or select bingo cards, invite Players and manage challenge settings according to the features available within their selected challenge plan.</p>
+        <p>Hosts are independent users of Health Bingo and are not employees, agents, representatives or healthcare advisers acting on behalf of Health Bingo.</p>
+
+        <h2>7. Host responsibilities</h2>
+        <p>When creating and managing a challenge, Hosts agree to:</p>
+        <ul>
+          <li>Select or create reasonable and appropriate health and wellbeing activities.</li>
+          <li>Respect the individual circumstances, abilities and health needs of Players.</li>
+          <li>Encourage positive and voluntary participation.</li>
+          <li>Avoid promoting unsafe, extreme or harmful health behaviours.</li>
+          <li>Respect the privacy and personal information of Players.</li>
+          <li>Manage challenges respectfully and in accordance with our <a href="/community-guidelines">Community Guidelines</a>.</li>
+        </ul>
+        <p>Hosts must not pressure Players into completing activities, disclosing personal health information or pursuing weight-loss goals.</p>
+        <p>Where Health Bingo is used in a workplace or organisational setting, participation must remain voluntary. Challenge participation, weight-related achievements and leaderboard results must not be used to discriminate against individuals or assess their employment performance.</p>
+        <p>Health Bingo does not individually review or approve every challenge, bingo card or custom task created by Hosts.</p>
+
+        <h2>8. Player responsibilities</h2>
+        <p>Players are encouraged to participate in a positive, honest and supportive manner.</p>
+        <p>By participating in a challenge, you agree to:</p>
+        <ul>
+          <li>Exercise personal judgement when deciding whether to undertake a bingo task.</li>
+          <li>Participate only in activities that are appropriate for your circumstances.</li>
+          <li>Treat other Players and Hosts respectfully.</li>
+          <li>Record your own activities and progress honestly.</li>
+          <li>Respect the privacy of other users.</li>
+          <li>Follow our <a href="/community-guidelines">Community Guidelines</a>.</li>
+        </ul>
+
+        <h2>9. Challenge plans and purchases</h2>
+        <p>Health Bingo is free to download and offers Free, Premium and Pro Challenge options.</p>
+        <p>Players join invited challenges without paying a participation fee.</p>
+        <p>Hosts may create a Free Challenge or choose to purchase a Premium or Pro Challenge to access additional features.</p>
+        <p>Premium and Pro Challenges are purchased through a one-time payment for the selected challenge. Health Bingo does not operate on a recurring subscription model.</p>
+        <p>Available features, challenge durations, Player limits and pricing are displayed within the app when selecting a challenge plan.</p>
+        <p>Where available, Hosts may upgrade an existing challenge by paying the applicable upgrade fee displayed within the app.</p>
+        <p>Payments may be processed through the Apple App Store, Google Play or another authorised payment provider. Additional terms and conditions of the relevant payment provider may apply.</p>
+
+        <h2>10. Refunds and cancellations</h2>
+        <p>Premium and Pro Challenge purchases and upgrades are non-refundable for change of mind, voluntary withdrawal, non-use or a decision not to continue with a challenge, except where a refund is required by applicable law or provided under the relevant app store's policies.</p>
+        <p>A Host is not entitled to a refund solely because:</p>
+        <ul>
+          <li>Invited Players choose not to participate.</li>
+          <li>Players leave or are removed from a challenge.</li>
+          <li>The Host decides not to complete the challenge.</li>
+          <li>The Host or Players do not use all available challenge features.</li>
+          <li>Participants do not achieve their desired health or wellbeing outcomes.</li>
+        </ul>
+        <p>If you experience a technical issue that prevents you from accessing a purchased challenge or its advertised features, please contact <a href={mailto}>{email}</a> so we can investigate and assist.</p>
+        <p>Where payments are processed through an app store, refund requests may also be subject to the relevant app store's procedures.</p>
+        <p>Nothing in this section excludes, restricts or modifies any rights, guarantees or remedies available under the Australian Consumer Law or other applicable consumer protection laws.</p>
+
+        <h2>11. Challenge management and participation</h2>
+        <p>Hosts may manage their challenges using the features and settings available within the app.</p>
+        <p>Depending on the challenge plan and its status, this may include inviting or removing Players, adjusting challenge settings, selecting bingo tasks or upgrading a challenge.</p>
+        <p>Players joining a challenge after it has commenced may miss earlier opportunities to earn points and badges.</p>
+        <p>Changes to challenge participation or settings may affect challenge progress, points, badges and leaderboard results.</p>
+        <p>Health Bingo is not responsible for disagreements between Hosts and Players concerning the management of a challenge, except to the extent that Health Bingo has caused or contributed to the issue or is otherwise responsible under applicable law.</p>
+        <p>Users may report inappropriate behaviour or concerns to <a href={mailto}>{email}</a> in accordance with our <a href="/community-guidelines">Community Guidelines</a>.</p>
+
+        <h2>12. Points, badges and leaderboards</h2>
+        <p>Health Bingo uses points, badges, streaks and leaderboards to make healthy habits more engaging, rewarding and enjoyable.</p>
+        <p>These features are intended for personal motivation and friendly competition.</p>
+        <p>Challenge results are based on information entered by users and activities recorded within the app. Health Bingo does not independently verify whether users have completed individual tasks or accurately recorded their personal progress.</p>
+        <p>Users are encouraged to participate honestly and in the spirit of the game.</p>
+        <p>Points, badges, streaks and leaderboard positions have no monetary value and cannot be exchanged for cash, goods or services from Health Bingo.</p>
+        <p>Health Bingo does not guarantee the accuracy or uninterrupted availability of challenge scores, achievements or leaderboard results.</p>
+
+        <h2>13. Weight-loss features</h2>
+        <p>Pro Challenges may include optional weight-tracking features, personal progress graphs and weight-loss-related badges.</p>
+        <p>Users who choose to enter their weight information can track their personal progress over time.</p>
+        <p>Health Bingo may use weight information to calculate percentage-based progress and determine eligibility for weight-loss-related achievements and badges.</p>
+        <p>A Player's actual weight is not displayed to the Host or other Players through the app. Weight-loss-related badges and associated achievements may be visible to other participants within the challenge.</p>
+        <p>Weight tracking is voluntary. Users should only participate in weight-loss activities where doing so is appropriate for their personal health and circumstances.</p>
+        <p>Health Bingo does not recommend or encourage rapid weight loss, extreme dieting, unsafe fasting, excessive exercise or other potentially harmful methods of weight management.</p>
+        <p>Weight-loss achievements and leaderboard positions are game-based motivational features and do not represent a clinical assessment of a person's health or wellbeing.</p>
+        <p>By voluntarily providing weight information, you consent to Health Bingo collecting and using that information to provide the relevant features, as described in our <a href="/privacy">Privacy Policy</a>. You may contact us to withdraw your consent or discuss the handling of your information.</p>
+
+        <h2>14. Community Guidelines and acceptable use</h2>
+        <p>Health Bingo is intended to provide a positive, respectful and encouraging environment.</p>
+        <p>All users must comply with our <a href="/community-guidelines">Community Guidelines</a>, which form part of these Terms of Service.</p>
+        <p>Users must not use Health Bingo to:</p>
+        <ul>
+          <li>Bully, harass, threaten, shame or discriminate against others.</li>
+          <li>Promote unsafe or harmful health behaviours.</li>
+          <li>Share another person's private information without permission.</li>
+          <li>Publish unlawful, abusive or inappropriate content.</li>
+          <li>Distribute spam, scams or unauthorised promotional material.</li>
+          <li>Attempt to gain unauthorised access to other accounts or Health Bingo systems.</li>
+          <li>Interfere with the operation, security or integrity of the app.</li>
+          <li>Engage in unlawful or fraudulent activities.</li>
+        </ul>
+        <p>Health Bingo encourages users to report content or behaviour that breaches our <a href="/community-guidelines">Community Guidelines</a>.</p>
+
+        <h2>15. User-generated content and group chat</h2>
+        <p>Health Bingo allows users to create and share content, including challenge names, custom bingo cards, tasks and group chat messages.</p>
+        <p>You remain responsible for the content you create or share through Health Bingo.</p>
+        <p>You must have the necessary rights and permissions to share that content and must not infringe another person's intellectual property, privacy or other legal rights.</p>
+        <p>You retain ownership of your original content. By submitting content through Health Bingo, you grant us a limited, non-exclusive, royalty-free permission to store, reproduce, display and process that content as reasonably necessary to operate the app, deliver challenge features, provide support and maintain community safety.</p>
+        <p>Health Bingo does not endorse or guarantee the accuracy, suitability or safety of information shared by other users.</p>
+        <p>Group chat is intended for encouragement, accountability, celebrations and friendly conversation. It is not a substitute for professional healthcare advice.</p>
+        <p>Health Bingo may review, restrict or remove content where reasonably necessary to enforce our <a href="/community-guidelines">Community Guidelines</a>, protect users or comply with legal obligations.</p>
+
+        <h2>16. Privacy and personal information</h2>
+        <p>Health Bingo is committed to respecting and protecting users' personal information.</p>
+        <p>Our <a href="/privacy">Privacy Policy</a> explains how we collect, use, store, disclose and protect personal information, including optional weight-related information.</p>
+        <p>Certain information, such as display names, points, badges, leaderboard positions and group chat messages, may be visible to other participants within a challenge.</p>
+        <p>Users should exercise appropriate care when choosing what personal information they share with others through the app.</p>
+        <p>Health Bingo may use third-party technology providers, hosting services, cloud storage providers, development and technical support teams, analytics services and payment providers to operate and maintain its services.</p>
+        <p>Some of these providers may be located outside Australia, and personal information may be stored, processed or accessed overseas.</p>
+        <p>Health Bingo takes reasonable steps to ensure personal information is handled securely and in accordance with applicable privacy laws.</p>
+        <p>Further information about our privacy practices, account deletion and access to personal information is available in our <a href="/privacy">Privacy Policy</a>.</p>
+
+        <h2>17. Intellectual property</h2>
+        <p>The Health Bingo app, website, software, branding, logos, graphics, original bingo cards, written materials, BINGO Method™ and other proprietary materials are owned by or licensed to Blue Day Enterprises Pty Ltd.</p>
+        <p>Users are granted a limited, non-exclusive and non-transferable right to access and use Health Bingo for its intended purposes, including personal, family, social and legitimate workplace wellbeing challenges.</p>
+        <p>Unless authorised by Health Bingo or permitted by law, users must not:</p>
+        <ul>
+          <li>Copy, reproduce or commercially distribute proprietary Health Bingo materials.</li>
+          <li>Modify, reverse engineer or attempt to obtain the app's source code.</li>
+          <li>Use Health Bingo's branding, logos or proprietary materials in a misleading or unauthorised manner.</li>
+          <li>Reproduce or commercially exploit the Health Bingo platform or its proprietary content.</li>
+        </ul>
+        <p>Nothing in these Terms transfers ownership of Health Bingo's intellectual property to a user.</p>
+
+        <h2>18. Service availability and updates</h2>
+        <p>Health Bingo takes reasonable steps to provide a reliable and enjoyable user experience.</p>
+        <p>However, the app and its associated services may occasionally be affected by maintenance, software updates, technical issues, internet connectivity problems or interruptions involving third-party service providers.</p>
+        <p>Health Bingo does not guarantee that the app will always operate without interruption or error.</p>
+        <p>We may introduce, update or improve features from time to time to enhance functionality, security and the user experience.</p>
+        <p>Any changes affecting existing paid challenges will be managed in accordance with our obligations under applicable consumer protection laws.</p>
+        <p>Users experiencing technical difficulties are encouraged to contact <a href={mailto}>{email}</a>.</p>
+
+        <h2>19. Account suspension and termination</h2>
+        <p>Health Bingo may take reasonable and proportionate action where a user breaches these Terms, our <a href="/community-guidelines">Community Guidelines</a> or applicable laws, or where action is necessary to protect the safety of users or the security of the platform.</p>
+        <p>This may include:</p>
+        <ul>
+          <li>Issuing a warning.</li>
+          <li>Removing inappropriate content.</li>
+          <li>Restricting access to certain features.</li>
+          <li>Removing a user from a challenge.</li>
+          <li>Temporarily suspending or closing an account.</li>
+        </ul>
+        <p>Where appropriate and reasonably practicable, Health Bingo will provide notice of the action and the reason for it.</p>
+        <p>Immediate action may be taken without prior notice where reasonably necessary to address serious safety, security or legal concerns.</p>
+        <p>Users may stop using Health Bingo or request deletion of their account at any time.</p>
+        <p>Account deletion and the handling of associated personal information are governed by our <a href="/privacy">Privacy Policy</a>.</p>
+        <p>Any suspension, termination or account deletion will not affect rights or remedies that cannot lawfully be excluded under applicable consumer protection laws.</p>
+
+        <h2>20. Australian Consumer Law and limitation of liability</h2>
+        <p>Nothing in these Terms of Service excludes, restricts or modifies any consumer guarantee, right or remedy under the Australian Consumer Law or any other law where it would be unlawful to do so.</p>
+        <p>Health Bingo is a general health and wellbeing platform. Users are responsible for exercising reasonable personal judgement when deciding whether to participate in health-related activities.</p>
+        <p>To the extent permitted by law, Health Bingo is not responsible for loss, injury or harm arising from:</p>
+        <ul>
+          <li>Activities undertaken against appropriate medical or professional advice.</li>
+          <li>Unsafe activities independently selected or created by users.</li>
+          <li>Inaccurate or misleading information provided by other users.</li>
+          <li>Unauthorised or inappropriate use of the app.</li>
+          <li>Events reasonably outside Health Bingo's control.</li>
+        </ul>
+        <p>These limitations apply only to the extent that the loss, injury or harm was not caused or contributed to by Health Bingo's negligence, breach of these Terms or failure to comply with applicable law.</p>
+        <p>Nothing in these Terms limits or excludes liability that cannot lawfully be limited or excluded.</p>
+
+        <h2>21. Third-party services and app stores</h2>
+        <p>Health Bingo may rely on third-party services to provide certain features, including app distribution, payment processing, authentication, hosting and technical infrastructure.</p>
+        <p>Your use of these services may also be subject to the relevant third party's terms and privacy policies.</p>
+        <p>Where you download or purchase Health Bingo through the Apple App Store or Google Play, the applicable app store terms and licensing arrangements also apply.</p>
+        <p>Health Bingo remains responsible for its own obligations under these Terms and applicable laws.</p>
+
+        <h2>22. Changes to these Terms</h2>
+        <p>Health Bingo may update these Terms of Service from time to time to reflect changes to the app, its features, business operations or legal requirements.</p>
+        <p>The current version will be made available through our website or app.</p>
+        <p>Where changes materially affect users' rights or obligations, we will take reasonable steps to notify affected users in advance where practicable.</p>
+        <p>Material changes will not retrospectively reduce existing purchased entitlements without the user's agreement or an appropriate remedy where required by law.</p>
+        <p>Continued use of Health Bingo after updated Terms take effect constitutes acceptance of the updated Terms, subject to applicable law and any requirement to obtain further agreement.</p>
+
+        <h2>23. Governing law and dispute resolution</h2>
+        <p>These Terms of Service are governed by the laws of New South Wales, Australia.</p>
+        <p>If you have a concern or dispute relating to Health Bingo, we encourage you to contact us in the first instance so we can attempt to resolve the matter fairly and reasonably.</p>
+        <p>Nothing in these Terms prevents you from exercising your rights under applicable laws, contacting a relevant regulatory authority or pursuing an available legal remedy.</p>
+        <p>Users accessing Health Bingo from outside Australia may also have rights under the mandatory consumer protection laws of their jurisdiction.</p>
+
+        <h2>24. Contact us</h2>
+        <p>If you have questions about these Terms of Service, your account, a challenge or the Health Bingo app, please contact us at:</p>
         <p>
-          Health Bingo is free to download and join. Creating a Premium challenge requires a
-          one-time payment by the challenge creator; people who join a challenge do not pay.
-          [Full payment, refund, and cancellation terms to be completed.]
+          <strong>Health Bingo</strong><br />
+          Blue Day Enterprises Pty Ltd<br />
+          Email: <a href={mailto}>{email}</a>
         </p>
-        <h2>Disclaimers</h2>
-        <p>[To be completed — Health Bingo supports healthy habits and is not medical advice.]</p>
-        <h2>Contact</h2>
-        <p>
-          Questions about these terms? Email
-          <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>. Health Bingo is
-          operated by {SITE.legalName}.
-        </p>
+
+        <hr />
+        <p>Health Bingo is here to make healthy habits more achievable, social and enjoyable.</p>
+        <p>Celebrate small wins, encourage one another, enjoy the friendly competition and always put your health and wellbeing first.</p>
       </div>
     </div>
   </section>

@@ -1,6 +1,6 @@
 # Health Bingo — Marketing Website
 
-The public marketing & landing site for **Health Bingo**, the free wellness-game app.
+The public marketing & landing site for **Health Bingo**, the free health-game app.
 Lives at [healthbingo.com.au](https://www.healthbingo.com.au). Built with **Astro** +
 **Tailwind CSS**, deployed to **Cloudflare Pages**.
 
