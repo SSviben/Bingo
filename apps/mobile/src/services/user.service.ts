@@ -9,6 +9,7 @@ export interface UpdateProfileData {
   country?: string;
   timezone?: string;
   push_reminders?: boolean;
+  marketing_consent?: boolean;
   image?: string | null;
 }
 
@@ -38,6 +39,7 @@ export const getProfile = async (): Promise<AuthUser> => {
     timezone: response.timezone,
     country: response.country ?? '',
     activated: response.activated ?? false,
+    marketingConsent: response.marketing_consent ?? false,
   };
 };
 

@@ -8,7 +8,12 @@ import {
   UserCreationAttributes,
 } from '../../interfaces';
 
-export const PRIVATE_USER_FIELDS = ['password', 'fcm_token'];
+export const PRIVATE_USER_FIELDS = [
+  'password',
+  'fcm_token',
+  'marketing_consent',
+  'marketing_consent_at',
+];
 
 export class User
   extends Model<UserAttributes, UserCreationAttributes>
@@ -27,6 +32,8 @@ export class User
   public password?: string;
   public role!: Role;
   public activated!: boolean;
+  public marketing_consent!: boolean;
+  public marketing_consent_at?: Date | null;
   public readonly created_at!: Date;
   public readonly updated_at!: Date;
 
@@ -101,6 +108,15 @@ User.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,
+    },
+    marketing_consent: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    marketing_consent_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
     },
   },
   {

@@ -13,6 +13,7 @@ export const updateProfileSchema = Joi.object({
   display_name: Joi.string().optional(),
   country: Joi.string().optional(),
   timezone: Joi.string().optional(),
+  marketing_consent: Joi.boolean().optional(),
 });
 
 

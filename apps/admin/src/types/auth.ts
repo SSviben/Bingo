@@ -11,9 +11,21 @@ export interface User {
   image: string | null;
   role: string;
   activated?: boolean;
+  marketing_consent?: boolean;
+  marketing_consent_at?: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type UserEmailRow = Pick<
+  User,
+  | 'email'
+  | 'first_name'
+  | 'last_name'
+  | 'activated'
+  | 'marketing_consent'
+  | 'marketing_consent_at'
+>;
 
 export interface AuthResponse {
   message: string;

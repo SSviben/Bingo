@@ -25,6 +25,8 @@ export interface UserAttributes {
   role: Role;
   fcm_token?: string;
   activated: boolean;
+  marketing_consent?: boolean;
+  marketing_consent_at?: Date | null;
   created_at?: Date;
   updated_at?: Date;
 }
@@ -45,6 +47,8 @@ export interface UserResponse {
   image?: string;
   role: Role;
   activated: boolean;
+  marketing_consent?: boolean;
+  marketing_consent_at?: Date | null;
   created_at: Date;
   updated_at: Date;
 }

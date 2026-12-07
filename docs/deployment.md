@@ -476,6 +476,14 @@ with Joi schemas that reject unknown keys, so an app build that adds a field to 
 gets a 400 from a backend that does not know it yet. The reverse order is always safe. Confirm the
 release is live (`heroku releases -a <app> -n 5`) before dispatching a store build.
 
+**Releasing marketing consent (migration `038`).** The backend goes first, as above: the `User` model
+selects the two new columns on every query, so the release must list `038` as migrated before the
+new code serves traffic, and the store build with the checkbox follows. An older app build keeps
+working — it sends no `marketing_consent` and is stored as no consent. The new app build against an
+old backend would get a 400 on profile save when the box is changed (`updateProfileSchema` rejects
+unknown keys), which is the same reason the backend goes first. The admin (Cloudflare Pages) can
+deploy any time after the backend; before it, its consent filter is ignored and the download 404s.
+
 **Releasing pricing tiers + Sign in with Apple revocation (migrations `035`–`037`).** Per
 environment, stage first:
 1. Before the release runs, confirm the two foreign keys `036` drops exist under Postgres's default

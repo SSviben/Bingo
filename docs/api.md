@@ -50,7 +50,7 @@ behavior is in `docs/features/*.md`.
 ## `/api/auth` (`auth.route.ts`) — public except `/firebase-token`
 | Method | Path | Auth | Controller |
 |---|---|---|---|
-| POST | `/signup` | **public** | `signup` (creates unactivated user, emails code) |
+| POST | `/signup` | **public** | `signup` (creates unactivated user, emails code). Body `email`, `password`, `first_name`, `last_name`, optional boolean `marketing_consent` (default `false`). |
 | POST | `/signin` | **public** | `signin` (email/password; admin uses `role:'admin'`) |
 | POST | `/google` | **public** | `signinWithGoogle` |
 | POST | `/apple` | **public** | `signinWithApple` — `identityToken`, optional `fullName`, optional `authorizationCode` (stored for later revocation). The email is taken from the token only. |
@@ -75,8 +75,9 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | GET | `/profile` | user | `getProfile` |
 | GET | `/search` | user | `searchUser` |
 | GET | `/image-url` | user | `getImageUrl` |
-| GET | `/` | admin | `getAllUsers` — query `sort`, `desc`, `pageNumber`, `pageSize`, `search`, `role` (`user`/`admin`). Never returns `password` or `fcm_token`. |
-| PATCH | `/profile` | user | `updateProfile` |
+| GET | `/export` | admin | `exportUserEmails` — query `search`, `marketing_consent` (`true`/`false`). Returns `{ users }`: **every** matching `role = user` row, unpaginated, ordered by email, with only `email`, `first_name`, `last_name`, `activated`, `marketing_consent`, `marketing_consent_at`. |
+| GET | `/` | admin | `getAllUsers` — query `sort` (incl. `marketing_consent`), `desc`, `pageNumber`, `pageSize`, `search`, `role` (`user`/`admin`), `marketing_consent` (`true`/`false`; any other value is ignored). Never returns `password` or `fcm_token`; does return `marketing_consent` + `marketing_consent_at`. |
+| PATCH | `/profile` | user | `updateProfile` — body any of `first_name`, `last_name`, `display_name`, `country`, `timezone`, `marketing_consent` (boolean; stamps `marketing_consent_at` only when the value changes). Any other key is a 400. |
 | DELETE | `/remove-image` | user | `removeImage` |
 | DELETE | `/me` | user | `deleteMyAccount` — optional body `identityToken` + `authorizationCode` (a fresh Apple credential, used to revoke Sign in with Apple). 409 while hosting a live challenge. |
 | DELETE | `/:id` | admin | `deleteUserById` — 403 when the id is the caller's own account; 409 while the user hosts a live challenge. |

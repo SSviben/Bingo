@@ -13,6 +13,7 @@ export type AuthUser = {
   image?: string | null;
   country?: string | null;
   activated?: boolean;
+  marketingConsent?: boolean;
 };
 
 type AuthState = {

@@ -112,8 +112,8 @@ with a typecheck/build after each.
 Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 19 entries).
 
 - **Backend** (`src/`, ≤200) — 10 files: `controllers/challenge.controller.ts` (708),
-  `controllers/user.controller.ts` (438), `services/firebase.service.ts` (371),
-  `controllers/payment.controller.ts` (486), `controllers/auth.controller.ts` (387),
+  `controllers/user.controller.ts` (463), `services/firebase.service.ts` (371),
+  `controllers/payment.controller.ts` (486), `controllers/auth.controller.ts` (394),
   `services/email.service.ts` (350), `controllers/adminChallenge.controller.ts` (336),
   `services/database.service/payment.service.ts` (258), `controllers/leaderboard.controller.ts` (222),
   `jobs/pointCalculator.ts` (204).
@@ -126,7 +126,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   `screens/create-challenge/PayChallenge.tsx` (369), `components/common/BingoCard.tsx` (399),
   `screens/dashboard/ChallengesList.tsx` (378),
   `screens/create-challenge/InviteParticipants.tsx` (415),
-  `screens/dashboard/Profile.tsx` (385), `components/play-challenge/InviteModal.tsx` (363),
+  `screens/dashboard/Profile.tsx` (398), `components/play-challenge/InviteModal.tsx` (363),
   `screens/play-challenge/Settings.tsx` (333), `components/play-challenge/UpgradeToProModal.tsx` (369),
   `components/play-challenge/PaymentModal.tsx` (319),
   `screens/create-challenge/CardSetup.tsx` (304),
@@ -135,7 +135,7 @@ Counts re-measured 2026-08-05; the mobile list was previously incomplete (5 of 1
   placement maths moved to `utils/tooltip-position.ts` and the card to `TutorialTooltipCard.tsx`.
   `CardSetup.tsx` 450 → 305 and `Bingo.tsx` 449 → 400 the same day, both by moving their tutorial
   wiring into hooks — so those two are now marginal rather than the worst offenders.)
-- **Mobile** (`src/`, logic ≤200) — 3 files: `services/sound.service.ts` (343), `hooks/useAuth.ts` (266),
+- **Mobile** (`src/`, logic ≤200) — 3 files: `services/sound.service.ts` (343), `hooks/useAuth.ts` (270),
   `hooks/useBingoData.ts` (221).
 
 Mobile cannot be visually verified without a native build, so its component splits stay deferred; its

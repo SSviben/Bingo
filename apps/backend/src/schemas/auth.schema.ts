@@ -16,6 +16,7 @@ export const signupSchema = Joi.object({
   last_name: Joi.string().required().messages({
     'any.required': 'Last name is required',
   }),
+  marketing_consent: Joi.boolean().optional(),
 });
 
 // Signin validation schema

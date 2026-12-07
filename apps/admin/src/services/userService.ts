@@ -1,15 +1,34 @@
 import { apiRequest } from '@/lib/apiClient';
-import { User } from '@/types';
+import { User, UserEmailRow } from '@/types';
+
+export interface UserFilterParams {
+  search?: string;
+  role?: 'user' | 'admin';
+  marketing_consent?: boolean;
+}
+
+export interface GetUsersParams extends UserFilterParams {
+  sort?: string;
+  desc?: boolean;
+  pageNumber?: number;
+  pageSize?: number;
+}
+
+const toQueryString = (params: GetUsersParams = {}): string => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') {
+      queryParams.append(key, String(value));
+    }
+  });
+
+  const queryString = queryParams.toString();
+  return queryString ? `?${queryString}` : '';
+};
 
 class UserService {
-  async getUsers(params?: {
-    sort?: string;
-    desc?: boolean;
-    pageNumber?: number;
-    pageSize?: number;
-    search?: string;
-    role?: 'user' | 'admin';
-  }): Promise<{
+  async getUsers(params?: GetUsersParams): Promise<{
     users: User[];
     pagination: {
       total: number;
@@ -18,41 +37,14 @@ class UserService {
       totalPages: number;
     };
   }> {
-    const queryParams = new URLSearchParams();
-    
-    if (params?.sort) {
-      queryParams.append('sort', params.sort);
-    }
-    if (params?.desc !== undefined) {
-      queryParams.append('desc', params.desc.toString());
-    }
-    if (params?.pageNumber !== undefined) {
-      queryParams.append('pageNumber', params.pageNumber.toString());
-    }
-    if (params?.pageSize !== undefined) {
-      queryParams.append('pageSize', params.pageSize.toString());
-    }
-    if (params?.search) {
-      queryParams.append('search', params.search);
-    }
-    if (params?.role) {
-      queryParams.append('role', params.role);
-    }
+    return apiRequest(`/api/user${toQueryString(params)}`);
+  }
 
-    const queryString = queryParams.toString();
-    const endpoint = `/api/user${queryString ? `?${queryString}` : ''}`;
-    
-    const response = await apiRequest<{
-      users: User[];
-      pagination: {
-        total: number;
-        pageNumber: number;
-        pageSize: number;
-        totalPages: number;
-      };
-    }>(endpoint);
-
-    return response;
+  async getEmailList(params?: UserFilterParams): Promise<UserEmailRow[]> {
+    const response = await apiRequest<{ users: UserEmailRow[] }>(
+      `/api/user/export${toQueryString(params)}`
+    );
+    return response.users;
   }
 
   async createAdmin(userData: Partial<User>): Promise<User> {

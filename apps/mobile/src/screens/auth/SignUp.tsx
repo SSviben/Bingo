@@ -3,16 +3,21 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
-import { AuthLogo } from '../../components/auth';
+import { AuthLogo, ConsentCheckbox } from '../../components/auth';
 import { CustomButton, Input } from '../../components/common';
+import {
+  MARKETING_CONSENT_LABEL,
+  PRIVACY_URL,
+  TERMS_URL,
+} from '../../config';
 import { SCREEN_NAMES } from '../../constants';
 import { useAuth, useToast } from '../../hooks';
 import { COLORS, FONTS } from '../../theme';
@@ -25,6 +30,7 @@ export const SignUpScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   const { signUp, loading } = useAuth();
   const { showToast } = useToast();
@@ -54,7 +60,13 @@ export const SignUpScreen: React.FC = () => {
     }
 
     try {
-      const { data: user } = await signUp(firstName, lastName, email, password);
+      const { data: user } = await signUp(
+        firstName,
+        lastName,
+        email,
+        password,
+        marketingConsent
+      );
 
       if (!user.id) {
         showToast('Failed to get user information', 'error');
@@ -75,10 +87,6 @@ export const SignUpScreen: React.FC = () => {
 
   const handleSignInNavigation = () => {
     navigation.navigate(SCREEN_NAMES._AUTH.SIGN_IN as never);
-  };
-
-  const toggleTermsAgreement = () => {
-    setAgreeTerms(!agreeTerms);
   };
 
   return (
@@ -136,21 +144,32 @@ export const SignUpScreen: React.FC = () => {
             secureTextEntry
           />
 
-          <TouchableOpacity
-            style={styles.termsContainer}
-            onPress={toggleTermsAgreement}
+          <ConsentCheckbox
+            checked={agreeTerms}
+            onToggle={() => setAgreeTerms(!agreeTerms)}
           >
-            <View
-              style={[styles.checkbox, agreeTerms && styles.checkboxChecked]}
+            I agree to the{' '}
+            <Text
+              style={styles.termsLink}
+              onPress={() => Linking.openURL(TERMS_URL)}
             >
-              {agreeTerms && <Text style={styles.checkmark}>✓</Text>}
-            </View>
-            <Text style={styles.termsText}>
-              I agree to the{' '}
-              <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-              <Text style={styles.termsLink}>Privacy Policy</Text>
+              Terms of Service
+            </Text>{' '}
+            and{' '}
+            <Text
+              style={styles.termsLink}
+              onPress={() => Linking.openURL(PRIVACY_URL)}
+            >
+              Privacy Policy
             </Text>
-          </TouchableOpacity>
+          </ConsentCheckbox>
+
+          <ConsentCheckbox
+            checked={marketingConsent}
+            onToggle={() => setMarketingConsent(!marketingConsent)}
+          >
+            {MARKETING_CONSENT_LABEL}
+          </ConsentCheckbox>
 
           <CustomButton
             text="Sign Up"
@@ -215,39 +234,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.family.poppinsMedium,
     backgroundColor: COLORS.primary.white,
     fontSize: 14,
-  },
-  termsContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginVertical: 6,
-    paddingHorizontal: 4,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 2,
-    borderColor: COLORS.gray.mediumDark,
-    borderRadius: 4,
-    marginRight: 12,
-    marginTop: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: COLORS.primary.green,
-    borderColor: COLORS.primary.green,
-  },
-  checkmark: {
-    color: COLORS.primary.white,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  termsText: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.gray.dark,
-    fontFamily: FONTS.family.poppinsRegular,
-    lineHeight: 20,
   },
   termsLink: {
     color: COLORS.primary.blue,

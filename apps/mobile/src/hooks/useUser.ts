@@ -11,6 +11,7 @@ export const useUser = () => {
   const [displayName, setDisplayName] = useState<string>('');
   const [timezone, setTimezone] = useState<string>('');
   const [country, setCountry] = useState<string>('');
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,6 +23,7 @@ export const useUser = () => {
       setDisplayName(user.displayName ?? '');
       setTimezone(user.timezone ?? '');
       setCountry(user.country ?? '');
+      setMarketingConsent(user.marketingConsent ?? false);
     }
   }, [user]);
 
@@ -36,6 +38,9 @@ export const useUser = () => {
         ...(displayName && { display_name: displayName }),
         ...(country && { country: country }),
         ...(timezone && { timezone: timezone }),
+        ...(marketingConsent !== (user?.marketingConsent ?? false) && {
+          marketing_consent: marketingConsent,
+        }),
       });
       setUser({
         firstName: updatedUser.first_name || '',
@@ -46,6 +51,7 @@ export const useUser = () => {
         email: updatedUser.email,
         displayName: updatedUser.display_name,
         timezone: updatedUser.timezone,
+        marketingConsent: updatedUser.marketing_consent ?? false,
       });
 
       return updatedUser;
@@ -57,7 +63,16 @@ export const useUser = () => {
     } finally {
       setLoading(false);
     }
-  }, [firstName, lastName, displayName, country, timezone, setUser]);
+  }, [
+    firstName,
+    lastName,
+    displayName,
+    country,
+    timezone,
+    marketingConsent,
+    user?.marketingConsent,
+    setUser,
+  ]);
 
   const uploadAvatar = useCallback(async (imageUri: string) => {
     try {
@@ -130,11 +145,13 @@ export const useUser = () => {
       displayName,
       timezone,
       country,
+      marketingConsent,
       loading,
       error,
 
       // Actions
       saveProfile,
+      setMarketingConsent,
       setFirstName,
       setLastName,
       setDisplayName,
@@ -154,6 +171,7 @@ export const useUser = () => {
       displayName,
       timezone,
       country,
+      marketingConsent,
       loading,
       error,
       setFirstName,

@@ -1,15 +1,18 @@
 import { Op, Order } from 'sequelize';
 import { User } from '../../database/models';
-import { PRIVATE_USER_FIELDS } from '../../database/models/User';
 import { Role, UserAttributes, UserCreationAttributes } from '../../interfaces';
 
-export interface GetUsersQueryParams {
+export interface UserFilterParams {
+  search?: string;
+  role?: Role;
+  marketing_consent?: boolean;
+}
+
+export interface GetUsersQueryParams extends UserFilterParams {
   sort?: string;
   desc?: boolean;
   pageNumber?: number;
   pageSize?: number;
-  search?: string;
-  role?: Role;
 }
 
 export interface GetUsersResult {
@@ -19,6 +22,33 @@ export interface GetUsersResult {
   pageSize: number;
   totalPages: number;
 }
+
+const ADMIN_HIDDEN_USER_FIELDS = ['password', 'fcm_token'];
+
+const EMAIL_LIST_FIELDS = [
+  'email',
+  'first_name',
+  'last_name',
+  'activated',
+  'marketing_consent',
+  'marketing_consent_at',
+];
+
+const buildUserWhere = ({ search, role, marketing_consent }: UserFilterParams) => {
+  const pattern = search?.trim() ? `%${search.trim()}%` : null;
+  return {
+    ...(pattern && {
+      [Op.or]: [
+        { email: { [Op.iLike]: pattern } },
+        { first_name: { [Op.iLike]: pattern } },
+        { last_name: { [Op.iLike]: pattern } },
+        { display_name: { [Op.iLike]: pattern } },
+      ],
+    }),
+    ...(role && { role }),
+    ...(marketing_consent !== undefined && { marketing_consent }),
+  };
+};
 
 export const getUserById = async (id: string) => {
   const user = await User.findByPk(id, { raw: true, nest: true });
@@ -64,8 +94,7 @@ export const getUsers = async (params?: GetUsersQueryParams): Promise<GetUsersRe
     desc = true,
     pageNumber = 1,
     pageSize = 10,
-    search,
-    role,
+    ...filters
   } = params || {};
 
   const validSortFields = [
@@ -75,64 +104,40 @@ export const getUsers = async (params?: GetUsersQueryParams): Promise<GetUsersRe
     'display_name',
     'timezone',
     'activated',
+    'marketing_consent',
   ];
   const sortField = validSortFields.includes(sort) ? sort : 'created_at';
   const order: Order = [[sortField, desc ? 'DESC' : 'ASC']];
 
   const page = Math.max(1, pageNumber);
   const limit = Math.max(1, Math.min(100, pageSize));
-  const offset = (page - 1) * limit;
-
-  const findOptions: {
-    where?: {
-      [Op.or]: Array<{
-        email?: { [Op.iLike]: string };
-        first_name?: { [Op.iLike]: string };
-        last_name?: { [Op.iLike]: string };
-        display_name?: { [Op.iLike]: string };
-      }>;
-    };
-    order: Order;
-    limit: number;
-    offset: number;
-    raw: boolean;
-    nest: boolean;
-  } = {
-    order,
-    limit,
-    offset,
-    raw: true,
-    nest: true,
-  };
-
-  if (search && search.trim()) {
-    const searchPattern = `%${search.trim()}%`;
-    findOptions.where = {
-      [Op.or]: [
-        { email: { [Op.iLike]: searchPattern } },
-        { first_name: { [Op.iLike]: searchPattern } },
-        { last_name: { [Op.iLike]: searchPattern } },
-        { display_name: { [Op.iLike]: searchPattern } },
-      ],
-    };
-  }
 
   const { count, rows } = await User.findAndCountAll({
-    ...findOptions,
-    where: { ...findOptions.where, ...(role && { role }) },
-    attributes: { exclude: PRIVATE_USER_FIELDS },
+    where: buildUserWhere(filters),
+    order,
+    limit,
+    offset: (page - 1) * limit,
+    raw: true,
+    nest: true,
+    attributes: { exclude: ADMIN_HIDDEN_USER_FIELDS },
   } as never);
-
-  const totalPages = Math.ceil(count / limit);
 
   return {
     users: rows as UserAttributes[],
     total: count,
     pageNumber: page,
     pageSize: limit,
-    totalPages,
+    totalPages: Math.ceil(count / limit),
   };
 };
+
+export const getUserEmailList = async (filters: UserFilterParams) =>
+  User.findAll({
+    where: buildUserWhere(filters),
+    attributes: EMAIL_LIST_FIELDS,
+    order: [['email', 'ASC']],
+    raw: true,
+  } as never);
 
 export const createUser = async (user: UserCreationAttributes) => {
   const newUser = await User.create(user, { raw: true, nest: true });

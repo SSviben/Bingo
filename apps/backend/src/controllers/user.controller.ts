@@ -7,8 +7,10 @@ import {
   getUserByDisplayName,
   getUserById,
   getUsers,
+  GetUsersQueryParams,
   updateUser
 } from '../services/database.service';
+import { parseUserFilters } from './userExport.controller';
 import {
   deleteImageFromS3,
   getPresignedUrl,
@@ -84,16 +86,7 @@ export const getAllUsers = async (
     const pageSize = pageSizeParam
       ? parseInt(pageSizeParam as string, 10)
       : undefined;
-    const search = req.query['search'] as string | undefined;
-
-    const queryParams: {
-      sort?: string;
-      desc?: boolean;
-      pageNumber?: number;
-      pageSize?: number;
-      search?: string;
-      role?: Role;
-    } = {};
+    const queryParams: GetUsersQueryParams = parseUserFilters(req.query);
 
     if (sort) queryParams.sort = sort;
     if (desc !== undefined) queryParams.desc = desc;
@@ -103,9 +96,6 @@ export const getAllUsers = async (
     if (pageSize !== undefined && !isNaN(pageSize)) {
       queryParams.pageSize = pageSize;
     }
-    if (search) queryParams.search = search;
-    const role = req.query['role'];
-    if (role === Role.ADMIN || role === Role.USER) queryParams.role = role;
 
     const result = await getUsers(queryParams);
 
@@ -176,13 +166,23 @@ export const updateProfile = async (
 ) => {
   try {
     const userId = req.user?.id;
-    const profile = req.body;
+    const { marketing_consent, ...profile } = req.body;
 
     if (!userId) {
       return next(new AppError(new Error('Unauthorized'), 401));
     }
 
-    const updatedUser = await updateUser(userId, profile);
+    const consentChanged =
+      typeof marketing_consent === 'boolean' &&
+      marketing_consent !== Boolean(req.user?.marketing_consent);
+
+    const updatedUser = await updateUser(userId, {
+      ...profile,
+      ...(consentChanged && {
+        marketing_consent,
+        marketing_consent_at: new Date(),
+      }),
+    });
     if (!updatedUser) {
       return next(new AppError(new Error('User not found'), 404));
     }

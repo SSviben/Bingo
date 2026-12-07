@@ -9,6 +9,7 @@ interface UserState {
   searchTerm: string;
   sortColumn: string | null;
   sortDesc: boolean;
+  consentFilter: boolean | null;
   total: number;
   totalPages: number;
   isLoading: boolean;
@@ -27,6 +28,7 @@ interface UserState {
   setPageSize: (size: number) => void;
   setSearchTerm: (term: string) => void;
   setSort: (column: string | null, desc?: boolean) => void;
+  setConsentFilter: (consent: boolean | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
@@ -40,6 +42,7 @@ export const useUserStore = create<UserState>()(
       searchTerm: '',
       sortColumn: null,
       sortDesc: false,
+      consentFilter: null,
       total: 0,
       totalPages: 0,
       isLoading: false,
@@ -83,6 +86,9 @@ export const useUserStore = create<UserState>()(
       },
       setSort: (column: string | null, desc = false) => {
         set({ sortColumn: column, sortDesc: desc, currentPage: 1 });
+      },
+      setConsentFilter: (consent: boolean | null) => {
+        set({ consentFilter: consent, currentPage: 1 });
       },
       setLoading: (loading: boolean) => {
         set({ isLoading: loading });

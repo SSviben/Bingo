@@ -12,7 +12,7 @@ Zustand stores or local React state.
 |---|---|---|---|
 | `/login` | `Login.tsx` | `useAuth().login` | Operator login (only unprotected route). |
 | `/` | `UserManagement.tsx` (same as `/users`) | see `/users` | Landing after login. |
-| `/users` | `UserManagement.tsx` | `useUsers` + `userStore`, `CreateAdminModal`, `SortableTable` | List/search/paginate users; create admins; delete. |
+| `/users` | `UserManagement.tsx` | `useUsers` + `userStore`, `CreateAdminModal`, `SortableTable` | List/search/paginate users; create admins; delete. Marketing column, consent filter and **Download email list** — `docs/features/user-auth.md` § *Marketing consent*. Two effects refetch: one on page/sort/`consentFilter`, one on a 500ms-debounced `searchTerm`. |
 | `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. A payment outlives its user and its challenge (both are nullable in `types/revenue.ts`), so the payment-history table shows "Deleted user" / "-" for those. |
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
 | `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. `SortableTable` sorts by reading `row[column.key]`, so a sortable column's `key` must be the row's field name (`starting_day_of_week`, `createdAt`). |
@@ -40,7 +40,7 @@ does not apply under `vite dev`.
 | File | Methods | Endpoints |
 |---|---|---|
 | `authService.ts` | `login(credentials)` (adds `role:'admin'`), `logout()` (noop) | `POST /api/auth/signin`. Uses raw `fetch` (pre-auth, bypasses `apiClient`). |
-| `userService.ts` | `getUsers(params)`, `createAdmin(userData)`, `deleteUser(id)` | `GET /api/user` (query: sort/desc/pageNumber/pageSize/search), `POST /api/user/admin`, `DELETE /api/user/:id`. |
+| `userService.ts` | `getUsers(params)`, `getEmailList(filters)`, `createAdmin(userData)`, `deleteUser(id)` (+ `UserFilterParams`, `GetUsersParams`) | `GET /api/user` (query: sort/desc/pageNumber/pageSize/search/role/marketing_consent), `GET /api/user/export` (search/marketing_consent; returns the `users` array), `POST /api/user/admin`, `DELETE /api/user/:id`. The module-level `toQueryString` turns a params object into the query, skipping `undefined` and empty values. |
 | `revenueService.ts` | `getTotalRevenue`, `getDailyRevenue`, `getWeeklyRevenue`, `getMonthlyRevenue`, `getRevenueByDateRange(start,end)` | `GET /api/payment/revenue/{total,daily,weekly,monthly,range}`. |
 | `bingoCardService.ts` | `getBingoCards(categoryId?,page?,size?,search?)`, `createBingoCard`, `deleteBingoCard`, `getChallengeCategories` | `GET/POST/DELETE /api/bingo-card`, `GET /api/challenge-category`. Defaults empty arrays/pagination if missing. |
 | `challengeService.ts` | `getChallenges(params)` (uses `apiRequestRaw` for top-level `pagination`), `startNextWeek`, `deleteChallenge`, `updateChallengeStatus` | `GET /api/challenge/admin`, `POST …/start-next-week`, `DELETE …/:id`, `PATCH …/:id/status`. |
@@ -50,7 +50,7 @@ does not apply under `vite dev`.
 | File | State | Notes |
 |---|---|---|
 | `authStore.ts` | `user`, `token`, `refreshToken`, `isAuthenticated`, `isLoading`, `error` + `login`/`setTokens`/`logout`/… | Persists (`auth-storage`) only user/tokens/isAuthenticated, in **`sessionStorage`** — the session ends with the tab, and the operator signs in again in a new one. `setTokens` is what `apiClient` calls after refresh. |
-| `userStore.ts` | `users` + pagination/search/sort/loading/error + CRUD mutators | Persists nothing (user records never reach browser storage). Changing pageSize/search/sort resets `currentPage` to 1. |
+| `userStore.ts` | `users` + pagination/search/sort/`consentFilter` (`true`/`false`/`null` = all)/loading/error + CRUD mutators | Persists nothing (user records never reach browser storage). Changing pageSize/search/sort/consentFilter resets `currentPage` to 1. |
 | `bingoCardStore.ts` | `bingoCards` + page/search/category + `getFilteredBingoCards` | Defensive `Array.isArray` guards + custom `merge` on rehydrate (tolerates corrupt persisted state). |
 | `themeStore.ts` | `theme` + `setTheme`/`applyTheme` | `applyTheme` toggles `light`/`dark` classes on `<html>`; `'system'` follows `prefers-color-scheme`. Persists (`theme-storage`). |
 
@@ -62,6 +62,18 @@ its store. **Architectural inconsistency:** `useUsers`/`useBingoCards` back onto
 state).
 - `useAuth.ts` — wraps `authService` + `authStore`; `login` sets loading→calls service→stores `{user,token,refreshToken}`; `logout` clears store.
 - `useUsers.ts` / `useBingoCards.ts` — fetch + mutate via service, mirror into the matching store.
+  In `useUsers`, the module-level `currentFilters()` reads `searchTerm` + `consentFilter` from the
+  store at call time, so `fetchUsers` and `downloadEmailList` always use the same filter.
+  `downloadEmailList` fetches `userService.getEmailList`, maps the rows to a header + string cells
+  and hands them to `downloadCsv`; a failure lands in the store's `error`.
+
+## Utils (`src/utils`)
+- `revenueFormatters.ts` — formatting helpers for the Revenue page.
+- `csv.ts` — `toCsv(rows)` quotes every cell, doubles embedded quotes, and prefixes `'` to a cell
+  starting with `=`, `+`, `-`, `@`, tab or CR so a spreadsheet cannot run it as a formula (names are
+  user-supplied). `downloadCsv(filename, rows)` prepends a UTF-8 BOM (so Excel reads accented names),
+  builds a `Blob`, and clicks a temporary `<a download>` — no server round-trip and nothing the
+  Content-Security-Policy blocks.
 - `usePricingTiers.ts` — `useQuery` for the grant list plus create/update/delete mutations that invalidate it; exports `grantStatus(grant)` (`scheduled`/`active`/`ended`).
 - `useChallenges.ts` — local state; two effects refetch on page/status change and on a 500ms-debounced `searchTerm`; exposes `startNextWeek`/`deleteChallenge`/`updateChallengeStatus` (each refetches).
 - `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range.
@@ -69,7 +81,7 @@ state).
 
 ## Types (`src/types/`)
 Client-side API contract types, split by domain into sibling files and re-exported from
-`index.ts` (a barrel — all consumers import from `@/types`): `auth.ts` (`User`, `AuthResponse`,
+`index.ts` (a barrel — all consumers import from `@/types`): `auth.ts` (`User`, `UserEmailRow` — the six fields of an export row, `AuthResponse`,
 `LoginRequest`), `pricingTier.ts` (`PricingTierGrant`, `GrantUser`, `GrantTier`, `GrantStatus` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
 +Create/Update), `common.ts` (`Theme`), `revenue.ts` (`RevenuePeriod` +
 `Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`), `challenge.ts`

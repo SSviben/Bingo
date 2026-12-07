@@ -169,7 +169,8 @@ export const useAuth = () => {
     firstName: string,
     lastName: string,
     email: string,
-    password: string
+    password: string,
+    marketingConsent: boolean
   ) => {
     try {
       setLoading(true);
@@ -177,7 +178,8 @@ export const useAuth = () => {
         firstName,
         lastName,
         email,
-        password
+        password,
+        marketingConsent
       );
       return { data };
     } catch (err) {

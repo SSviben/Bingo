@@ -66,7 +66,7 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 ## Stores (`src/store`) — Zustand (some `persist`-ed)
 | File | Store | Role |
 |---|---|---|
-| `auth.store.ts` | `useAuthStore` | `token`/`refreshToken`/`user`; `setToken`/`setRefreshToken`/`reset`. **Persisted** — read by `api-fetch` for auth + refresh. |
+| `auth.store.ts` | `useAuthStore` | `token`/`refreshToken`/`user` (`AuthUser`, incl. `marketingConsent` — only `getProfile` and `useUser.saveProfile` fill it, the sign-in responses do not); `setToken`/`setRefreshToken`/`reset`. **Persisted** — read by `api-fetch` for auth + refresh. |
 | `create.store.ts` | `useCreateStore` | The create-challenge wizard form state (title, plan, category, duration, cards, participants). |
 | `challenges.store.ts` | `useChallengesStore` | Loaded challenges list. |
 | `cards.store.ts` | `useCardsStore` | Bingo-card catalogue cache. |
@@ -82,7 +82,8 @@ Apple Sign In uses `src/utils/appleAuth.ts` + `components/auth/AppleSignInButton
 Compose services + stores (barrel `index.ts`). Key ones:
 - `useAuth` (266) — sign-in/up flows over `auth.service` + `auth.store`. Every action is a
   `useCallback`, so the `useMemo` on the returned object actually holds a stable identity; the same
-  applies to `useUser` (172).
+  applies to `useUser` (190), which also holds the `marketingConsent` draft for the Profile screen
+  (`features/user-auth.md` § *Marketing consent*).
 - `useBingoData` (221) / `useBingoProgress` / `useBoardSetup` — load a challenge's board, mark/unmark cells, and drive setup mode.
   `useBoardSetup` takes `refreshDataSilent` (not `refreshData`); `useWhatsNextTutorial` takes no
   `shouldShow` — the calling screen gates on it directly.
@@ -198,7 +199,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
   - **Mount it where every target of every step is inside its box.** The overlay can only dim and
     spotlight what it covers, so it belongs at the common ancestor of the whole step list — see
     `LayoutWrapper` under *Navigation* for the play-challenge case.
-- `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`.
+- `auth/` — `AuthLogo`, `GoogleSignInButton`, `AppleSignInButton`, `ConsentCheckbox` (the checkbox row used twice on `SignUp` and once on `Profile` — see `features/user-auth.md` § *Marketing consent*).
 - `challenge/` — create-wizard field controls: `TitleInput`, `CategorySelector`, `DurationSelector`, `StartingDaySelector`, `BoardLayout`.
   - **`StartingDaySelector.startImmediately` is optional and self-deriving.** When omitted it computes
     `startingDayOfWeek === null || startingDayOfWeek === <today in DEFAULT_TIMEZONE>` — the same rule
@@ -209,7 +210,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
     challenge starting today displayed as scheduled. Do not make it required again without giving the
     edit form a real value to supply.
 - `create-challenge/` — `Header`, `Footer`, `PriceCard`.
-- `dashboard/` — `DashboardHeader`, `ChallengeCard` (status pill, Hosting/Playing chip — see `docs/features/challenge-list.md`), `EmptyChallenges`, `ProfileInput`, `CountrySelector`, `TimezoneSelector`.
+- `dashboard/` — `DashboardHeader`, `ChallengeCard` (status pill, Hosting/Playing chip — see `docs/features/challenge-list.md`), `EmptyChallenges`, `ProfileInput`, `MarketingConsentField` (Profile's consent row: read-only status in `view`, `ConsentCheckbox` otherwise), `CountrySelector`, `TimezoneSelector`.
 - `play-challenge/` — gameplay UI: `Header`, `Footer`, `Sidebar` (421), `EditChallengeForm`, `PlanSelector`, `ChallengeField`, `ChallengeDetailsView`, `WeekTabBar`, `BadgesPointsSection`, `LeaderboardCard`, `ParticipantCard`/`ParticipantDetailModal`, `InviteModal`, `PaymentModal`, `UpgradeToProModal`, `AddCustomCardModal`, weight views (`WeightInput`/`WeightInputCard`/`WeightChart`/`WeightHistory`), `BoardReadyBanner`, `SetupModeActions`, `PlanButton`, and a `DurationSelector` **duplicate** of the `challenge/` one (diverged contract + styling — known-issues #8).
 
 ## Native config

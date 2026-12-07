@@ -74,7 +74,8 @@ export const signUpService = async (
   firstName: string,
   lastName: string,
   email: string,
-  password: string
+  password: string,
+  marketingConsent: boolean
 ) => {
   const response = await fetch(`${API_BASE_URL}/api/auth/signup`, {
     method: 'POST',
@@ -87,6 +88,7 @@ export const signUpService = async (
       last_name: lastName,
       email,
       password,
+      marketing_consent: marketingConsent,
     }),
   });
 

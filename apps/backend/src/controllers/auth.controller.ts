@@ -39,6 +39,7 @@ export const signup = async (
       first_name,
       last_name,
       auth_provider = AuthProvider.EMAIL,
+      marketing_consent = false,
     } = req.body;
 
     // Check if user already exists
@@ -58,6 +59,8 @@ export const signup = async (
       role: Role.USER,
       push_reminders: true,
       activated: false,
+      marketing_consent: marketing_consent === true,
+      marketing_consent_at: marketing_consent === true ? new Date() : null,
     };
 
     // Create user

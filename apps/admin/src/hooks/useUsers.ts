@@ -1,6 +1,19 @@
-import { userService } from '@/services/userService';
+import {
+  GetUsersParams,
+  UserFilterParams,
+  userService,
+} from '@/services/userService';
 import { useUserStore } from '@/stores/userStore';
 import { User } from '@/types';
+import { downloadCsv } from '@/utils/csv';
+
+const currentFilters = (): UserFilterParams => {
+  const { searchTerm, consentFilter } = useUserStore.getState();
+  return {
+    ...(searchTerm && { search: searchTerm }),
+    ...(consentFilter !== null && { marketing_consent: consentFilter }),
+  };
+};
 
 export const useUsers = () => {
   const {
@@ -10,10 +23,12 @@ export const useUsers = () => {
     searchTerm,
     sortColumn,
     sortDesc,
+    consentFilter,
     total,
     totalPages,
     isLoading,
     error,
+    setConsentFilter,
     setUsers,
     setPagination,
     addUser,
@@ -32,13 +47,8 @@ export const useUsers = () => {
       setError(null);
       
       const state = useUserStore.getState();
-      const params: {
-        sort?: string;
-        desc?: boolean;
-        pageNumber?: number;
-        pageSize?: number;
-        search?: string;
-      } = {
+      const params: GetUsersParams = {
+        ...currentFilters(),
         pageNumber: state.currentPage,
         pageSize: state.pageSize,
       };
@@ -46,10 +56,6 @@ export const useUsers = () => {
       if (state.sortColumn) {
         params.sort = state.sortColumn;
         params.desc = state.sortDesc;
-      }
-
-      if (state.searchTerm) {
-        params.search = state.searchTerm;
       }
 
       const response = await userService.getUsers(params);
@@ -61,6 +67,28 @@ export const useUsers = () => {
       setError(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const downloadEmailList = async () => {
+    try {
+      setError(null);
+      const rows = await userService.getEmailList(currentFilters());
+      downloadCsv(`healthbingo-emails-${new Date().toISOString().slice(0, 10)}.csv`, [
+        ['Email', 'First name', 'Last name', 'Marketing consent', 'Consent updated', 'Email verified'],
+        ...rows.map(row => [
+          row.email,
+          row.first_name ?? '',
+          row.last_name ?? '',
+          row.marketing_consent ? 'Yes' : 'No',
+          row.marketing_consent_at ?? '',
+          row.activated ? 'Yes' : 'No',
+        ]),
+      ]);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : 'Failed to download email list'
+      );
     }
   };
 
@@ -104,11 +132,14 @@ export const useUsers = () => {
     searchTerm,
     sortColumn,
     sortDesc,
+    consentFilter,
     total,
     totalPages,
     isLoading,
     error,
     fetchUsers,
+    downloadEmailList,
+    setConsentFilter,
     createAdmin,
     deleteUser,
     setCurrentPage,

@@ -31,5 +31,10 @@ export const APPLE_IAP_UPGRADE_PRODUCT_IDS: string[] = [
   APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID,
 ];
 
+export const TERMS_URL = 'https://www.healthbingo.com.au/terms';
+export const PRIVACY_URL = 'https://www.healthbingo.com.au/privacy';
+export const MARKETING_CONSENT_LABEL =
+  'Count me in! Send me fresh challenge ideas and exclusive offers.';
+
 // Default Timezone
 export const DEFAULT_TIMEZONE = 'Australia/Sydney';

@@ -16,6 +16,7 @@ import { ProfileIcon } from '../../components/common/ProfileIcon';
 import {
   CountrySelector,
   DashboardHeader,
+  MarketingConsentField,
   ProfileInput,
   TimezoneSelector,
 } from '../../components/dashboard';
@@ -35,6 +36,8 @@ export const ProfileScreen: React.FC = () => {
     displayName,
     timezone,
     country,
+    marketingConsent,
+    setMarketingConsent,
     uploadAvatar,
     removeAvatar,
     setFirstName,
@@ -229,6 +232,12 @@ export const ProfileScreen: React.FC = () => {
           onSelect={setTimezone}
         />
 
+        <MarketingConsentField
+          mode={mode !== 'view' ? 'edit' : 'view'}
+          checked={marketingConsent}
+          onToggle={() => setMarketingConsent(!marketingConsent)}
+        />
+
         <View style={styles.buttonContainer}>
           {mode === 'view' && (
             <CustomButton
@@ -242,7 +251,10 @@ export const ProfileScreen: React.FC = () => {
             <>
               <CustomButton
                 text="Cancel"
-                onPress={() => setMode('view')}
+                onPress={() => {
+                  setMarketingConsent(user?.marketingConsent ?? false);
+                  setMode('view');
+                }}
                 buttonStyle={styles.shortbuttonStyle}
                 textStyle={styles.buttonTextStyle}
               />

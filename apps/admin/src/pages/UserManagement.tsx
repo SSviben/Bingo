@@ -13,11 +13,14 @@ const UserManagement: React.FC = () => {
     searchTerm,
     sortColumn,
     sortDesc,
+    consentFilter,
     total,
     totalPages,
     isLoading,
     error,
     fetchUsers,
+    downloadEmailList,
+    setConsentFilter,
     createAdmin,
     deleteUser,
     setCurrentPage,
@@ -29,7 +32,7 @@ const UserManagement: React.FC = () => {
 
   useEffect(() => {
     fetchUsers();
-  }, [currentPage, sortColumn, sortDesc]);
+  }, [currentPage, sortColumn, sortDesc, consentFilter]);
 
   useEffect(() => {
     if (searchTimeoutRef.current) {
@@ -150,6 +153,33 @@ const UserManagement: React.FC = () => {
         ),
       },
       {
+        key: 'marketing_consent',
+        label: 'Marketing',
+        sortable: true,
+        render: (value, user) => (
+          <div>
+            <span
+              className={`px-2 py-1 text-xs rounded-full font-medium ${
+                value
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {value
+                ? 'Opted in'
+                : user.marketing_consent_at
+                  ? 'Withdrawn'
+                  : 'No'}
+            </span>
+            {user.marketing_consent_at && (
+              <div className="text-xs text-text-secondary mt-1">
+                {new Date(user.marketing_consent_at).toLocaleDateString()}
+              </div>
+            )}
+          </div>
+        ),
+      },
+      {
         key: 'actions',
         label: 'Actions',
         sortable: false,
@@ -183,6 +213,26 @@ const UserManagement: React.FC = () => {
             onChange={e => setSearchTerm(e.target.value)}
             className="px-4 py-2 border border-gray-light-medium rounded-md focus:outline-none focus:ring-2 focus:ring-primary-green focus:border-primary-green transition-all"
           />
+          <select
+            aria-label="Marketing consent"
+            value={consentFilter === null ? 'all' : String(consentFilter)}
+            onChange={e =>
+              setConsentFilter(
+                e.target.value === 'all' ? null : e.target.value === 'true'
+              )
+            }
+            className="px-4 py-2 border border-gray-light-medium rounded-md focus:outline-none focus:ring-2 focus:ring-primary-green"
+          >
+            <option value="all">All users</option>
+            <option value="true">Marketing: opted in</option>
+            <option value="false">Marketing: not opted in</option>
+          </select>
+          <button
+            onClick={downloadEmailList}
+            className="px-4 py-2 border border-primary-green text-primary-green rounded-md hover:bg-bingo-mint transition-colors"
+          >
+            Download email list
+          </button>
           <CreateAdminModal
             onCreateAdmin={createAdmin as (userData: Partial<User> & { password: string }) => Promise<User>}
             onSuccess={fetchUsers}

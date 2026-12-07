@@ -13,6 +13,7 @@ import {
   updateProfile,
   uploadImage
 } from '../controllers/user.controller';
+import { exportUserEmails } from '../controllers/userExport.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
 import { requireUserRole } from '../middleware/permissionHandler';
@@ -39,6 +40,7 @@ router.post('/admin', authMiddleware, requireUserRole([Role.ADMIN]), requestVali
 router.get('/profile', authMiddleware, getProfile);
 router.get('/search', authMiddleware, searchUser);
 router.get('/image-url', authMiddleware, getImageUrl);
+router.get('/export', authMiddleware, requireUserRole([Role.ADMIN]), exportUserEmails);
 router.get('/', authMiddleware, requireUserRole([Role.ADMIN]), getAllUsers);
 
 router.patch(

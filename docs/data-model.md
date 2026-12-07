@@ -2,7 +2,7 @@
 
 Backend persistence is **PostgreSQL via Sequelize 6**. Models live in
 `apps/backend/src/database/models`; associations are wired in `models/index.ts`; schema evolution is
-in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `037-*`). Every
+in `apps/backend/src/database/migrations` (sequential `NNN-*.js`, currently through `038-*`). Every
 model uses `underscored: true` (snake_case columns) and has `created_at` / `updated_at` timestamps
 unless noted. TypeScript shapes are the domain `*Attributes` interfaces in `@healthbingo/domain`
 (documented in `docs/modules/packages.md`).
@@ -48,6 +48,13 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `role` | ENUM | | `user` | `admin` / `user` |
 | `fcm_token` | STRING | yes | | push token |
 | `activated` | BOOLEAN | no | `false` | email-verified flag |
+| `marketing_consent` | BOOLEAN | no | `false` | Opted in to promotional email. Written by the registration checkbox and by the Profile screen (`features/user-auth.md` § *Marketing consent*); every row created before migration `038` is `false`. |
+| `marketing_consent_at` | DATE | yes | | Server time of the latest change to `marketing_consent`: the opt-in date while it is `true`, the withdrawal date when it is `false`; `NULL` = never opted in. |
+
+`PRIVATE_USER_FIELDS` (`models/User.ts`) — `password`, `fcm_token`, `marketing_consent`,
+`marketing_consent_at` — is the list every query that embeds *another* user (organizer, participant,
+message sender) excludes. The admin user list (`getUsers`) hides only `password` and `fcm_token`,
+because admins need the consent columns.
 
 **Index:** unique `(email, role)` — the same email may exist once per role.
 
@@ -300,7 +307,7 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 37 sequential files in `apps/backend/src/database/migrations` (`001-*`…`037-*`).
+Schema evolution is 38 sequential files in `apps/backend/src/database/migrations` (`001-*`…`038-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
@@ -311,6 +318,7 @@ constraint that makes `createPayment` idempotent; `034` added `payments.challeng
 from `payment_intent` (Stripe rows only — Apple rows predating it stay null); `035` created
 `pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`; `036` added
 `challenges.activated_at`, made `payments.user_id` nullable and switched both `payments` foreign keys
-from `CASCADE` to `SET NULL`; `037` created `apple_tokens` and `job_runs` and added `challenges.idle_weeks`.
+from `CASCADE` to `SET NULL`; `037` created `apple_tokens` and `job_runs` and added `challenges.idle_weeks`;
+`038` added `users.marketing_consent` + `users.marketing_consent_at`.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

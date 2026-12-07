@@ -24,6 +24,18 @@ and `modules/mobile.md` § *Android SDK levels*. Release Kotlin/Java compile + m
 locally; **no upload retried and not run on a device** — check hardware back and edge-to-edge
 layout on Android 16 in the internal build.
 
+## 2026-12-07 — Marketing consent: registration, Profile, Admin Dashboard
+
+**Task:** new feature (client request). **Apps:** domain, backend, mobile, admin, docs. Optional,
+unticked "Count me in!" checkbox on Sign Up and on Profile (where Google/Apple sign-ups are asked and
+anyone can opt in or withdraw); two new `users` columns (migration `038`, unrun); admin Users page
+gains a Marketing column, a consent filter and a CSV email-list download (`GET /api/user/export`).
+Detail in `features/user-auth.md` § *Marketing consent*. Rejected: a single nullable timestamp (a
+withdrawal would erase the date); a separate consent screen for social sign-ups (Profile setup is
+already their first screen). Open for the client: `/terms` on the website is still the draft
+placeholder, and no unsubscribe link exists until a mailing tool is chosen. **Typecheck + lint only;
+not run against a database, a browser or a device.**
+
 ## 2026-12-06 — Ending a challenge early now scores the week in play
 
 **Task:** update. **Apps:** backend, docs. `finishChallenge` used to flip the status to `FINISH` and

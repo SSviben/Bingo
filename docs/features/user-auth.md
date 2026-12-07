@@ -37,6 +37,59 @@ All bodies are Joi-validated (`schemas/auth.schema.ts`).
 - The mobile `useAuth.signIn` returns `false` when `!activated` or tokens are null so the UI can send
   the user to `VerifyCode`.
 
+## Marketing consent
+Promotional email needs recorded opt-in consent (Australian Spam Act), so registering never implies it.
+- **Registration screen** (`screens/auth/SignUp.tsx`) shows two `ConsentCheckbox` rows
+  (`components/auth/ConsentCheckbox.tsx` — a tappable row with a 20pt box, `checked` / `onToggle`
+  props and the label as children; exposes `accessibilityRole="checkbox"`):
+  1. *I agree to the Terms of Service and Privacy Policy* — required (`agreeTerms` is part of
+     `isFormValid`). The two names are nested `Text` links that open `TERMS_URL` / `PRIVACY_URL`
+     (`config/index.ts`, the `www.healthbingo.com.au` pages) with `Linking.openURL`; tapping a link
+     does not toggle the box, tapping anywhere else on the row does.
+  2. *Count me in! Send me fresh challenge ideas and exclusive offers.* — optional, `marketingConsent`
+     state, **unticked by default**, not part of `isFormValid`.
+     The wording is `MARKETING_CONSENT_LABEL` (`config/index.ts`), shared with the Profile screen.
+- **Request.** `marketingConsent` travels `SignUp` → `useAuth.signUp` → `signUpService` as the fifth
+  argument and is sent as `marketing_consent`. The Joi schema accepts it as an optional boolean.
+- **Storage at sign-up.** `signup` writes `marketing_consent = (value === true)` and, only when true,
+  `marketing_consent_at = new Date()` (otherwise `NULL`). An app build that predates the checkbox
+  sends nothing and is recorded as no consent.
+- **Google / Apple accounts** are created by `findOrCreateUser` with the column default (`false`) and
+  never see the registration form. They are asked on the **Profile screen** instead: every new
+  account has no country or timezone, so `DashboardNavigator` opens `Profile` in `setup` mode first,
+  and that screen carries the same unticked checkbox. Email sign-ups pass through the same screen
+  and see the box in the state they chose at registration.
+- **Opting in later / withdrawing.** `screens/dashboard/Profile.tsx` renders
+  `components/dashboard/MarketingConsentField.tsx` under the timezone: in `view` mode a read-only
+  row *Ideas & offers by email — Subscribed / Not subscribed*; in `setup` and `edit` modes the
+  `ConsentCheckbox`. The value is `useUser().marketingConsent`, seeded from
+  `auth.store.user.marketingConsent` (filled by `getProfile`, which the navigator refreshes on
+  mount). `saveProfile` adds `marketing_consent` to the `PATCH /api/user/profile` body **only when
+  the box differs from the stored value**, so saving a name never touches consent and a store that
+  has not refreshed yet cannot withdraw someone by accident. Cancel in `edit` mode puts the box back
+  to the stored value.
+- **Backend on profile save.** `updateProfile` (`controllers/user.controller.ts`) takes
+  `marketing_consent` out of the body and writes it, with `marketing_consent_at = new Date()`, only
+  when it is a boolean that differs from `req.user.marketing_consent`. So `marketing_consent_at` is
+  the date of the **latest change**: the opt-in date while consent is `true`, the withdrawal date
+  when it is `false` with a date, and `NULL` for someone who has never opted in.
+- **Privacy.** Both fields are in `PRIVATE_USER_FIELDS`, so they never appear on another user embedded
+  in a challenge, chat or leaderboard response. They are returned only to the account itself
+  (`GET` / `PATCH /api/user/profile`) and to admins.
+- **Admin Dashboard** (`apps/admin/src/pages/UserManagement.tsx`). A sortable **Marketing** column
+  shows *Opted in*, *Withdrawn* (false with a date) or *No*, with the date of the latest change. A
+  select next to the search box filters *All users / Marketing: opted in / Marketing: not opted in*
+  (`userStore.consentFilter` → `marketing_consent` query on `GET /api/user`). **Download email list**
+  calls `GET /api/user/export` with the current search and consent filter and saves
+  `healthbingo-emails-<date>.csv` (Email, First name, Last name, Marketing consent, Consent updated,
+  Email verified). Filter *opted in* gives the promotional list; *All users* gives everyone for
+  service messages. The export is **every matching row, not the visible page**, and always
+  `role = user` — admin accounts are never in it. Unverified accounts are included and marked in the
+  last column.
+- **Not built.** No marketing email is sent by the product, so there is no unsubscribe link; a
+  withdrawal made outside the app (a reply, an unsubscribe in a mailing tool) has to be mirrored by
+  the user in Profile or it will reappear in the next export.
+
 ## Verification codes (`services/database.service/verificationCode.service.ts`)
 - `generateVerificationCode(email, type, userId?)` — 6-digit code (`CODE_LENGTH`), **15-minute** expiry
   (`EXPIRATION_MINUTES`). Only **one active code** per `(email, type, user_id)`: any existing row is
