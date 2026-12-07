@@ -40,7 +40,7 @@ export const useCardSetupTutorial = ({
         id: 'card-selection',
         title: 'Build your Bingo board your way',
         description:
-          'Start with our default cards, or choose Custom Cards to create your own challenges.',
+          'Choose from our ready-made cards or add your own with Custom Cards (Premium and Pro only).',
         measureTarget: measureRefTarget(boardContainerRef),
         tooltipPosition: 'bottom',
       },
