@@ -60,13 +60,13 @@ const PricingTiers: React.FC = () => {
   };
 
   const handleEndNow = (grant: PricingTierGrant) => {
-    if (confirm('End this grant now? Affected users return to their other pricing.')) {
+    if (confirm('End this offer now? Affected users return to their other pricing.')) {
       runAction(() => updateGrant({ id: grant.id, changes: { end_now: true } }));
     }
   };
 
   const handleDelete = (grant: PricingTierGrant) => {
-    if (confirm('Delete this scheduled grant?')) {
+    if (confirm('Delete this scheduled offer?')) {
       runAction(() => deleteGrant(grant.id));
     }
   };
@@ -83,12 +83,12 @@ const PricingTiers: React.FC = () => {
           variant="primaryGreen"
           size="pill"
         >
-          + Create Grant
+          + Create Offer
         </Button>
       </div>
 
       <p className="text-sm text-text-secondary mb-6">
-        Every user pays standard prices unless a grant below applies to them.
+        Every user pays standard prices unless an offer below applies to them.
         When several apply, the most favourable one wins.
       </p>
 
@@ -99,7 +99,7 @@ const PricingTiers: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div className="text-center py-8">Loading grants...</div>
+        <div className="text-center py-8">Loading offers...</div>
       ) : (
         <div className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-light-medium">
           <table className="min-w-full divide-y divide-gray-light-medium">
@@ -109,7 +109,7 @@ const PricingTiers: React.FC = () => {
                 <th className={TH}>Tier</th>
                 <th className={TH}>Start</th>
                 <th className={TH}>End</th>
-                <th className={TH}>Note</th>
+                <th className={TH}>Offer Name</th>
                 <th className={TH}>Status</th>
                 <th className={TH}>Actions</th>
               </tr>
@@ -118,7 +118,7 @@ const PricingTiers: React.FC = () => {
               {grants.length === 0 && (
                 <tr>
                   <td colSpan={7} className={`${TD} text-center`}>
-                    No grants yet. All users pay standard prices.
+                    No offers yet. All users pay standard prices.
                   </td>
                 </tr>
               )}

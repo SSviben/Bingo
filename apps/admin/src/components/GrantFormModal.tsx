@@ -94,7 +94,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-primary-blue mb-4">
-          {grant ? 'Edit Grant' : 'Create Pricing Tier Grant'}
+          {grant ? 'Edit Offer' : 'Create Offer'}
         </h2>
 
         <form onSubmit={handleSubmit}>
@@ -180,7 +180,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
           )}
 
           <div className="mb-4">
-            <label className={LABEL}>Note (optional)</label>
+            <label className={LABEL}>Offer Name (optional)</label>
             <input
               type="text"
               maxLength={255}
@@ -191,7 +191,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
             />
             <p className="mt-2 text-xs text-text-secondary">
               {tier === 'discounted'
-                ? 'Shown in the app above the Premium and Pro prices for users on this grant, until it ends. Keep it short (about 25 characters). Leave empty to show nothing.'
+                ? 'Shown in the app above the Premium and Pro prices for users on this offer, until it ends. Keep it short (about 25 characters). Leave empty to show nothing.'
                 : 'Internal only. Never shown in the app.'}
             </p>
           </div>

@@ -186,6 +186,9 @@ Endpoint list and auth: `docs/api.md`.
 
 ## Admin (`apps/admin/src`)
 
+**Wording.** The dashboard calls a grant an **offer** ("Create Offer", "Edit Offer") and the `note`
+field **Offer Name**. Code, the API and backend error messages keep `grant` and `note`.
+
 - `pages/PricingTiers.tsx` (`/pricingtiers`, sidebar "Pricing Tiers") — table of grants: target
   ("All users", one email, or "N users" that expands to the list), tier, start, end, note, status.
   Actions by status: **Edit** (any grant not yet ended), **End now** (active —
