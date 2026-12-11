@@ -17,7 +17,7 @@ composes per-flow navigators:
 | `navigationRef.ts` | `navigationRef` (the container ref) and `resetToRoot(name, params?)`. **Leaving a flow goes through `resetToRoot`, never `navigate`**: with this router version `navigate` to a root screen pushes a new copy, so the flow just left stays mounted underneath — back-swipe returned to a paid PayChallenge or to authenticated screens after logout, and old PlayChallenge stacks kept their chat listeners. `resetToRoot` replaces the whole root stack. It is used after sign-in/verification (→ Dashboard), on logout and account deletion (→ Auth), when the create or join flow finishes or is cancelled, and when PlayChallenge returns to the Dashboard. Opening a flow *from* the Dashboard (PlayChallenge, CreateChallenge) still uses `navigate`, so back returns to the Dashboard. |
 | `AuthNavigator.tsx` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode`. |
 | `DashboardNavigator.tsx` | Bottom tabs: `ChallengesList`, `Profile`. |
-| `CreateChallengeNavigator.tsx` | `DefineChallenge` → `ChoosePlan` → `CardSetup` → `InviteParticipants` → `PayChallenge`. |
+| `CreateChallengeNavigator.tsx` | `ChoosePlan` → `DefineChallenge` → `CardSetup` → `InviteParticipants` → `PayChallenge`. |
 | `JoinChallengeNavigator.tsx` | `Join`, `InviteCode`, `ScanQRCode`. |
 | `PlayChallengeNavigator.tsx` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` (+ Header/Footer). |
 
@@ -37,7 +37,7 @@ the *trigger* (`shouldShowTutorial()` + focused + organizer) and raises it throu
 | `Welcome/` | `index.tsx` | First-run welcome — single static all-white slide (logo, tick mark, "Get Started"), no carousel. See `docs/features/welcome-screen.md`. |
 | `auth/` | `SignIn`, `SignUp`, `ForgotPassword`, `VerifyCode` | Email + social auth, reset, OTP. |
 | `dashboard/` | `ChallengesList`, `Profile` | Home list of challenges (`docs/features/challenge-list.md`); profile `setup`/`view`/`edit` modes (`setup` when display name, country or timezone is missing — true for every new account). "Delete Account" (and, iOS only, "Restore Purchases" above it) render in every mode but `edit`; see `docs/features/user-auth.md` § *Account deletion* and `docs/features/challenge-payments.md` § *Restore purchases*. |
-| `create-challenge/` | `DefineChallenge`, `ChoosePlan`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (title/category/duration → plan → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
+| `create-challenge/` | `ChoosePlan`, `DefineChallenge`, `CardSetup`, `InviteParticipants`, `PayChallenge` | The create wizard (plan → category/title/duration → board cards → invites → pay). Several exceed the 300-line UI budget (known-issues #7). |
 | `join-challenge/` | `Join`, `InviteCode`, `ScanQRCode` | Join via code or QR. |
 | `play-challenge/` | `Bingo`, `Chat`, `Leaderboard`, `WeighIn`, `Settings`, `ParticipantManagement` | Gameplay: mark the board, chat, standings, weigh-ins, settings, roster. `Chat` (535) + `Leaderboard` (478) are the top split candidates. |
 

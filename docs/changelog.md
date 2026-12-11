@@ -25,6 +25,14 @@ grants become visible in the app**; the admin's Edit action now covers every non
 includes the note, so a label can be corrected in place. Typecheck + lint pass; **not run on a device** — check the card
 header with and without a label, on a long label, and for a standard user.
 
+## 2026-12-11 — Weight Loss hint on a non-Pro plan gets a "Switch to Pro" link
+
+**Task:** update (client request). **Apps:** mobile, docs. The purple box in `DefineChallenge.tsx`
+now carries the client's wording and a link back to the plan screen; behaviour in
+`features/create-challenge.md` § *Mobile wizard*. Switching the plan in place was rejected: the host
+would move to a dearer plan without seeing its price. Also corrected the wizard order in the docs
+(`ChoosePlan` comes first). Mobile typecheck passes; **not run on a device**.
+
 ## 2026-12-02 — Android targets API 36 (Play internal upload was rejected)
 
 **Task:** bug fix. **Apps:** mobile, docs. Play refused the internal upload with `Target SDK of

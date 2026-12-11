@@ -6,9 +6,19 @@ duration/board size/start day, pick a plan, set up the week-1 bingo board, invit
 
 ## Mobile wizard (`CreateChallengeNavigator`)
 Steps, each backed by `store/create.store.ts` (`useCreateStore`):
-1. **`DefineChallenge`** — title, category (`CategorySelector`), duration (`DurationSelector`), board
-   size (`BoardLayout`), starting day (`StartingDaySelector`).
-2. **`ChoosePlan`** — Free / Premium / Pro (`PriceCard`, from `plans.store`).
+1. **`ChoosePlan`** — Free / Premium / Pro (`PriceCard`, from `plans.store`). It is the navigator's
+   initial route and calls `reset()` on mount.
+2. **`DefineChallenge`** — category (`CategorySelector`), title, duration (`DurationSelector`),
+   starting day (`StartingDaySelector`), board size (`BoardLayout`).
+   - **Pro hint.** When the selected category has `is_premium` (Weight Loss) and the plan is not
+     Pro, a purple box under the category explains what Pro adds ("Make weight loss part of your
+     challenge!"), offers a **Switch to Pro** link and ends with "Or continue with *<plan name>*
+     without weight tracking." — the name comes from `getPlanById`, because the box also shows on
+     the Free plan. The link runs `handleBack`, the same as the header's back arrow: it navigates
+     to `ChoosePlan`, which is still mounted below in the stack, so its `reset()` does not run and
+     the category, title and other fields are kept in `create.store` for when the host picks Pro
+     and returns. It does not change the plan itself, so the host sees the Pro price before
+     choosing it.
 3. **`CardSetup`** — fill the week-1 board with default + custom cards up to `card_size` (see
    `docs/features/bingo-board.md`). Tiles come from `toSetupCards`, one per task name. On the
    **Free** plan the host's own saved custom cards are left out of the tiles, matching the hidden

@@ -61,6 +61,8 @@ export const DefineChallenge: React.FC = () => {
   const selectedCategory = categories?.find(c => c.id === categoryId);
   const showProUpgradeHint = plan !== 'pro' && selectedCategory?.is_premium;
 
+  const currentPlanName = getPlanById(plan as string)?.name ?? 'your plan';
+
   const handleTypeSelect = (typeId: string) => {
     setCategoryId(typeId);
   };
@@ -128,9 +130,28 @@ export const DefineChallenge: React.FC = () => {
         {showProUpgradeHint && (
           <View style={styles.proHintContainer}>
             <Icon name="info-outline" size={16} color="#7C3AED" style={styles.proHintIcon} />
-            <Text style={styles.proHintText}>
-              Upgrade to Pro to unlock weight tracking, progress and extra badges.
-            </Text>
+            <View style={styles.proHintBody}>
+              <Text style={styles.proHintTitle}>
+                Make weight loss part of your challenge!
+              </Text>
+              <Text style={styles.proHintText}>
+                With Pro, players can track their weight, monitor progress and
+                earn weight loss badges on the leaderboard alongside their Bingo
+                achievements.
+              </Text>
+              <TouchableOpacity
+                onPress={handleBack}
+                hitSlop={8}
+                style={styles.proHintLink}
+                accessibilityRole="link"
+              >
+                <Text style={styles.proHintLinkText}>Switch to Pro</Text>
+                <Icon name="arrow-forward" size={14} color="#7C3AED" />
+              </TouchableOpacity>
+              <Text style={styles.proHintFootnote}>
+                Or continue with {currentPlanName} without weight tracking.
+              </Text>
+            </View>
           </View>
         )}
 
@@ -210,8 +231,35 @@ const styles = StyleSheet.create({
   proHintIcon: {
     marginTop: 1,
   },
-  proHintText: {
+  proHintBody: {
     flex: 1,
+    gap: 8,
+  },
+  proHintTitle: {
+    fontFamily: FONTS.family.poppinsBold,
+    fontSize: 13,
+    color: '#7C3AED',
+    lineHeight: 18,
+  },
+  proHintLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+  },
+  proHintLinkText: {
+    fontFamily: FONTS.family.poppinsBold,
+    fontSize: 14,
+    color: '#7C3AED',
+    textDecorationLine: 'underline',
+  },
+  proHintFootnote: {
+    fontFamily: FONTS.family.poppinsRegular,
+    fontSize: 12,
+    color: '#7C3AED',
+    lineHeight: 16,
+  },
+  proHintText: {
     fontFamily: FONTS.family.poppinsRegular,
     fontSize: 13,
     color: '#7C3AED',
