@@ -48,7 +48,7 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `role` | ENUM | | `user` | `admin` / `user` |
 | `fcm_token` | STRING | yes | | push token |
 | `activated` | BOOLEAN | no | `false` | email-verified flag |
-| `marketing_consent` | BOOLEAN | no | `false` | Opted in to promotional email. Written by the registration checkbox and by the Profile screen (`features/user-auth.md` § *Marketing consent*); every row created before migration `038` is `false`. |
+| `marketing_consent` | BOOLEAN | no | `false` | Opted in to promotional email. Written by the registration checkbox, by the Profile screen and, to `false` only, by the admin opt-out (`features/user-auth.md` § *Marketing consent*); every row created before migration `038` is `false`. |
 | `marketing_consent_at` | DATE | yes | | Server time of the latest change to `marketing_consent`: the opt-in date while it is `true`, the withdrawal date when it is `false`; `NULL` = never opted in. |
 
 `PRIVATE_USER_FIELDS` (`models/User.ts`) — `password`, `fcm_token`, `marketing_consent`,

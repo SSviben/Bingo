@@ -171,6 +171,16 @@ export const updateUser = async (id: string, user: Partial<UserAttributes>) => {
   return updatedUser?.dataValues;
 };
 
+export const withdrawMarketingConsent = async (id: string) => {
+  const withdrawnAt = new Date();
+  const [affectedCount] = await User.update(
+    { marketing_consent: false, marketing_consent_at: withdrawnAt },
+    { where: { id, marketing_consent: true } }
+  );
+
+  return affectedCount > 0 ? withdrawnAt : null;
+};
+
 export const deleteUser = async (id: string) => {
   const deletedUser = await User.destroy({ where: { id } });
 

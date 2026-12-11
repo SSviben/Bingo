@@ -33,6 +33,14 @@ now carries the client's wording and a link back to the plan screen; behaviour i
 would move to a dearer plan without seeing its price. Also corrected the wizard order in the docs
 (`ChoosePlan` comes first). Mobile typecheck passes; **not run on a device**.
 
+## 2026-12-11 — Admin can opt a user out of marketing
+
+**Task:** new feature (client request). **Apps:** backend, admin, docs. **Opt out** button in the
+Users table's Marketing cell → `POST /api/user/:id/marketing-opt-out`; one-way, no admin opt-in.
+No migration: the withdrawal date is the existing `marketing_consent_at`. Detail in
+`features/user-auth.md` § *Marketing consent*. Typecheck + lint pass; **not exercised against a
+running backend or in a browser**.
+
 ## 2026-12-02 — Android targets API 36 (Play internal upload was rejected)
 
 **Task:** bug fix. **Apps:** mobile, docs. Play refused the internal upload with `Target SDK of

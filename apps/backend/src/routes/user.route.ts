@@ -13,6 +13,7 @@ import {
   updateProfile,
   uploadImage
 } from '../controllers/user.controller';
+import { optOutUserOfMarketing } from '../controllers/userConsent.controller';
 import { exportUserEmails } from '../controllers/userExport.controller';
 import { Role } from '../interfaces';
 import { authMiddleware } from '../middleware/auth';
@@ -35,6 +36,12 @@ router.post(
   uploadImage
 );
 router.post('/fcm-token', authMiddleware, registerFCMToken);
+router.post(
+  '/:id/marketing-opt-out',
+  authMiddleware,
+  requireUserRole([Role.ADMIN]),
+  optOutUserOfMarketing
+);
 router.post('/admin', authMiddleware, requireUserRole([Role.ADMIN]), requestValidator.body(createAdminSchema), createAdmin);
 
 router.get('/profile', authMiddleware, getProfile);

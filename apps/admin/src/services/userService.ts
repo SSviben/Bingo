@@ -54,6 +54,12 @@ class UserService {
     });
   }
 
+  async optOutOfMarketing(id: string): Promise<void> {
+    return apiRequest<void>(`/api/user/${id}/marketing-opt-out`, {
+      method: 'POST',
+    });
+  }
+
   async deleteUser(id: string): Promise<void> {
     return apiRequest<void>(`/api/user/${id}`, {
       method: 'DELETE',

@@ -86,9 +86,27 @@ Promotional email needs recorded opt-in consent (Australian Spam Act), so regist
   service messages. The export is **every matching row, not the visible page**, and always
   `role = user` — admin accounts are never in it. Unverified accounts are included and marked in the
   last column.
+- **Admin opt-out.** For a user who asks to be unsubscribed outside the app. The Marketing cell
+  (`components/MarketingConsentCell.tsx` — badge, date, and an **Opt out** button only while the
+  user is opted in) calls `handleOptOut`, which asks for confirmation naming the email, then
+  `useUsers.optOutOfMarketing(id)` → `userService.optOutOfMarketing` →
+  `POST /api/user/:id/marketing-opt-out`, and refetches the list whether or not the call succeeded
+  (a failure shows in the page's error banner). Backend: `optOutUserOfMarketing`
+  (`controllers/userConsent.controller.ts`) calls `withdrawMarketingConsent(id)`
+  (`database.service/user.service.ts`), a single `UPDATE … WHERE id = ? AND marketing_consent = true`
+  that sets `marketing_consent = false` and `marketing_consent_at = now` and returns that date, or
+  `null` when no row matched — answered as 409, which covers an unknown id, a user who never opted
+  in and one already withdrawn, so an existing withdrawal date is never overwritten.
+  - **One-way by construction.** The endpoint takes no body and can only write `false`; no admin
+    route can set consent to `true`. Only the user can opt back in, from Profile.
+  - **The withdrawal date is `marketing_consent_at`.** Who withdrew it (the user or an admin) is
+    not stored.
+  - **In the app.** The user's Profile shows *Not subscribed* once `getProfile` next runs. A stale
+    cached "subscribed" cannot undo the opt-out: `saveProfile` sends `marketing_consent` only when
+    the box differs from the cached value.
 - **Not built.** No marketing email is sent by the product, so there is no unsubscribe link; a
   withdrawal made outside the app (a reply, an unsubscribe in a mailing tool) has to be mirrored by
-  the user in Profile or it will reappear in the next export.
+  an admin opt-out or by the user in Profile, or it will reappear in the next export.
 
 ## Verification codes (`services/database.service/verificationCode.service.ts`)
 - `generateVerificationCode(email, type, userId?)` — 6-digit code (`CODE_LENGTH`), **15-minute** expiry

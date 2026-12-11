@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useCallback, useRef } from 'react';
 import SortableTable, { SortableColumn, SortDirection } from '@/components/SortableTable';
 import { Spinner } from '@/components/ui/spinner';
 import CreateAdminModal from '@/components/CreateAdminModal';
+import MarketingConsentCell from '@/components/MarketingConsentCell';
 import { User } from '@/types';
 
 const UserManagement: React.FC = () => {
@@ -22,6 +23,7 @@ const UserManagement: React.FC = () => {
     downloadEmailList,
     setConsentFilter,
     createAdmin,
+    optOutOfMarketing,
     deleteUser,
     setCurrentPage,
     setSearchTerm,
@@ -73,6 +75,15 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  const handleOptOut = (user: User) => {
+    if (
+      confirm(
+        `Opt ${user.email} out of marketing emails? This cannot be undone here: only the user can opt back in, from their Profile in the app.`
+      )
+    ) {
+      optOutOfMarketing(user.id);
+    }
+  };
 
   const columns: SortableColumn<User>[] = useMemo(
     () => [
@@ -156,27 +167,8 @@ const UserManagement: React.FC = () => {
         key: 'marketing_consent',
         label: 'Marketing',
         sortable: true,
-        render: (value, user) => (
-          <div>
-            <span
-              className={`px-2 py-1 text-xs rounded-full font-medium ${
-                value
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-gray-100 text-gray-600'
-              }`}
-            >
-              {value
-                ? 'Opted in'
-                : user.marketing_consent_at
-                  ? 'Withdrawn'
-                  : 'No'}
-            </span>
-            {user.marketing_consent_at && (
-              <div className="text-xs text-text-secondary mt-1">
-                {new Date(user.marketing_consent_at).toLocaleDateString()}
-              </div>
-            )}
-          </div>
+        render: (_, user) => (
+          <MarketingConsentCell user={user} onOptOut={handleOptOut} />
         ),
       },
       {

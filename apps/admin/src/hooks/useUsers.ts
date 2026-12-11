@@ -109,6 +109,18 @@ export const useUsers = () => {
     }
   };
 
+  const optOutOfMarketing = async (id: string) => {
+    try {
+      setError(null);
+      await userService.optOutOfMarketing(id);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : 'Failed to opt the user out'
+      );
+    }
+    await fetchUsers();
+  };
+
   const deleteUser = async (id: string) => {
     try {
       setLoading(true);
@@ -141,6 +153,7 @@ export const useUsers = () => {
     downloadEmailList,
     setConsentFilter,
     createAdmin,
+    optOutOfMarketing,
     deleteUser,
     setCurrentPage,
     setPageSize,

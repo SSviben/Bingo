@@ -77,6 +77,7 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | GET | `/image-url` | user | `getImageUrl` |
 | GET | `/export` | admin | `exportUserEmails` — query `search`, `marketing_consent` (`true`/`false`). Returns `{ users }`: **every** matching `role = user` row, unpaginated, ordered by email, with only `email`, `first_name`, `last_name`, `activated`, `marketing_consent`, `marketing_consent_at`. |
 | GET | `/` | admin | `getAllUsers` — query `sort` (incl. `marketing_consent`), `desc`, `pageNumber`, `pageSize`, `search`, `role` (`user`/`admin`), `marketing_consent` (`true`/`false`; any other value is ignored). Never returns `password` or `fcm_token`; does return `marketing_consent` + `marketing_consent_at`. |
+| POST | `/:id/marketing-opt-out` | admin | `optOutUserOfMarketing` — no body. Sets `marketing_consent = false` and stamps `marketing_consent_at`; returns `{ id, marketing_consent, marketing_consent_at }`. 409 when the user is not currently opted in (or does not exist). There is no admin opt-in. |
 | PATCH | `/profile` | user | `updateProfile` — body any of `first_name`, `last_name`, `display_name`, `country`, `timezone`, `marketing_consent` (boolean; stamps `marketing_consent_at` only when the value changes). Any other key is a 400. |
 | DELETE | `/remove-image` | user | `removeImage` |
 | DELETE | `/me` | user | `deleteMyAccount` — optional body `identityToken` + `authorizationCode` (a fresh Apple credential, used to revoke Sign in with Apple). 409 while hosting a live challenge. |
