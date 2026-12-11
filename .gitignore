@@ -9,6 +9,7 @@ dist-ssr/
 build/
 .astro/
 apps/web/.astro/
+apps/web/public/blog-media/
 *.tsbuildinfo
 
 # Turborepo

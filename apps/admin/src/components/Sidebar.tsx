@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, DollarSign, Target, Tag, Trophy, LogOut } from 'lucide-react';
+import { Users, DollarSign, Target, Tag, Trophy, FileText, LogOut } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -20,6 +20,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab }) => {
     { id: 'bingocards', label: 'Bingo Cards', icon: Target },
     { id: 'challenges', label: 'Challenges', icon: Trophy },
     { id: 'pricingtiers', label: 'Pricing Tiers', icon: Tag },
+    { id: 'blog', label: 'Blog', icon: FileText },
   ];
 
   return (

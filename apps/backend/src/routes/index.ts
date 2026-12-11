@@ -2,6 +2,7 @@ import { Router } from 'express';
 import '../config';
 import authRoutes from './auth.route';
 import bingoCardRoutes from './bingoCard.route';
+import blogRoutes from './blog.route';
 import challengeRoutes from './challenge.route';
 import challengeCategoryRoutes from './challengeCategory.route';
 import paymentRoutes from './payment.route';
@@ -31,5 +32,6 @@ router.use('/challenge-category', challengeCategoryRoutes);
 router.use('/bingo-card', bingoCardRoutes);
 router.use('/challenge', challengeRoutes);
 router.use('/payment', paymentRoutes);
+router.use('/blog', blogRoutes);
 
 export default router;

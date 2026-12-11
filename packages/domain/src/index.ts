@@ -1,6 +1,7 @@
 export * from './awards';
 export * from './bingoCard';
 export * from './bingoTask';
+export * from './blogPost';
 export * from './challenge';
 export * from './challengeCategory';
 export * from './common';

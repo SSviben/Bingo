@@ -16,6 +16,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     if (pathname === '/bingocards') return 'bingocards';
     if (pathname === '/challenges') return 'challenges';
     if (pathname === '/pricingtiers') return 'pricingtiers';
+    if (pathname.startsWith('/blog')) return 'blog';
     return 'users';
   };
 
@@ -28,6 +29,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       bingocards: 'Bingo Cards',
       challenges: 'Challenges',
       pricingtiers: 'Pricing Tiers',
+      blog: 'Blog',
     };
     return titles[tab] || tab;
   };

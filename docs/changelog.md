@@ -14,6 +14,21 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-11 — Blog moved from Markdown files to admin-managed posts
+
+**Task:** new feature (client wants to edit the blog herself). **Apps:** domain, backend, admin, web,
+docs. Posts live in `blog_posts`, are written in a TipTap editor in admin, and the still-static site
+fetches them at build time; a Cloudflare deploy hook rebuilds it when an admin presses Update
+Website (or accepts the popup after a save). Spec:
+`features/blog.md`; console steps: `deployment.md` § *Blog publishing*. **Rejected:** rebuilding automatically on every save (the developer asked for an explicit button +
+popup so several edits share one build); posts as
+Markdown files in S3 (a Word-like editor produces HTML, and S3 gives no index, drafts or unique
+slugs); server-rendering the blog (the Cloudflare adapter would replace `functions/`, which carries
+the Sign in with Apple relay); a public S3 prefix for images (the build mirrors them instead).
+**Not run end to end:** migrations `039`/`040`, the S3 upload and the deploy hook have never touched
+a real database, bucket or Pages project. Verified: typecheck + lint (all three apps), sanitiser and
+slug helper in isolation, and a web build against a mock API.
+
 ## 2026-12-11 — Promo label on the plan cards for discounted users
 
 **Task:** update (client request). **Apps:** domain, backend, mobile, admin, docs. A discounted

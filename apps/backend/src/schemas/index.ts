@@ -1,6 +1,7 @@
 export * from './auth.schema';
 export * from './bingoCard.schema';
 export * from './bingoTask.schema';
+export * from './blog.schema';
 export * from './challenge.schema';
 export * from './challengeCategory.schema';
 export * from './measure.schema';

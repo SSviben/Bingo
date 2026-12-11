@@ -56,7 +56,7 @@ returned by the API (secrets/internal fields stripped). Only the non-obvious spe
 
 | File | Exports | Notes / code logic |
 |---|---|---|
-| `index.ts` | `export *` from all 17 modules | The single barrel. No logic. |
+| `index.ts` | `export *` from all 18 modules | The single barrel. No logic. |
 | `common.ts` | `IBase`, `ApiResponse<T extends IBase>`, `PaginationParams`, `PaginatedResponse<T>`, `BaseFilters`, `TransactionOptions`, `JwtPayload` | Imports `Role` from `./user`. `IBase` = `{ id?: string; [key: string]: unknown }` — the generic base every entity extends. `JwtPayload` = `{ id, email, role }` (token contents). **`AuthRequest` is deliberately NOT here** — it needs Express, which this package must not depend on. |
 | `user.ts` | enums `AuthProvider` (email/google/apple/facebook), `Role` (admin/user); `UserAttributes`, `UserCreationAttributes`, `UserResponse` | `UserAttributes` holds `password?` + `fcm_token?` + `activated` + the optional `marketing_consent?` / `marketing_consent_at?` (optional so creation paths that never set them — social sign-in — typecheck); `UserResponse` **omits `password`/`fcm_token`** (client-safe) and carries the same two optional consent fields, because it types `req.user` and the profile responses. |
 | `challenge.ts` | enums `CategoryPlan` (free/premium/pro), `CardSize` (SMALL=16/MEDIUM=20/LARGE=24, **numeric** = cell count), `ChallengeStatus` (active/inactive/finish/finishing/pending/unpaid), `DayOfWeek`; `ChallengeAttributes`, `Creation`, `Update`, `Response` | Imports `UserAttributes`. `Response` nests trimmed `organizer` `{id,first_name,last_name}` + `category` `{id,name,description}`; strips `payment_intent_id`/`promo_code`. `ChallengeAttributes.pricing_tier` type-imports `PricingTier`. |
@@ -68,6 +68,7 @@ returned by the API (secrets/internal fields stripped). Only the non-obvious spe
 | `measure.ts` | `MeasureAttributes`, `Creation` | A logged measurement (e.g. weigh-in): `week_number`, `type`, `value`, optional derived `loss`. |
 | `message.ts` | `MessageAttributes`, `Creation`, `Response` | Challenge chat message: `content`, optional `image_url`, `sent_by`, `sent_time`. |
 | `payment.ts` | `PaymentAttributes`, `Creation`, `Response`, `CreatePaymentIntentRequest`, `CreatePaymentIntentResponse` | Imports `IBase` (used as `metadata` type). `Response` strips internal `metadata`. Intent request/response model the Stripe client-secret handshake. |
+| `blogPost.ts` | `BlogPostAttributes`, `BlogPostCreationAttributes` | The `blog_posts` row. See `docs/features/blog.md`. |
 | `pricingTier.ts` | enum `PricingTier` (standard/discounted/complimentary); const `GRANTABLE_PRICING_TIERS`; `PricedItem`, `TierPricing`; `PricingTierGrantAttributes`, `Creation`, `PricingTierGrantUser`, `PricingTierGrantUserAttributes` | Type-imports `CategoryPlan`. `TierPricing` is the `GET /api/payment/pricing` payload. See `docs/features/pricing-tiers.md`. |
 | `verificationCode.ts` | enum `VerificationCodeType` (password_reset/account_activation); `VerificationCodeAttributes`, `Creation`, `Response` | OTP row: `code`, `type`, `expires_at`, `used`. |
 | `email.ts` | `EmailOptions`, `InvitationEmailData`, `VerificationEmailData` | Nodemailer payloads. `EmailOptions.attachments` = `{filename?,path?,cid?}[]`. `VerificationEmailData.type` mirrors `VerificationCodeType`. |

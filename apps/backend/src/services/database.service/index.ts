@@ -1,5 +1,6 @@
 export * from './bingoCard.service';
 export * from './bingoTask.service';
+export * from './blogPost.service';
 export * from './challenge.service';
 export * from './challengeCategory.service';
 export * from './measure.service';

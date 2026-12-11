@@ -68,4 +68,7 @@ export const env = {
   awsAccessKeyId: raw['AWS_ACCESS_KEY_ID'] || '',
   awsSecretAccessKey: raw['AWS_SECRET_ACCESS_KEY'] || '',
   awsS3BucketName: raw['AWS_S3_BUCKET_NAME'] || 'health-bingo',
+
+  // Website
+  webDeployHookUrl: raw['WEB_DEPLOY_HOOK_URL'],
 };

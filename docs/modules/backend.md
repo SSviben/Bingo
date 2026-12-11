@@ -64,6 +64,8 @@ funnel to `next(new AppError(...))`.
 | `payment.controller.ts` | `getClientSecret`, `getPaymentPlans`, `confirmPayment`, `verifyApplePayment`, `paymentWebhook`, `getTotalRevenueController`, `getDailyRevenueController`, `getWeeklyRevenueController`, `getMonthlyRevenueController`, `getRevenueByDateRangeController` | Stripe intents + webhook, Apple IAP verify, revenue reporting. `paymentWebhook` **verifies the `stripe-signature` header first** (400 on a bad/missing signature, 500 if `STRIPE_WEBHOOK_SECRET` is unset — it fails closed, never open), then records the payment **before** activating on `charge.succeeded`; its catch always responds (`500`, guarded on `res.headersSent`) — returning nothing would leave Stripe waiting until timeout and retrying for the wrong reason. `verifyApplePayment` requires the caller to be the challenge's organizer (403) and rejects a `transaction_id` already recorded against another challenge (409). |
 | `pricing.controller.ts` | `getPricing`, `activateComplimentary` | The caller's tier pricing, and payment-free activation/upgrade for a complimentary organizer. See `docs/features/pricing-tiers.md`. |
 | `pricingTier.controller.ts` | `getPricingTierGrants`, `createPricingTierGrant`, `updatePricingTierGrant`, `deletePricingTierGrant` | Admin CRUD for pricing tier grants. |
+| `blog.controller.ts` | `getPublishedPosts`, `getAllPosts`, `createPost`, `updatePost`, `deletePost`, `rebuildWebsite` | Blog post CRUD, and the admin-triggered website rebuild. See `docs/features/blog.md`. |
+| `blogMedia.controller.ts` | `uploadPostImage`, `getMedia` | Blog image upload to S3 and the public redirect that serves it. |
 | `challengeCategory.controller.ts` | `getChallengeCategories`, `createChallengeCategory` | Category catalogue. |
 
 **`createChallenge` logic (the central flow):** validates custom cards are not on the Free plan →
@@ -93,7 +95,8 @@ Pro challenge in a `tracks_weight` category) → responds with the challenge + S
 | `applePurchase.service.ts` | `selectApplePurchase`, `finishAppliedPurchase` | Picks which receipt entry pays for a challenge, skipping transactions already recorded; completes a purchase that was recorded but never took effect. See `docs/features/challenge-payments.md` § *Choosing the receipt entry*. |
 | `paymentIntent.service.ts` | `mintPaymentIntent`, `cancelPaymentIntentQuietly`, `syncPaymentIntent` | Stripe PaymentIntent creation/cancellation for a challenge, and the pay-time re-pricing behind `GET /api/payment/client-secret`. |
 | `challengeActivation.service.ts` | `activateChallengeAfterPayment` | Shared post-payment activation used by the Stripe webhook, the Apple IAP verify endpoint, **and complimentary activation**: sets challenge ACTIVE/PENDING, notifies clients, starts the first bingo task, and calls `postWeighInPromptIfDue` — gated on `!wasAlreadyActive` so a redelivered webhook does not re-post the prompt. |
-| `s3.service.ts` | `uploadImageToS3`, `getPresignedUrl`, `deleteImageFromS3`, `isS3Key`, `getUserWithPresignedImage`, `getUsersWithPresignedImages` | AWS S3 avatar storage + presigned-URL hydration helpers (generic over `{image?}`). |
+| `blog.service.ts` | `BLOG_MEDIA_PATH`, `BLOG_MEDIA_FILE`, `stripMediaHost`, `sanitizePostBody`, `slugify`, `requestWebRebuild` | Blog body sanitising, slug derivation, and the Cloudflare deploy-hook call. See `docs/features/blog.md`. |
+| `s3.service.ts` | `uploadBlogImageToS3`, `uploadImageToS3`, `getPresignedUrl`, `deleteImageFromS3`, `isS3Key`, `getUserWithPresignedImage`, `getUsersWithPresignedImages` | AWS S3 avatar storage + presigned-URL hydration helpers (generic over `{image?}`). |
 
 ## Services — data access (`src/services/database.service`)
 Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming: `get*` (read),
@@ -109,6 +112,7 @@ Thin Sequelize query modules, re-exported by `database.service/index.ts`. Naming
 | `bingoCard.service.ts` | `createBingoCards`, `getBingoCards`, `getBingoCardsByIds`, `createBingoCard`, `deleteBingoCard`. |
 | `measure.service.ts` | `createMeasure`, `getMeasures`, `getMeasuresByWeekNumber`, `getMeasuresByChallenge`. |
 | `pricingTierGrant.service.ts` | `getActiveGrants`, `listGrants`, `getGrantById`, `createGrant`, `updateGrant`, `deleteGrant`, `countUsersByIds`. |
+| `blogPost.service.ts` | `listBlogPosts`, `listPublishedBlogPosts`, `getBlogPostById`, `getBlogPostBySlug`, `createBlogPost`, `updateBlogPost`, `deleteBlogPost`. |
 | `message.service.ts` | `createMessage`, `getMessages`. |
 | `challengeCategory.service.ts` | `getAllChallengeCategories`, `getChallengeCategoryById`, `createChallengeCategory`, `getWeightTrackingCategoryIds`, `isWeightTrackingCategory`. The last two answer "does this challenge do weigh-ins?" from the category's `tracks_weight` column, replacing a hardcoded UUID (`docs/data-model.md`). The id set is **memoised in a module-level promise** — categories are effectively static, and the six call sites only hold a `category_id`, so a per-request query would be wasteful (the notification job checks it once per active challenge). The promise is cleared on `createChallengeCategory` and reset on load failure so an error is not cached. Callers wanting a single check use `isWeightTrackingCategory`; `jobs/notification.ts` takes the raw `Set` because `Array.filter` cannot await. |
 | `verificationCode.service.ts` | `generateVerificationCode`, `verifyCode`. |
@@ -134,8 +138,8 @@ never mounts them. They stay unauthenticated where mounted — see `docs/api.md`
 | `auth.ts` | `authMiddleware`, `validateRefreshToken` | Verifies the JWT Bearer, loads the user onto `req.user`; `validateRefreshToken` guards the refresh endpoint. `req.user` never carries `password` or `fcm_token`. |
 | `permissionHandler.ts` | `requireUserRole(roles)`, `requireParticipantRole(roles)`, `requireMember` | `requireParticipantRole` loads the caller's participant row for `:challenge_id` and checks organizer/participant role. `requireMember` requires that row to have status `joined` or `finished`; it gates the play endpoints. Both catch their own errors (a malformed challenge id becomes a 400, not an unhandled rejection). |
 | `requestValidator.ts` | default `requestValidator` | Wraps `express-joi-validation` — `.body()`/`.query()` validators from `schemas/`. |
-| `upload.ts` | `upload` | `multer` memory storage for avatar and chat images: 15 MB limit, `image/*` only. A non-image is refused with a 400 `AppError`; an oversized file raises a `MulterError`, which `errorHandler` turns into **413** with a readable message (any other `MulterError` → 400) instead of the sanitized 500. |
-| `rateLimiter.ts` | `rateLimiter` | Global `express-rate-limit`. |
+| `upload.ts` | `upload` | `multer` memory storage for avatar, chat and blog images: 15 MB limit, `image/*` only. A non-image is refused with a 400 `AppError`; an oversized file raises a `MulterError`, which `errorHandler` turns into **413** with a readable message (any other `MulterError` → 400) instead of the sanitized 500. |
+| `rateLimiter.ts` | `rateLimiter` | Global `express-rate-limit`; skips `/api/blog/media/*` (see `docs/features/blog.md`). |
 | `errorHandler.ts` / `notFoundHandler.ts` | `errorHandler`, `notFoundHandler` | Central error → JSON envelope; 404 fallback. Joi errors (`isJoi`) become a 400 with per-field `details`. Everything else takes `AppError.statusCode` (default 500). **All 5xx log `method` + `originalUrl` + message + stack to `console.error`** — the 5xx *response* body is deliberately sanitized to `'Internal Server Error'` outside `development`, so the log is the only record of the cause; without it, a prod-only failure costs a deploy cycle to diagnose. Non-5xx responses keep their real message; `development` additionally returns the stack. |
 
 ## Utils (`src/utils`)
@@ -151,14 +155,14 @@ never mounts them. They stay unauthenticated where mounted — see `docs/api.md`
 
 ## Database models (`src/database/models`)
 Sequelize model classes (`User`, `Challenge`, `Participant`, `Payment`, `BingoCard`, `BingoTask`,
-`Progress`, `Measure`, `Message`, `PricingTierGrant`, `PricingTierGrantUser`, `ChallengeCategory`,
+`Progress`, `Measure`, `Message`, `PricingTierGrant`, `PricingTierGrantUser`, `BlogPost`, `ChallengeCategory`,
 `VerificationCode`). Each defines
 its `init()` schema (snake_case columns) mirroring the matching `@healthbingo/domain` `*Attributes`.
 **Associations are declared centrally in `models/index.ts`** (not inside each class), which also wires
 the Sequelize instance. Documented columns/relationships: see `docs/data-model.md`.
 
 ## Schemas (`src/schemas`)
-12 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `measure`, `message`,
+13 Joi schema modules (`auth`, `user`, `challenge`, `bingoCard`, `bingoTask`, `blog`, `measure`, `message`,
 `participant`, `progress`, `pricingTier`, `payment`, `challengeCategory`) re-exported by
 `schemas/index.ts`; applied through `requestValidator` in the route files.
 

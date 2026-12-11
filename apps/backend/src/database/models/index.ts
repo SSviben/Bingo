@@ -1,6 +1,7 @@
 import AppleToken from './AppleToken';
 import BingoCard from './BingoCard';
 import BingoTask from './BingoTask';
+import BlogPost from './BlogPost';
 import Challenge from './Challenge';
 import ChallengeCategory from './ChallengeCategory';
 import Measure from './Measure';
@@ -103,6 +104,7 @@ export {
   AppleToken,
   BingoCard,
   BingoTask,
+  BlogPost,
   Challenge,
   ChallengeCategory,
   Measure,

@@ -72,9 +72,10 @@ editing — they differ deliberately by stack.
 ## `apps/web`
 
 - **Stack:** Astro 5 + Tailwind. Pages are `.astro` files in `src/pages`; layouts in `src/layouts`.
-- **Content:** blog uses an Astro content collection (`src/content/blog`, `src/content.config.ts`);
-  FAQ data in `src/data/faqs.ts`.
-- **No backend coupling** — keep it that way unless a feature explicitly requires it.
+- **Content:** blog is an Astro content collection (`src/content.config.ts`) loaded from the API at
+  build time; FAQ data in `src/data/faqs.ts`.
+- **No runtime backend coupling.** The blog loader is the one build-time exception; pages must not
+  call the API from the browser.
 
 ## `apps/mobile`
 

@@ -26,6 +26,7 @@ nullability, defaults, foreign keys, and indexes are accurate to the code. All p
 | `Payment` | `payments` | Stripe/IAP payment record. |
 | `PricingTierGrant` | `pricing_tier_grants` | A pricing tier granted to selected users or all users for a time window. |
 | `PricingTierGrantUser` | `pricing_tier_grant_users` | Join table: the selected users of a grant. |
+| `BlogPost` | `blog_posts` | A marketing-website blog post written in admin. |
 | *(no model)* | `promos` | Legacy promo codes. Nothing reads or writes it. |
 | `VerificationCode` | `verification_codes` | Email activation / password-reset codes. |
 
@@ -217,6 +218,22 @@ row without a `stripe_payment_id` is not a payment record worth deduplicating. S
 
 No timestamps. See `docs/features/pricing-tiers.md` for why this is a join table.
 
+### `blog_posts`
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | UUID | no | UUIDV4 | PK |
+| `title` | STRING | no | | |
+| `slug` | STRING | no | | **unique**; the post's URL is `/blog/<slug>` on the website |
+| `description` | TEXT | no | | summary for the blog card, meta description and social previews |
+| `body` | TEXT | no | | sanitised HTML; image `src` values are host-less `/api/blog/media/<file>` paths |
+| `tags` | ARRAY(STRING) | no | `[]` | |
+| `cover_image` | STRING | yes | | host-less `/api/blog/media/<file>` path |
+| `author` | STRING | no | `Health Bingo` | |
+| `draft` | BOOLEAN | no | `true` | `false` = published |
+| `published_at` | DATE | yes | | set on first publish, then never changed |
+
+**Indexes:** unique `slug`; `(draft, published_at)`. No associations. See `docs/features/blog.md`.
+
 ### `promos` (legacy — no model)
 The record of promo codes that were issued; nothing reads or writes it.
 Columns: `id`, `code` (unique), `expiration_date`, `usage_limit`, `deleted`, timestamps (migration `021`).
@@ -307,7 +324,7 @@ VerificationCode *───1 User         (user_id, as: user)
 - **`participants.user_id` is nullable** — invitees exist by email before they sign up.
 
 ## Migrations
-Schema evolution is 38 sequential files in `apps/backend/src/database/migrations` (`001-*`…`038-*`).
+Schema evolution is 40 sequential files in `apps/backend/src/database/migrations` (`001-*`…`040-*`).
 Historical highlights (from migration filenames — read the bodies before relying on specifics):
 `013` made `User.password` nullable (social accounts); `019` moved bingo-card ids to UUID; `020`/`022`
 reworked challenge status/payment fields; `023`/`024`/`025` added `fcm_token` / `activated` /
@@ -319,6 +336,7 @@ from `payment_intent` (Stripe rows only — Apple rows predating it stay null); 
 `pricing_tier_grants` + `pricing_tier_grant_users` and added `challenges.pricing_tier`; `036` added
 `challenges.activated_at`, made `payments.user_id` nullable and switched both `payments` foreign keys
 from `CASCADE` to `SET NULL`; `037` created `apple_tokens` and `job_runs` and added `challenges.idle_weeks`;
-`038` added `users.marketing_consent` + `users.marketing_consent_at`.
+`038` added `users.marketing_consent` + `users.marketing_consent_at`; `039` created `blog_posts`; `040`
+is a **data** migration inserting the three original blog posts from `database/seed-data/blogPosts.json`.
 For exact column types/defaults the model files above are authoritative; run `npm run db:migrate` from
 `apps/backend`.

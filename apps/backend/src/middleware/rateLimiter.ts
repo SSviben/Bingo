@@ -12,4 +12,5 @@ export const rateLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: req => req.path.startsWith("/api/blog/media/"),
 });

@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import BingoCardManagement from './pages/BingoCardManagement';
+import BlogManagement from './pages/BlogManagement';
+import BlogPostEditor from './pages/BlogPostEditor';
 import ChallengeManagement from './pages/ChallengeManagement';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
@@ -91,6 +93,36 @@ const App = () => (
                 <ProtectedRoute>
                   <MainLayout>
                     <PricingTiers />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blog"
+              element={
+                <ProtectedRoute>
+                  <MainLayout>
+                    <BlogManagement />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blog/new"
+              element={
+                <ProtectedRoute>
+                  <MainLayout>
+                    <BlogPostEditor />
+                  </MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blog/:id"
+              element={
+                <ProtectedRoute>
+                  <MainLayout>
+                    <BlogPostEditor />
                   </MainLayout>
                 </ProtectedRoute>
               }

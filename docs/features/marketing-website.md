@@ -2,7 +2,7 @@
 
 The public marketing/landing site at **healthbingo.com.au** — an Astro 5 static site whose job is to
 explain the product, answer common questions, host a blog, and drive App Store / Google Play
-installs. The rendered pages never call the backend and ship zero client JavaScript (the only
+installs. The rendered pages never call the backend (the blog is fetched from it at build time) and ship zero client JavaScript (the only
 interactivity — the mobile menu and FAQ/blog accordions via `<details>`, the Get-the-app panel via
 `:target` — is CSS-only). The one
 server-side piece is a **Cloudflare Pages Function** at `functions/auth/apple/callback.js` that
@@ -13,7 +13,7 @@ This doc is the canonical reference for the site's behavior and, importantly, it
 
 ## Overview
 
-Static HTML generated at build time from `.astro` pages + Markdown blog content. Every page extends
+Static HTML generated at build time from `.astro` pages + blog posts fetched from the API. Every page extends
 one layout (`BaseLayout`) and emits SEO meta + JSON-LD via `Seo.astro`. All brand constants, nav,
 store links, and FAQ copy come from **two single-source files** (`config/site.ts`, `data/faqs.ts`) so
 that a change in one place updates the whole site.
@@ -25,8 +25,8 @@ that a change in one place updates the whole site.
 | `/` | `pages/index.astro` | Hero + "How it works" (5 steps) + "Why it works" teaser + "Features" (6 cards) + FAQ teaser (first 3) + final CTA. |
 | `/why-it-works` | `pages/why-it-works.astro` | The BINGO Method™ explainer (5 rows: Belonging, Incentives, Novelty, Goals, Ownership) + CTA. |
 | `/faq` | `pages/faq.astro` | The full `FAQS` list as accordions + a support CTA. |
-| `/blog` | `pages/blog/index.astro` | Card grid of non-draft posts, newest first. |
-| `/blog/<slug>` | `pages/blog/[...slug].astro` | A rendered Markdown post + install CTA. `slug` = the post filename. |
+| `/blog` | `pages/blog/index.astro` | Card grid of published posts, newest first. |
+| `/blog/<slug>` | `pages/blog/[...slug].astro` | A post + install CTA. |
 | `/support`, `/privacy`, `/terms`, `/community-guidelines` | `pages/*.astro` | Static content pages (support contact, legal, community rules). |
 | 404 | `pages/404.astro` | Not-found page. |
 
@@ -45,12 +45,9 @@ Why it works, Features, FAQ, Blog. `FOOTER_LINKS`: Support, Community Guidelines
   both. Renderers map `a` to a stack of `<p>` blocks; the JSON-LD joins paragraphs with `\n\n`.
   Wording is **answer-first**. Multi-paragraph answers cover Host/Player roles, plan tiers
   (Free/Premium/Pro), badges, weight-loss privacy, themes, and challenge lifecycle.
-- **Blog** — Markdown in `src/content/blog/*.md`, loaded via the `blog` content collection
-  (`content.config.ts`). Frontmatter schema: `title`, `description`, `pubDate` (required),
-  `updatedDate?`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default
-  `false`). Draft posts are excluded from `/blog` and from `getStaticPaths`.
-  **Renaming a post changes its URL** (the slug is the filename) and nothing redirects the old
-  one — the site has no `_redirects` file.
+- **Blog** — written in the admin dashboard and loaded at build time; everything about posts,
+  images and publishing is in `docs/features/blog.md`. **Changing a post's web address changes its
+  URL** and nothing redirects the old one — the site has no `_redirects` file.
 - **Terminology** — the site says "health", never "wellness" (the client's positioning: the
   wellness industry is a narrower market). Applies to page copy, blog text, tags, slugs and
   `public/llms.txt`.
@@ -127,7 +124,6 @@ supports the mobile app's Android web-OAuth Apple sign-in flow:
   `APPLE_REDIRECT_URI` (`https://healthbingo.com.au/auth/apple/callback`).
 
 ## Edge cases
-- **Draft posts** never render (filtered in both `/blog` and `getStaticPaths`).
 - **`updatedDate`** only appears in `BlogPosting` JSON-LD when present.
 - **`SITE.social` empty** ⇒ `Organization.sameAs` is omitted rather than emitted empty.
 - **No JS fallback:** menus/accordions rely on native `<details>` and the Get-the-app panel on CSS
@@ -137,13 +133,13 @@ supports the mobile app's Android web-OAuth Apple sign-in flow:
 
 ## Implementation files
 - Config/data: `src/config/site.ts` (`SITE`, `STORE_LINKS`, `SOCIAL_LINKS`, `GET_APP_ANCHOR`, `NAV_LINKS`, `FOOTER_LINKS`),
-  `src/data/faqs.ts` (`FAQS`), `src/content.config.ts` (`blog` collection schema).
+  `src/data/faqs.ts` (`FAQS`), `src/content.config.ts` (`blog` collection schema), `src/lib/blog.ts` (blog loader).
 - Layout/components: `src/layouts/BaseLayout.astro`, `src/components/{Seo,Header,Footer,StoreButtons,GetAppPanel}.astro`.
 - Pages: `src/pages/index.astro`, `faq.astro`, `blog/index.astro`, `blog/[...slug].astro`,
   `why-it-works.astro`, `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`,
   `404.astro`.
 - Pages Function: `functions/auth/apple/callback.js` (Sign in with Apple redirect relay — §6).
-- Content: `src/content/blog/*.md`. Static assets: `src/assets/*`, `public/*`. Feature-card icons live
+- Static assets: `src/assets/*`, `public/*` (`public/blog-media/` is generated by the build and gitignored). Feature-card icons live
   in `src/assets/features/check-{coral,navy,green}.png`, imported in `index.astro` and rendered via
   Astro `<Image>`; cards without a supplied icon fall back to a colored CSS `✓` badge (`f.icon: null`).
   [UNKNOWN — needs verification] sky, violet, and gold feature icons are not yet supplied.

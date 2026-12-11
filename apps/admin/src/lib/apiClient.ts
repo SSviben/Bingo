@@ -45,12 +45,14 @@ async function execute(
   allowRetry = true
 ): Promise<unknown> {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!(options.body instanceof FormData) && {
+        'Content-Type': 'application/json',
+      }),
       ...getAuthHeader(),
       ...options.headers,
     },
-    ...options,
   });
 
   if (response.status === 401) {

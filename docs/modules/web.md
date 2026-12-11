@@ -3,7 +3,8 @@
 Astro 5 + Tailwind marketing/landing website (healthbingo.com.au). Path: `apps/web`.
 
 ## Responsibilities
-Public marketing site. The static pages **do not call the backend** and ship static HTML. Client-side
+Public marketing site. The pages ship static HTML and **never call the backend from the browser**;
+the only backend contact is the blog loader, which fetches posts during the build. Client-side
 interactivity is almost entirely CSS-only (`<details>` for the mobile menu and FAQ accordions, `:target` for the Get-the-app panel); the one
 exception is a tiny inline `<script>` on the landing page that pauses the autoplaying hero reel when the
 visitor has `prefers-reduced-motion: reduce`. The site additionally hosts a single serverless
@@ -15,7 +16,8 @@ relays the Sign in with Apple callback for the mobile app — see **Pages Functi
 |---|---|---|
 | `config/site.ts` | `SOCIAL_LINKS`, `GET_APP_ANCHOR`, `SITE`, `STORE_LINKS`, `NAV_LINKS`, `FOOTER_LINKS` (all `as const`) | **Single source of truth for site-wide constants.** `SOCIAL_LINKS` is the ordered list of official profiles (`name`, `label`, `href`) — Instagram `@healthbingoapp`, then Facebook `Health Bingo`; it is declared first because `SITE.social` is derived from it (`SOCIAL_LINKS.map(l => l.href)`). `GET_APP_ANCHOR` (`'get-the-app'`) is the id of the Get-the-app panel and the fragment every "Get the app" link points at. `SITE` holds name, canonical `url` (must stay in sync with `astro.config.mjs` `site`), `locale`/`lang` (`en-AU`), `tagline`, `description`, `legalName` (Blue Day Enterprises Pty Ltd), `supportEmail`, `ogImage`, and `social`. `STORE_LINKS` are the App Store / Google Play listing URLs — the only place store URLs live. `NAV_LINKS`/`FOOTER_LINKS` drive Header/Footer. |
 | `data/faqs.ts` | `Faq` interface (`{q, a: string[]}`), `FAQS: Faq[]` (18 entries) | Shared FAQ source. `a` is an array of paragraphs. Consumed by the landing teaser (first 3 via `.slice(0,3)`), the full `/faq` page, and FAQ JSON-LD (paragraphs joined with `\n\n`). Answer-first copy; must stay factually accurate (no invented features/stats). |
-| `content.config.ts` | `collections = { blog }` | Astro 5 content layer. `blog` collection uses `glob({ pattern: '**/*.md', base: './src/content/blog' })` (filename-without-ext = slug). Zod `schema`: `title`, `description`, required `pubDate` (`z.coerce.date()`), optional `updatedDate`, `author` (default `'Health Bingo'`), `tags` (default `[]`), `draft` (default `false`). |
+| `content.config.ts` | `collections = { blog }` | Astro 5 content layer. The `blog` collection's `loader` is `loadBlogPosts` (entry `id` = slug). Zod `schema`: `title`, `description`, required `pubDate` (`z.coerce.date()`), optional `updatedDate`, `author` (default `'Health Bingo'`), `tags` (default `[]`), optional `coverImage`, `html`. |
+| `lib/blog.ts` | `loadBlogPosts()` | Build-time fetch of published posts from `BLOG_API_URL` and mirroring of their images into `public/blog-media/`. Full logic in `docs/features/blog.md`. |
 | `env.d.ts` | — | Astro ambient type reference. |
 
 ## Layout (`src/layouts/BaseLayout.astro`)
@@ -42,8 +44,8 @@ charset/viewport/favicon/`theme-color` (#07901E), a "Skip to content" a11y link,
 | `/` | `index.astro` | Landing page. The hero is an **autoplaying, muted, looping `<video id="hero-reel">`** served from `public/` (`<source src="/hero-reel.mp4">`, `poster="/hero-poster.png"`); a small inline `<script>` at the bottom of the page strips `autoplay` and pauses the reel when `prefers-reduced-motion: reduce` (the poster stays visible). Local `steps` + `features` arrays drive the "How it works" / "Features" grids; feature rows may carry an imported check icon (`assets/features/check-coral|navy|green.png`) rendered via `<Image>`. `faqs = FAQS.slice(0,3)` for the teaser. Includes a "Why it works" teaser section (after How it works, before Features) linking to `/why-it-works`. `jsonLd` = **MobileApplication** (free, iOS/ANDROID, install URLs) + **FAQPage** (teaser questions). Hero + CTA sections use `<StoreButtons>`. |
 | `/why-it-works` | `why-it-works.astro` | Explains the behavioural-science rationale. Local `bingoMethod` array (5 rows: B/I/N/G/O — each with letter, name, "brain loves to…" line, body, paired `bg`/`text` colours) renders **The BINGO Method™** section: each row is the large letter in a fixed-width column, a vertical rule in the row's text colour (`border-current`), then name / brain line / body at `text-base`–`text-lg`. Rows carry no icon. Intro + closing callout + `<StoreButtons context="why-it-works">` CTA. |
 | `/faq` | `faq.astro` | Renders the full `FAQS` list as `<details>` accordions. `jsonLd` = **FAQPage** (all FAQs) + **BreadcrumbList**. |
-| `/blog` | `blog/index.astro` | `getCollection('blog', ({data}) => !data.draft)` sorted by `pubDate` desc. `dateFmt` = `Intl.DateTimeFormat('en-AU', {dateStyle:'medium'})`. Renders post cards (tags, title link `/blog/${post.id}`, date). `jsonLd` = **Blog**. |
-| `/blog/<slug>` | `blog/[...slug].astro` | `getStaticPaths` maps non-draft posts to `{params:{slug:post.id}, props:{post}}`. `render(post)` yields `<Content/>`. `jsonLd` = **BlogPosting** (adds `dateModified` only if `updatedDate` present) + **BreadcrumbList**. `type="article"`. After `<Content/>`, inside the same prose block, every post gets a closing line — "For more healthy habit ideas and challenge inspiration, follow Health Bingo on Instagram or Facebook." — whose two links come from `SOCIAL_LINKS` (destructured in order as `[instagram, facebook]`; `data-cta="follow-{name}-blog-post"`). It is in the template, not the Markdown, so new posts get it automatically. Ends with a `<StoreButtons context="blog-post">` CTA. |
+| `/blog` | `blog/index.astro` | `getCollection('blog')` sorted by `pubDate` desc (the API returns published posts only). `dateFmt` = `Intl.DateTimeFormat('en-AU', {dateStyle:'medium'})`. Renders post cards (cover image when set, tags, title link `/blog/${post.id}`, date). `jsonLd` = **Blog**. |
+| `/blog/<slug>` | `blog/[...slug].astro` | `getStaticPaths` maps every post to `{params:{slug:post.id}, props:{post}}`. The body is `post.data.html` printed with `set:html`. `coverImage`, when set, is shown above the body, passed to the layout as the share `image`, and added to the JSON-LD. `jsonLd` = **BlogPosting** (adds `dateModified` only if `updatedDate` present) + **BreadcrumbList**. `type="article"`. After the body, inside the same prose block, every post gets a closing line — "For more healthy habit ideas and challenge inspiration, follow Health Bingo on Instagram or Facebook." — whose two links come from `SOCIAL_LINKS` (destructured in order as `[instagram, facebook]`; `data-cta="follow-{name}-blog-post"`). It is in the template, not the post body, so new posts get it automatically. Ends with a `<StoreButtons context="blog-post">` CTA. |
 | `/support`, `/privacy`, `/terms`, `/community-guidelines`, `/delete-account`, 404 | `support.astro`, `privacy.astro`, `terms.astro`, `community-guidelines.astro`, `delete-account.astro`, `404.astro` | Static content pages: each renders its prose inside `BaseLayout` with a page-specific `title`/`description`. Privacy, Terms of Service + Community Guidelines are full published policies. `/delete-account` is the **public account/data-deletion instructions page** required by the Google Play Data safety form (Account Deletion Requirement): it documents the in-app delete path (Profile → Delete Account → `DELETE /api/user/me`), the email-request fallback (`support@healthbingo.com.au`, 30-day action window), and what data is deleted vs. retained — this is the exact URL that must be entered in the Play Console Data safety form. No dynamic data or backend calls. |
 
 ## Pages Functions (`functions/`)
@@ -68,11 +70,12 @@ Two homes:
 ## Stack notes
 - Astro 5 + `@astrojs/tailwind` + `@astrojs/sitemap`; fonts via `@fontsource/*`. Path alias `@/*` → `src/*`.
 - `qrcode` (+ `@types/qrcode`) runs at build time only, in `GetAppPanel.astro`; nothing from it ships to the browser.
-- Content: blog is an Astro content collection; FAQ data is `src/data/faqs.ts`.
+- Content: blog is an Astro content collection loaded from the API at build time; FAQ data is `src/data/faqs.ts`.
 - Scripts: `dev` (`astro dev --host`), `build`, `preview`, `start`, `check` (`astro check`).
 
 ## Depends on
-Nothing in the monorepo. Keep it decoupled.
+`apps/backend` at **build time only**, for the blog (`GET /api/blog/posts`, `GET /api/blog/media/*`).
+Nothing at runtime. Keep it that way.
 
 > **Feature spec:** the site's behavior + copy rules are documented in
 > `docs/features/marketing-website.md` (referenced by `src/config/site.ts` and `src/data/faqs.ts`).

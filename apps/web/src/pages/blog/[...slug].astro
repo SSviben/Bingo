@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import StoreButtons from '@/components/StoreButtons.astro';
@@ -8,7 +8,7 @@ import { SITE, SOCIAL_LINKS } from '@/config/site';
 const [instagram, facebook] = SOCIAL_LINKS;
 
 export const getStaticPaths = (async () => {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const posts = await getCollection('blog');
   return posts.map((post) => ({
     params: { slug: post.id },
     props: { post },
@@ -16,7 +16,6 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { post } = Astro.props;
-const { Content } = await render(post);
 
 const url = new URL(`/blog/${post.id}`, SITE.url).href;
 const dateFmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'long' });
@@ -27,6 +26,7 @@ const jsonLd = [
     '@type': 'BlogPosting',
     headline: post.data.title,
     description: post.data.description,
+    ...(post.data.coverImage ? { image: new URL(post.data.coverImage, SITE.url).href } : {}),
     datePublished: post.data.pubDate.toISOString(),
     ...(post.data.updatedDate ? { dateModified: post.data.updatedDate.toISOString() } : {}),
     author: { '@type': 'Organization', name: post.data.author },
@@ -50,6 +50,7 @@ const jsonLd = [
   title={`${post.data.title} | Health Bingo`}
   description={post.data.description}
   canonicalPath={`/blog/${post.id}`}
+  image={post.data.coverImage}
   type="article"
   jsonLd={jsonLd}
 >
@@ -66,8 +67,10 @@ const jsonLd = [
         <time datetime={post.data.pubDate.toISOString()}>{dateFmt.format(post.data.pubDate)}</time>
       </p>
 
-      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green prose-strong:text-brand-navy">
-        <Content />
+      {post.data.coverImage && <img class="mt-8 w-full rounded-2xl" src={post.data.coverImage} alt="" />}
+
+      <div class="prose prose-slate mt-8 max-w-none prose-headings:font-display prose-headings:text-brand-navy prose-a:text-brand-green prose-strong:text-brand-navy prose-img:rounded-xl">
+        <Fragment set:html={post.data.html} />
         <p>
           For more healthy habit ideas and challenge inspiration, follow Health Bingo on
           <a href={instagram.href} target="_blank" rel="noopener" data-cta="follow-instagram-blog-post">{instagram.name}</a> or

@@ -1,7 +1,8 @@
 # API
 
 The backend (`apps/backend`) exposes a REST API. All routes are mounted under **`/api`**
-(`apps/backend/src/routes/index.ts`). Consumers: `apps/admin` and `apps/mobile`.
+(`apps/backend/src/routes/index.ts`). Consumers: `apps/admin`, `apps/mobile`, and the `apps/web` build
+(blog only).
 
 This is the full route map, verified against the route modules + controllers (2026-07-01). Exact
 request/response **bodies** live in the Joi schemas (`src/schemas/*`) and controllers; per-feature
@@ -24,7 +25,8 @@ behavior is in `docs/features/*.md`.
   `pagination` (`{ total, page, limit, totalPages }`). Errors return `{ error: { message, statusCode } }`
   via the central `errorHandler` — there is no top-level `message` on an error.
 - **Cross-cutting:** Helmet, CORS (open `cors()`), compression, Morgan, global rate limiter
-  (`RATE_LIMIT_MAX_REQUESTS` default 100 per `RATE_LIMIT_WINDOW_MS` default 15 min, per IP).
+  (`RATE_LIMIT_MAX_REQUESTS` default 100 per `RATE_LIMIT_WINDOW_MS` default 15 min, per IP;
+  `/api/blog/media/*` is exempt).
   `POST /api/payment/webhook` gets `express.raw` **before** the global `express.json()` so its
   signature can be verified over the exact bytes Stripe signed.
 
@@ -82,6 +84,22 @@ rules — the app's own JWT means nothing to Firebase. The uid is the HealthBing
 | DELETE | `/remove-image` | user | `removeImage` |
 | DELETE | `/me` | user | `deleteMyAccount` — optional body `identityToken` + `authorizationCode` (a fresh Apple credential, used to revoke Sign in with Apple). 409 while hosting a live challenge. |
 | DELETE | `/:id` | admin | `deleteUserById` — 403 when the id is the caller's own account; 409 while the user hosts a live challenge. |
+
+## `/api/blog` (`blog.route.ts`)
+Blog posts for the marketing website. Behaviour and rules: `docs/features/blog.md`.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/posts` | none | `getPublishedPosts` — every published post (all columns, `body` as HTML), newest `published_at` first. Read by the website build. |
+| GET | `/media/:file` | none | `getMedia` — **302** to a one-hour presigned S3 URL for `blog/<file>`. 404 unless `file` is `<lowercase-letters-digits-hyphens>.(jpg\|png\|webp\|gif)`. Not rate limited. |
+| GET | `/admin/posts` | admin | `getAllPosts` — drafts included, newest created first |
+| POST | `/admin/posts` | admin | `createPost` — body: `title` (≤200), `description` (≤300), `body` (HTML, sanitised on save) required; optional `slug` (lowercase letters, digits, single hyphens; default derived from the title), `tags` (≤10 strings), `cover_image` (media path or `null`), `author` (default `Health Bingo`), `draft` (real boolean, default `true`). 409 if the slug is taken |
+| PATCH | `/admin/posts/:id` | admin | `updatePost` — any of the create fields, at least one. 404 unknown id, 409 slug taken |
+| DELETE | `/admin/posts/:id` | admin | `deletePost` |
+| POST | `/admin/rebuild` | admin | `rebuildWebsite` — asks Cloudflare Pages to rebuild the website. **202** accepted; **409** `WEB_DEPLOY_HOOK_URL` unset; **424** Cloudflare refused or unreachable |
+| POST | `/admin/images` | admin | `uploadPostImage` — multipart, field `image` (JPG/PNG/WebP/GIF, ≤15 MB) → `{ path: '/api/blog/media/<file>' }` |
+
+Post writes never change the website; only `/admin/rebuild` does.
 
 ## `/api/pricing-tier` (`pricingTier.route.ts`)
 Admin-only grant management. Behaviour and rules: `docs/features/pricing-tiers.md`.

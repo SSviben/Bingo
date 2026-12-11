@@ -533,6 +533,39 @@ Cloudflare Pages Function — no extra config.
 - Per-env values (API base URL, client IDs, etc.) are set as Pages **environment variables** in each
 project.
 
+### Blog publishing — deploy hook + build variable
+
+The blog (`docs/features/blog.md`) needs two values per environment. Until both are set, posts saved
+in admin do not reach the website.
+
+| Where | Variable | Value |
+|---|---|---|
+| Cloudflare Pages `web-stage` / `web-prod` → Settings → Environment variables (Production) | `BLOG_API_URL` | Origin of the matching backend, no path — `https://<backend-stage app>.herokuapp.com` / `https://<backend-prod app>.herokuapp.com` |
+| Heroku `backend-stage` / `backend-prod` → Settings → Config Vars | `WEB_DEPLOY_HOOK_URL` | The deploy hook URL of the matching web project (below) |
+
+**Creating the deploy hook** (once per web project):
+1. Cloudflare dashboard → **Workers & Pages** → open the project (`web-stage` or `web-prod`).
+2. **Settings** → **Builds & deployments** → **Deploy hooks** → **Add deploy hook**.
+3. Name it `blog-publish`; **Branch to build** = the project's production branch (`main` for
+   `web-stage`, `prod` for `web-prod`). Save and copy the URL
+   (`https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id>`).
+4. `heroku config:set WEB_DEPLOY_HOOK_URL=<url> -a backend-stage` (or the Config Vars screen). Setting
+   a config var restarts the dyno.
+
+Rules:
+- **Order on first rollout:** deploy the backend (migrations `039`/`040` create and fill
+  `blog_posts`) and set `BLOG_API_URL` **before** the web build that contains the loader runs. A
+  Cloudflare build without `BLOG_API_URL` fails on purpose and leaves the previous site live.
+- **The hook URL is a secret.** Anyone holding it can trigger builds; it carries no other access.
+  Rotate by deleting the hook and creating a new one.
+- **Cross the environments and the wrong site rebuilds.** `backend-stage` must hold the `web-stage`
+  hook, and `web-stage` must read `backend-stage`.
+- **Checking a publish:** the project's **Deployments** list shows a deployment with trigger
+  *Deploy hook* within seconds of pressing **Update Website** in admin. None appearing means the config var is
+  missing or wrong (admin shows "Website updates are not set up on this server yet" or "The website
+  host did not accept the update request"). A failed build there means the API or an image was unreachable; **Retry deployment**.
+- Free-plan Pages projects allow 500 builds a month; every **Update Website** uses one.
+
 **Production domains — two hosts, two providers (observed 2026-11-26).** Only `www` is on Cloudflare:
 
 | Host | DNS | Served by |
@@ -555,7 +588,8 @@ Cloudflare, copy the MX/SPF/DKIM records first or `support@healthbingo.com.au` s
 3. Add the mobile secrets (table above) under repo **Settings → Secrets and variables → Actions**.
 4. Create the two Heroku apps + Postgres add-ons; wire GitHub auto-deploy (`main`→stage,
   `prod`→production); set config vars (`NODE_ENV=production` + app secrets).
-5. Create the four Cloudflare Pages projects with the build settings above and per-env variables.
+5. Create the four Cloudflare Pages projects with the build settings above and per-env variables,
+  then the blog deploy hooks (*Blog publishing* above).
 6. Author `apps/mobile/fastlane/{Fastfile,Appfile}` with the four lanes the workflow calls.
 7. Confirm the CI gate is green (`npm run lint` + `npm run check` from the root).
 

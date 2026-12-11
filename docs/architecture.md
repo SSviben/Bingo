@@ -4,7 +4,8 @@
 
 HealthBingo is a health-challenge **bingo** product delivered as four applications in a single
 npm-workspaces + Turborepo monorepo. A shared REST backend is the single source of truth; the
-admin dashboard and the mobile app are its primary clients. The marketing website is standalone.
+admin dashboard and the mobile app are its primary clients. The marketing website is static and
+reads the backend only while it builds (blog posts).
 
 ```
                           ┌──────────────────────────┐
@@ -22,7 +23,7 @@ admin dashboard and the mobile app are its primary clients. The marketing websit
         │ React 18 + shadcn  │                       │ React Native 0.78   │
         └────────────────────┘                       └─────────────────────┘
 
-        ┌────────────────────┐     (standalone — no backend dependency)
+        ┌────────────────────┐     (static — reads blog posts from the backend at build time)
         │ apps/web           │
         │ @healthbingo/web   │     Astro marketing/landing site
         └────────────────────┘
@@ -44,12 +45,13 @@ JSON body parsing (10 mb), Morgan logging, a global rate limiter, then mounts al
 ### `apps/admin` — `@healthbingo/admin`
 Vite + React 18 + TypeScript single-page app using shadcn/ui (Radix + Tailwind), React Router,
 and TanStack Query. Authenticated dashboard for operators: user management, challenge management,
-bingo-card management, pricing tiers, and revenue. All routes except
+bingo-card management, pricing tiers, revenue, and the website blog. All routes except
 `/login` are wrapped in a `ProtectedRoute`.
 
 ### `apps/web` — `@healthbingo/web`
 Astro 5 marketing/landing site (healthbingo.com.au) with Tailwind. Static pages: home, FAQ,
-support, privacy, terms, 404, and a blog backed by an Astro content collection. No backend calls.
+support, privacy, terms, 404, and a blog whose posts are fetched from the backend at build time
+(`docs/features/blog.md`). No backend calls from the browser.
 
 ### `apps/mobile` — `HealthBingo`
 React Native 0.78 (React 19) app, TypeScript, Zustand for state, React Navigation. Native modules
@@ -73,7 +75,7 @@ workspace** (see ADR `docs/decisions/0001-monorepo-structure.md`).
 
 - `apps/admin` → `apps/backend` (REST, runtime only)
 - `apps/mobile` → `apps/backend` (REST, runtime only)
-- `apps/web` → none
+- `apps/web` → `apps/backend` (REST, **build time only** — blog posts and their images)
 - `apps/*` → `packages/*` (shared code; see `docs/modules/packages.md`):
   - `@healthbingo/domain` ← backend, admin, web, mobile
   - `@healthbingo/tsconfig` ← backend, admin

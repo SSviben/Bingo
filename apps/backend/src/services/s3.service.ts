@@ -4,6 +4,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { randomUUID } from 'crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config';
 import { AppError } from '../utils/error';
@@ -74,6 +75,31 @@ export const uploadImageToS3 = async (
   } catch (error) {
     throw new AppError(error as Error, 500);
   }
+};
+
+const BLOG_IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+export const uploadBlogImageToS3 = async (
+  file: Express.Multer.File
+): Promise<string | null> => {
+  const extension = BLOG_IMAGE_EXTENSIONS[file.mimetype];
+  if (!extension) return null;
+
+  const fileName = `${randomUUID()}.${extension}`;
+  await s3Client.send(
+    new PutObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: `blog/${fileName}`,
+      Body: file.buffer,
+      ContentType: file.mimetype,
+    })
+  );
+  return fileName;
 };
 
 export const getPresignedUrl = async (

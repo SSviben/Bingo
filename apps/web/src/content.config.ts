@@ -1,10 +1,8 @@
 import { defineCollection, z } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { loadBlogPosts } from '@/lib/blog';
 
-// Astro 5 content layer. Markdown posts live in src/content/blog/*.md;
-// the file name (without extension) is the post slug.
 const blog = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  loader: loadBlogPosts,
   schema: z.object({
     title: z.string(),
     description: z.string(),
@@ -12,7 +10,8 @@ const blog = defineCollection({
     updatedDate: z.coerce.date().optional(),
     author: z.string().default('Health Bingo'),
     tags: z.array(z.string()).default([]),
-    draft: z.boolean().default(false),
+    coverImage: z.string().optional(),
+    html: z.string(),
   }),
 });
 

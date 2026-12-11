@@ -17,6 +17,8 @@ Zustand stores or local React state.
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
 | `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. `SortableTable` sorts by reading `row[column.key]`, so a sortable column's `key` must be the row's field name (`starting_day_of_week`, `createdAt`). |
 | `/pricingtiers` | `PricingTiers.tsx` | `usePricingTiers` (TanStack Query), `GrantFormModal`, `UserPicker` | List/create/end/delete pricing tier grants; edit a grant's users and note. See `docs/features/pricing-tiers.md`. |
+| `/blog` | `BlogManagement.tsx` | `useBlogPosts` + `useWebsiteUpdate` (TanStack Query), `UpdateWebsiteDialog` | List blog posts with status; create, edit, delete; **Update Website**. See `docs/features/blog.md`. |
+| `/blog/new`, `/blog/:id` | `BlogPostEditor.tsx` | `useBlogPosts`, `BlogPostForm`, `RichTextEditor`, `UpdateWebsiteDialog` | Write or edit one post; publish, save as draft, unpublish. |
 | `*` | `NotFound.tsx` | — | 404. |
 
 All routes except `/login` are wrapped in `ProtectedRoute`.
@@ -45,6 +47,7 @@ does not apply under `vite dev`.
 | `bingoCardService.ts` | `getBingoCards(categoryId?,page?,size?,search?)`, `createBingoCard`, `deleteBingoCard`, `getChallengeCategories` | `GET/POST/DELETE /api/bingo-card`, `GET /api/challenge-category`. Defaults empty arrays/pagination if missing. |
 | `challengeService.ts` | `getChallenges(params)` (uses `apiRequestRaw` for top-level `pagination`), `startNextWeek`, `deleteChallenge`, `updateChallengeStatus` | `GET /api/challenge/admin`, `POST …/start-next-week`, `DELETE …/:id`, `PATCH …/:id/status`. |
 | `pricingTierService.ts` | `getGrants`, `createGrant`, `updateGrant`, `deleteGrant` | `GET/POST /api/pricing-tier/grants`, `PATCH/DELETE …/grants/:id`. |
+| `blogService.ts` | `getPosts`, `createPost`, `updatePost`, `deletePost`, `uploadImage(file)`, `rebuildWebsite`; module exports `mediaUrl`, `withMediaHost` | `GET/POST /api/blog/admin/posts`, `PATCH/DELETE …/posts/:id`, `POST /api/blog/admin/images` (multipart), `POST /api/blog/admin/rebuild`. |
 
 ## Stores (`src/stores`) — Zustand + `persist`
 | File | State | Notes |
@@ -58,8 +61,8 @@ does not apply under `vite dev`.
 Each hook composes a service (async CRUD with try/catch → `isLoading`/`error`) and, for cached lists,
 its store. **Architectural inconsistency:** `useUsers`/`useBingoCards` back onto a Zustand store,
 `useChallenges` and `useRevenue` keep everything in **local `useState`** (no store), and
-`usePricingTiers` is the only hook on TanStack Query (the pattern `conventions.md` names for server
-state).
+`usePricingTiers` and `useBlogPosts` are the only hooks on TanStack Query (the pattern
+`conventions.md` names for server state).
 - `useAuth.ts` — wraps `authService` + `authStore`; `login` sets loading→calls service→stores `{user,token,refreshToken}`; `logout` clears store.
 - `useUsers.ts` / `useBingoCards.ts` — fetch + mutate via service, mirror into the matching store.
   In `useUsers`, the module-level `currentFilters()` reads `searchTerm` + `consentFilter` from the
@@ -75,6 +78,7 @@ state).
   builds a `Blob`, and clicks a temporary `<a download>` — no server round-trip and nothing the
   Content-Security-Policy blocks.
 - `usePricingTiers.ts` — `useQuery` for the grant list plus create/update/delete mutations that invalidate it; exports `grantStatus(grant)` (`scheduled`/`active`/`ended`).
+- `useBlogPosts.ts` — `useQuery` for the post list plus create/update/delete mutations that invalidate it; also exports `useWebsiteUpdate`. Detail in `docs/features/blog.md`.
 - `useChallenges.ts` — local state; two effects refetch on page/status change and on a 500ms-debounced `searchTerm`; exposes `startNextWeek`/`deleteChallenge`/`updateChallengeStatus` (each refetches).
 - `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range.
 - `useTheme.ts` — wraps `themeStore`. `use-toast.ts` / `use-mobile.tsx` — stock shadcn hooks (kebab-case by shadcn convention).
@@ -82,7 +86,7 @@ state).
 ## Types (`src/types/`)
 Client-side API contract types, split by domain into sibling files and re-exported from
 `index.ts` (a barrel — all consumers import from `@/types`): `auth.ts` (`User`, `UserEmailRow` — the six fields of an export row, `AuthResponse`,
-`LoginRequest`), `pricingTier.ts` (`PricingTierGrant`, `GrantUser`, `GrantTier`, `GrantStatus` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
+`LoginRequest`), `blog.ts` (`BlogPost`, `BlogPostInput`), `pricingTier.ts` (`PricingTierGrant`, `GrantUser`, `GrantTier`, `GrantStatus` +Create/Update), `bingoCard.ts` (`BingoCard`/`BingoCardType`
 +Create/Update), `common.ts` (`Theme`), `revenue.ts` (`RevenuePeriod` +
 `Daily/Weekly/Monthly/DateRange/TotalRevenue` + `PaymentHistory*`), `challenge.ts`
 (`ChallengeCategory`, `Challenge`/`ChallengeStatus`/`ChallengePlan` +organizer/pagination/response).
@@ -94,7 +98,7 @@ Client-side API contract types, split by domain into sibling files and re-export
 ## Components (`src/components`)
 App-specific: `MainLayout`, `Sidebar`, `SortableTable` (reusable sortable/paginated table used by the
 management pages), `CreateBingoCardModal`, `CreateAdminModal`, `BingoCardItem`, `SignIn`,
-`theme-provider`. Plus `ui/` = 50 vendored shadcn primitives
+`BlogPostForm`, `RichTextEditor` (TipTap), `UpdateWebsiteDialog` (all three in `docs/features/blog.md`), `theme-provider`. Plus `ui/` = 50 vendored shadcn primitives
 (**budget-exempt**, see `docs/conventions.md`).
 
 ## Stack notes
