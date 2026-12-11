@@ -14,6 +14,17 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-11 — Promo label on the plan cards for discounted users
+
+**Task:** update (client request). **Apps:** domain, backend, mobile, admin, docs. A discounted
+grant's `note` is now returned as `promo_label` by `GET /api/payment/pricing` and shown as a pill
+above the price on the Premium and Pro cards (`PriceCard.tsx`, whose header became a flex row instead
+of an absolutely positioned price). Rules in `features/pricing-tiers.md` § *Grants*. A separate
+"promo label" column was rejected: the client asked to reuse Note, so **notes on existing discounted
+grants become visible in the app**; the admin's Edit action now covers every non-ended grant and
+includes the note, so a label can be corrected in place. Typecheck + lint pass; **not run on a device** — check the card
+header with and without a label, on a long label, and for a standard user.
+
 ## 2026-12-02 — Android targets API 36 (Play internal upload was rejected)
 
 **Task:** bug fix. **Apps:** mobile, docs. Play refused the internal upload with `Target SDK of

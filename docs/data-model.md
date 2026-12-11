@@ -204,7 +204,7 @@ row without a `stripe_payment_id` is not a payment record worth deduplicating. S
 | `tier` | ENUM | no | | `discounted`/`complimentary` (`standard` is the absence of a grant) |
 | `starts_at` | DATE | no | | UTC |
 | `ends_at` | DATE | yes | | UTC; `NULL` = no end |
-| `note` | STRING | yes | | admin-facing label |
+| `note` | STRING | yes | | on a `discounted` grant, shown to its users as the promo label above the price; internal on a `complimentary` grant |
 | `created_by` | UUID | yes | | FK → `users.id` (SET NULL) |
 
 **Indexes:** `(starts_at, ends_at)`. `belongsToMany(User, as: 'users')` through the table below.

@@ -46,6 +46,19 @@ or all-users) and whose window contains now (`starts_at <= now`, `ends_at` null 
 never downgrades a comped user and overlapping grants need no priority field. Nothing runs when a
 grant ends — the user simply stops matching it.
 
+**Promo label** (`resolvePricingOffer`): when the effective tier is `discounted`, the `note` of the
+user's active discounted grant is shown to them above the price on the Premium and Pro cards
+("Black Friday Offer"). The admin types it once on the grant; a new campaign needs no app change.
+Rules:
+
+- Only a `discounted` effective tier carries a label. A `complimentary` user sees no price, so no
+  label, and a complimentary grant's note stays internal.
+- With several active discounted grants, the one with the latest `starts_at` that has a non-blank
+  note supplies the label. No note on any of them → no label.
+- It follows the grant window: the label is gone at the first price lookup after the grant ends.
+- The note is therefore **user-visible text** on discounted grants. Editing it in the admin changes
+  the label at each user's next price lookup; clearing it removes the label.
+
 **When it is evaluated: at the moment of payment, for the organizer.** A challenge created during a
 sale but paid after it costs the standard price. A paid challenge is never affected by a grant
 starting or ending.
@@ -73,8 +86,8 @@ discounted purchase writes its normal row with the discounted amount.
 
 - `pricingTier.ts` — `PricingTier` enum; `GRANTABLE_PRICING_TIERS` (the two storable tiers, used by
   the Sequelize enum and the Joi schema); `PricedItem` (`price` in cents + optional
-  `apple_product_id`); `TierPricing` (`tier`, `currency`, `plans` keyed by `CategoryPlan`, `upgrade`)
-  — the shape of `GET /api/payment/pricing`; grant attribute types.
+  `apple_product_id`); `TierPricing` (`tier`, `currency`, `plans` keyed by `CategoryPlan`, `upgrade`,
+  optional `promo_label`) — the shape of `GET /api/payment/pricing`; grant attribute types.
 - `plan.ts` — added `DISCOUNTED_PLAN_PRICES` (premium 1299, pro 1799), `APPLE_DISCOUNTED_PRODUCT_IDS`
   and `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`.
 - `challenge.ts` — `ChallengeAttributes.pricing_tier`.
@@ -83,13 +96,17 @@ discounted purchase writes its normal row with the discounted amount.
 
 ### `services/pricingTier.service.ts`
 Pure pricing logic plus the one DB-backed resolver.
-- `resolvePricingTier(userId, at = now)` — calls `getActiveGrantTiers` and applies the
-  most-favourable rule above.
+- `resolvePricingOffer(userId, at = now)` — calls `getActiveGrants` and applies the most-favourable
+  rule above; returns `{ tier, promoLabel? }`. `promoLabel` is set only for `discounted`: the grants
+  arrive newest-start first, so the first trimmed non-empty `note` is the label.
+- `resolvePricingTier(userId, at = now)` — the `tier` of `resolvePricingOffer`; what every payment
+  path uses.
 - `getPlanPrice(planId, tier)` — cents. `0` for `complimentary` and for unknown plans; the
   `DISCOUNTED_PLAN_PRICES` entry for `discounted` (falling back to the catalogue price, which is what
   keeps the Free plan at 0); otherwise the `PaymentPlans` price.
 - `getUpgradePrice(tier)` — Pro price minus Premium price for that tier.
-- `buildTierPricing(tier)` — the `TierPricing` payload. Apple product IDs come from
+- `buildTierPricing(tier, promoLabel?)` — the `TierPricing` payload; `promo_label` is included only
+  when a label is passed. Apple product IDs come from
   `constants/plan.ts`: the standard set, the discounted set, or none for `complimentary` (so a
   comped iOS client has nothing to buy).
 - `listApplePurchaseMatches(purchases, plan)` — every receipt entry that is one of this app's
@@ -102,8 +119,9 @@ Pure pricing logic plus the one DB-backed resolver.
 - `PRICING_CURRENCY` — `'USD'`.
 
 ### `services/database.service/pricingTierGrant.service.ts`
-- `getActiveGrantTiers(userId, at)` — two queries: the user's `grant_id`s from the join table, then
-  grants inside the window that are all-users **or** in that id list. Returns their tiers.
+- `getActiveGrants(userId, at)` — two queries: the user's `grant_id`s from the join table, then
+  grants inside the window that are all-users **or** in that id list. Returns `{ tier, note }` per
+  grant, ordered by `starts_at` descending.
 - `listGrants`, `getGrantById` — include `users` (`id`, `email`, `first_name`, `last_name`).
 - `createGrant(grant, userIds)` / `updateGrant(id, changes, userIds?)` — each runs in one
   transaction; `updateGrant` replaces the whole user list when `userIds` is given.
@@ -130,7 +148,8 @@ id has been saved. For a complimentary organizer it mints nothing and leaves the
 
 ### Controllers and routes
 - `controllers/pricing.controller.ts`
-  - `getPricing` — `GET /api/payment/pricing`: `buildTierPricing` for the caller's tier.
+  - `getPricing` — `GET /api/payment/pricing`: `buildTierPricing` for the caller's tier and promo
+    label (`resolvePricingOffer`).
   - `activateComplimentary` — `POST /api/payment/complimentary` (`challenge_id`, `action`). Organizer
     only (403); requires the organizer's tier to be `complimentary` (403). `purchase` requires
     `UNPAID`, writes `pricing_tier` and calls `activateChallengeAfterPayment`. `upgrade` requires a
@@ -169,13 +188,17 @@ Endpoint list and auth: `docs/api.md`.
 
 - `pages/PricingTiers.tsx` (`/pricingtiers`, sidebar "Pricing Tiers") — table of grants: target
   ("All users", one email, or "N users" that expands to the list), tier, start, end, note, status.
-  Actions by status: **Edit users** (selected-users grants not yet ended), **End now** (active —
+  Actions by status: **Edit** (any grant not yet ended), **End now** (active —
   `PATCH` with `end_now: true`, so the end time is the server's), **Delete** (scheduled). A failed
   action shows in a banner that the next action clears. The page keeps a `now` state refreshed every
   30 s and passes it to `grantStatus`, so a badge and its actions change when a grant starts or ends
   even though the refetched list is identical and would not re-render the table by itself.
 - `components/GrantFormModal.tsx` — create form (tier, selected users / all users, optional start,
-  duration in days or "No end date", note) and, when given a `grant`, an edit-users-only form.
+  duration in days or "No end date", note) and, when given a `grant`, an edit form with only the
+  user list (selected-users grants) and the note, both seeded from the grant. Saving an edit sends
+  `note` always (trimmed; empty clears it) and `user_ids` only for a selected-users grant, because
+  the API rejects `user_ids` on an all-users grant. A hint under the note follows the selected tier: shown in the app for `discounted`, internal only
+  for `complimentary`.
   The duration is kept as text and validated on submit (a whole number, 1 or more), and a start in
   the past is refused. Creating a complimentary grant for all users asks for an explicit `confirm`.
 - `components/UserPicker.tsx` — multi-select: a 300 ms debounced search against
@@ -211,7 +234,12 @@ Endpoint list and auth: `docs/api.md`.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
   user or when pricing could not be loaded. After a failure a "Prices could not be loaded. Tap to try
-  again." line under the title calls `reload`.
+  again." line under the title calls `reload`. Paid cards receive `pricing.promo_label` as
+  `promoLabel`.
+- `components/create-challenge/PriceCard.tsx` — the header is a row: title on the left, and on the
+  right a column holding the optional promo label above the price. The label is a one-line
+  uppercase pink pill, truncated with an ellipsis when it is wider than the space beside the title;
+  it is not rendered when `promoLabel` is empty or the price is hidden.
 - `screens/create-challenge/PayChallenge.tsx`, `components/play-challenge/PaymentModal.tsx` —
   `handlePayNow`: complimentary → `activateComplimentary(…, 'purchase')`;
   iOS → Apple IAP with the server-chosen SKU; Android → `getClientSecret(challenge.id)` immediately
@@ -256,6 +284,9 @@ characters, later ones exactly 12. Dropping both is a separate decision.
 - **Codes already handed out stop working** when this is deployed. See *Open questions*.
 - **Sale ends while a challenge is unpaid.** The price returns to standard at the next payment
   attempt. There is no countdown or struck-through price.
+- **The promo label is only on the plan cards.** The pay screen, the payment dialog and the upgrade
+  dialog show the discounted price without it. App versions that predate the label ignore
+  `promo_label`.
 - **All-users complimentary during an App Review.** A reviewer would find no purchase flow and may
   reject the build for IAPs they cannot locate. Do not run one while a build is in review.
 - **The discounted Apple products must exist and be approved before a `discounted` grant is

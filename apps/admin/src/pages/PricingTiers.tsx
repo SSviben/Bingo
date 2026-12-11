@@ -166,12 +166,12 @@ const PricingTiers: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm font-medium space-x-2">
-                      {status !== 'ended' && !grant.applies_to_all && (
+                      {status !== 'ended' && (
                         <button
                           onClick={() => setEditing(grant)}
                           className="text-bingo-sky hover:text-bingo-navy transition-colors"
                         >
-                          Edit users
+                          Edit
                         </button>
                       )}
                       {status === 'active' && (
@@ -208,7 +208,7 @@ const PricingTiers: React.FC = () => {
             setEditing(undefined);
           }}
           onCreate={createGrant}
-          onUpdateUsers={(id, changes) => updateGrant({ id, changes })}
+          onUpdate={(id, changes) => updateGrant({ id, changes })}
         />
       )}
     </div>

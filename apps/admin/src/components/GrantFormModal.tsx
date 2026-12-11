@@ -17,7 +17,7 @@ interface GrantFormModalProps {
   isSaving: boolean;
   onClose: () => void;
   onCreate: (grant: CreateGrantRequest) => Promise<unknown>;
-  onUpdateUsers: (id: string, changes: UpdateGrantRequest) => Promise<unknown>;
+  onUpdate: (id: string, changes: UpdateGrantRequest) => Promise<unknown>;
 }
 
 const GrantFormModal: React.FC<GrantFormModalProps> = ({
@@ -25,15 +25,15 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
   isSaving,
   onClose,
   onCreate,
-  onUpdateUsers,
+  onUpdate,
 }) => {
-  const [appliesToAll, setAppliesToAll] = useState(false);
+  const [appliesToAll, setAppliesToAll] = useState(grant?.applies_to_all ?? false);
   const [users, setUsers] = useState<GrantUser[]>(grant?.users ?? []);
-  const [tier, setTier] = useState<GrantTier>('discounted');
+  const [tier, setTier] = useState<GrantTier>(grant?.tier ?? 'discounted');
   const [startsAt, setStartsAt] = useState('');
   const [hasEnd, setHasEnd] = useState(true);
   const [durationDays, setDurationDays] = useState('15');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(grant?.note ?? '');
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -69,7 +69,10 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
 
     try {
       if (grant) {
-        await onUpdateUsers(grant.id, { user_ids: users.map(user => user.id) });
+        await onUpdate(grant.id, {
+          ...(!appliesToAll && { user_ids: users.map(user => user.id) }),
+          note: note.trim(),
+        });
       } else {
         await onCreate({
           ...(appliesToAll
@@ -91,7 +94,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-primary-blue mb-4">
-          {grant ? 'Edit Users' : 'Create Pricing Tier Grant'}
+          {grant ? 'Edit Grant' : 'Create Pricing Tier Grant'}
         </h2>
 
         <form onSubmit={handleSubmit}>
@@ -173,20 +176,25 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
                   No end date
                 </label>
               </div>
-
-              <div className="mb-4">
-                <label className={LABEL}>Note (optional)</label>
-                <input
-                  type="text"
-                  maxLength={255}
-                  value={note}
-                  onChange={e => setNote(e.target.value)}
-                  placeholder="e.g., Black Friday sale"
-                  className={FIELD}
-                />
-              </div>
             </>
           )}
+
+          <div className="mb-4">
+            <label className={LABEL}>Note (optional)</label>
+            <input
+              type="text"
+              maxLength={255}
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              placeholder="e.g., Black Friday sale"
+              className={FIELD}
+            />
+            <p className="mt-2 text-xs text-text-secondary">
+              {tier === 'discounted'
+                ? 'Shown in the app above the Premium and Pro prices for users on this grant, until it ends. Keep it short (about 25 characters). Leave empty to show nothing.'
+                : 'Internal only. Never shown in the app.'}
+            </p>
+          </div>
 
           {formError && (
             <div className="bg-red-50 border-l-4 border-error text-error px-4 py-2 rounded-md mb-4 text-sm">

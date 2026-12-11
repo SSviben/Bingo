@@ -3,7 +3,11 @@ import { AuthRequest, CategoryPlan, ChallengeStatus, PricingTier } from '../inte
 import { activateChallengeAfterPayment } from '../services/challengeActivation.service';
 import { getChallengeById, updateChallenge } from '../services/database.service/challenge.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
-import { buildTierPricing, resolvePricingTier } from '../services/pricingTier.service';
+import {
+  buildTierPricing,
+  resolvePricingOffer,
+  resolvePricingTier,
+} from '../services/pricingTier.service';
 import { AppError } from '../utils/error';
 
 const fail = (message: string, status: number) =>
@@ -11,11 +15,11 @@ const fail = (message: string, status: number) =>
 
 export const getPricing = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const tier = await resolvePricingTier(req.user?.id || '');
+    const { tier, promoLabel } = await resolvePricingOffer(req.user?.id || '');
 
     res.status(200).json({
       message: 'Pricing fetched successfully',
-      data: buildTierPricing(tier),
+      data: buildTierPricing(tier, promoLabel),
     });
   } catch (error) {
     next(new AppError(error as Error, 500));

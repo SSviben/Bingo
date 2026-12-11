@@ -21,6 +21,7 @@ export interface TierPricing {
   currency: string;
   plans: Partial<Record<CategoryPlan, PricedItem>>;
   upgrade: PricedItem;
+  promo_label?: string;
 }
 
 export interface PricingTierGrantUser {

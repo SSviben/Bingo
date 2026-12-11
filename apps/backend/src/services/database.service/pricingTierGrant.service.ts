@@ -21,16 +21,17 @@ const withUsers = {
   ],
 };
 
-export const getActiveGrantTiers = async (
+export const getActiveGrants = async (
   userId: string,
   at: Date
-): Promise<PricingTier[]> => {
+): Promise<{ tier: PricingTier; note: string | null }[]> => {
   const memberships = await PricingTierGrantUser.findAll({
     where: { user_id: userId },
   });
 
   const grants = await PricingTierGrant.findAll({
-    attributes: ['tier'],
+    attributes: ['tier', 'note'],
+    order: [['starts_at', 'DESC']],
     where: {
       starts_at: { [Op.lte]: at },
       [Op.and]: [
@@ -45,7 +46,7 @@ export const getActiveGrantTiers = async (
     },
   });
 
-  return grants.map(grant => grant.tier);
+  return grants.map(({ tier, note }) => ({ tier, note: note ?? null }));
 };
 
 export const listGrants = async () =>

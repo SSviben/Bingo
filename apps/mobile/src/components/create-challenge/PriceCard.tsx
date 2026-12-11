@@ -21,6 +21,7 @@ interface PriceCardProps {
   price: number;
   applePrice?: string;
   hidePrice?: boolean;
+  promoLabel?: string;
   titleColor: string;
   showHostPays?: boolean;
   onPress: () => void;
@@ -37,6 +38,7 @@ export const PriceCard: React.FC<PriceCardProps> = ({
   price,
   applePrice,
   hidePrice = false,
+  promoLabel,
   titleColor,
   showHostPays = true,
   onPress,
@@ -48,13 +50,19 @@ export const PriceCard: React.FC<PriceCardProps> = ({
         { backgroundColor: bgColor, borderColor: borderColor },
       ]}
     >
-      {!hidePrice && (
-        <View style={styles.priceContainer}>
-          <Text style={styles.price}>{applePrice ?? `$${price} USD`}</Text>
-        </View>
-      )}
-
-      <Text style={[styles.title, { color: titleColor }]}>{title}</Text>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: titleColor }]}>{title}</Text>
+        {!hidePrice && (
+          <View style={styles.priceContainer}>
+            {promoLabel ? (
+              <Text style={styles.promoLabel} numberOfLines={1}>
+                {promoLabel}
+              </Text>
+            ) : null}
+            <Text style={styles.price}>{applePrice ?? `$${price} USD`}</Text>
+          </View>
+        )}
+      </View>
 
       <Text style={styles.description}>{description}</Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -107,10 +115,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     width: '100%',
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 8,
+    marginBottom: 8,
+  },
   title: {
     fontSize: 18,
     fontFamily: FONTS.family.poppinsBold,
-    marginBottom: 8,
     textAlign: 'left',
   },
   description: {
@@ -181,11 +195,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   priceContainer: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    paddingVertical: 4,
+    flexShrink: 1,
+    alignItems: 'flex-end',
+  },
+  promoLabel: {
+    backgroundColor: COLORS.primary.pink,
+    color: COLORS.primary.white,
+    fontSize: 11,
+    fontFamily: FONTS.family.poppinsBold,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    paddingVertical: 2,
     paddingHorizontal: 8,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 2,
   },
   price: {
     color: COLORS.primary.blue,
