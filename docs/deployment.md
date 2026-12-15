@@ -556,6 +556,10 @@ Rules:
 - **Order on first rollout:** deploy the backend (migrations `039`/`040` create and fill
   `blog_posts`) and set `BLOG_API_URL` **before** the web build that contains the loader runs. A
   Cloudflare build without `BLOG_API_URL` fails on purpose and leaves the previous site live.
+- **`turbo.json` must list every variable the web build reads** (`@healthbingo/web#build` → `env`).
+  Turborepo runs in strict mode and hides undeclared variables from the task, so an undeclared
+  `BLOG_API_URL` / `CF_PAGES` publishes an **empty blog with a green build**. The task also has
+  `cache: false`, because the posts are an input Turborepo cannot see.
 - **The hook URL is a secret.** Anyone holding it can trigger builds; it carries no other access.
   Rotate by deleting the hook and creating a new one.
 - **Cross the environments and the wrong site rebuilds.** `backend-stage` must hold the `web-stage`

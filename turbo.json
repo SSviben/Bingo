@@ -6,6 +6,12 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".astro/**"]
     },
+    "@healthbingo/web#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".astro/**"],
+      "env": ["BLOG_API_URL", "CF_PAGES"],
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true

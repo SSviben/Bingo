@@ -14,6 +14,14 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-15 — Production website published an empty blog
+
+**Task:** bug fix. **Apps:** web (build config), docs. The first `prod` deploy of the admin-managed
+blog succeeded but contained no posts: Turborepo hid `BLOG_API_URL` and `CF_PAGES` from the build, so
+the guard that should fail the build never fired. Declared both in `turbo.json`; rule in
+`deployment.md` § *Blog publishing*. Verified locally with `npm run web:build`: no URL fails, the
+production API yields the three posts.
+
 ## 2026-12-11 — Blog moved from Markdown files to admin-managed posts
 
 **Task:** new feature (client wants to edit the blog herself). **Apps:** domain, backend, admin, web,
