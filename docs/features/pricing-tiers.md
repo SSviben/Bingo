@@ -23,25 +23,26 @@ likely repeat rejection. Tiers stay inside the guideline:
 
 | Tier | Currency | Premium | Pro | Upgrade Premium→Pro (Android) | How the organizer pays |
 |---|---|---|---|---|---|
-| `standard` (default) | AUD | $24.99 | $34.99 | $10.00 | Apple IAP / Stripe |
-| | USD | $14.99 | $21.99 | $7.00 | |
-| `discounted` | AUD | $12.49 | $17.49 | $5.00 | Apple IAP (separate products) / Stripe |
-| | USD | $7.49 | $10.99 | $3.50 | |
+| `standard` (default) | AUD | $24.99 | $34.99 | $9.99 | Apple IAP / Stripe |
+| | USD | $15.99 | $21.99 | $5.99 | |
+| `discounted` | AUD | $12.99 | $17.99 | $4.99 | Apple IAP (separate products) / Stripe |
+| | USD | $7.99 | $10.99 | $2.99 | |
 | `complimentary` | any | free | free | free | No payment; server activates |
 
 These are the Stripe (Android) prices. iOS charges whatever each product costs in App Store Connect,
 so a price change must be made in both places.
 
-`standard` is never stored — it is what a user has when no grant applies. The Android upgrade price is
-the difference between the tier's two plan prices; on iOS it is the price of the upgrade product. The
-Free plan is unaffected.
+`standard` is never stored — it is what a user has when no grant applies. The Android upgrade price
+has its own list (`UPGRADE_PRICES`), because it is one cent less than Pro minus Premium; on iOS it is
+the price of the upgrade product. The Free plan is unaffected.
 
 ## Currency
 
 Android users pay in the currency of their **profile country**: `AU` → AUD, every other or missing
-country → USD (`currencyForCountry`). Prices are a fixed list per currency (`PLAN_PRICES`), not a
+country → USD (`currencyForCountry`). Prices are a fixed list per currency (`PLAN_PRICES`, `UPGRADE_PRICES`), not a
 conversion, so they stay round and do not move with exchange rates. To add a currency: add it to the
-`Currency` enum, `COUNTRY_CURRENCIES` and `PLAN_PRICES` in `packages/domain/src/planPrice.ts`. The
+`Currency` enum, `COUNTRY_CURRENCIES`, `PLAN_PRICES` and `UPGRADE_PRICES` in
+`packages/domain/src/planPrice.ts`. The
 app labels every price `$<amount> <code>`, so a currency with another symbol also needs
 `serverPriceLabel`, `PriceCard` and the admin's `formatMoney` changed.
 
@@ -111,8 +112,9 @@ discounted purchase writes its normal row with the discounted amount.
 ## Shared package (`packages/domain/src`)
 
 - `planPrice.ts` — `Currency` enum, `DEFAULT_CURRENCY` (USD), `LOCAL_CURRENCY_HEADER`,
-  `currencyForCountry(country)` (trims and upper-cases; unknown → USD) and `PLAN_PRICES`
-  (currency → tier → plan, in cents), the only place prices are written.
+  `currencyForCountry(country)` (trims and upper-cases; unknown → USD), `PLAN_PRICES`
+  (currency → tier → plan, in cents) and `UPGRADE_PRICES` (currency → tier, in cents), the only place
+  prices are written.
 - `pricingTier.ts` — `PricingTier` enum; `GRANTABLE_PRICING_TIERS` (the two storable tiers, used by
   the Sequelize enum and the Joi schema); `PricedItem` (`price` in cents + optional
   `apple_product_id`); `TierPricing` (`tier`, `currency`, `plans` keyed by `CategoryPlan`, `upgrade`,
@@ -132,7 +134,7 @@ Pure pricing logic plus the one DB-backed resolver.
   path uses.
 - `getPlanPrice(planId, tier, currency)` — cents, from `PLAN_PRICES`. `0` for `complimentary`, the
   Free plan and unknown plans.
-- `getUpgradePrice(tier, currency)` — Pro price minus Premium price for that tier and currency.
+- `getUpgradePrice(tier, currency)` — cents, from `UPGRADE_PRICES`. `0` for `complimentary`.
 - `buildTierPricing(tier, currency, promoLabel?)` — the `TierPricing` payload; `promo_label` is included only
   when a label is passed. Apple product IDs come from
   `constants/plan.ts`: the standard set, the discounted set, or none for `complimentary` (so a
@@ -224,7 +226,7 @@ field **Offer Name**. Code, the API and backend error messages keep `grant` and 
   30 s and passes it to `grantStatus`, so a badge and its actions change when a grant starts or ends
   even though the refetched list is identical and would not re-render the table by itself.
 - `components/GrantFormModal.tsx` — create form (tier, selected users / all users, optional start,
-  duration in days or "No end date", note; the discounted option reads "half price" because the
+  duration in days or "No end date", note; the discounted option reads "about half price" because the
   amounts differ per currency) and, when given a `grant`, an edit form with only the
   user list (selected-users grants) and the note, both seeded from the grant. Saving an edit sends
   `note` always (trimmed; empty clears it) and `user_ids` only for a selected-users grant, because
@@ -261,7 +263,7 @@ field **Offer Name**. Code, the API and backend error messages keep `grant` and 
     and `useApplePrices` and return `{ pricing, pricingFailed, reloadPricing, isComplimentary, sku,
     priceLabel, isPricePending }`. `priceLabel` is `"…"` while pricing is loading, `undefined` for a
     complimentary item or after a failure (**no price is rendered at all**), otherwise StoreKit's
-    label on iOS or `"$12.49 AUD"` from the server's price and currency (`serverPriceLabel`). `sku` is iOS-only.
+    label on iOS or `"$12.99 AUD"` from the server's price and currency (`serverPriceLabel`). `sku` is iOS-only.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
   user or when pricing could not be loaded. After a failure a "Prices could not be loaded. Tap to try

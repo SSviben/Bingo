@@ -20,8 +20,9 @@ that reason.
 currency chosen from the profile country; rules in `features/pricing-tiers.md` § *Currency*. Revenue is
 now reported per currency, which changes the `/revenue/*` response shape, so backend and admin must
 deploy together. Rejected: live exchange rates (prices would drift and look odd) and switching old app
-versions to AUD (they print "USD"). Needs an Android release, and the same prices set by hand in App
-Store Connect. Prices, intent replacement and revenue SQL verified by a throwaway script; no live
+versions to AUD (they print "USD"). Rejected: deriving the upgrade price as Pro minus Premium (the
+App Store upgrade prices are a cent lower). Needs an Android release; the developer has already set the
+App Store Connect prices. Prices, intent replacement and revenue SQL verified by a throwaway script; no live
 Stripe payment or device run yet.
 
 ## 2026-12-16 — Discounted Apple product IDs changed to `premium_2`, `pro_2`, `upgrade_pro_2`

@@ -12,6 +12,7 @@ import {
   PricedItem,
   PricingTier,
   TierPricing,
+  UPGRADE_PRICES,
 } from '../interfaces';
 import { AppleInAppPurchase } from './appleIap.service';
 import { getActiveGrants } from './database.service/pricingTierGrant.service';
@@ -61,8 +62,7 @@ export const getUpgradePrice = (
   tier: PricingTier,
   currency: Currency
 ): number =>
-  getPlanPrice(CategoryPlan.PRO, tier, currency) -
-  getPlanPrice(CategoryPlan.PREMIUM, tier, currency);
+  tier === PricingTier.COMPLIMENTARY ? 0 : UPGRADE_PRICES[currency][tier];
 
 const appleProductIds = (tier: PricingTier) => {
   if (tier === PricingTier.STANDARD) {

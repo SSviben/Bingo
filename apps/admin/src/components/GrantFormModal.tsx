@@ -108,7 +108,7 @@ const GrantFormModal: React.FC<GrantFormModalProps> = ({
                   className={FIELD}
                 >
                   <option value="discounted">
-                    Discounted (half price)
+                    Discounted (about half price)
                   </option>
                   <option value="complimentary">Complimentary (free)</option>
                 </select>

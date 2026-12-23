@@ -26,12 +26,12 @@ export const PLAN_PRICES: Record<
   [Currency.USD]: {
     [PricingTier.STANDARD]: {
       [CategoryPlan.FREE]: 0,
-      [CategoryPlan.PREMIUM]: 1499,
+      [CategoryPlan.PREMIUM]: 1599,
       [CategoryPlan.PRO]: 2199,
     },
     [PricingTier.DISCOUNTED]: {
       [CategoryPlan.FREE]: 0,
-      [CategoryPlan.PREMIUM]: 749,
+      [CategoryPlan.PREMIUM]: 799,
       [CategoryPlan.PRO]: 1099,
     },
   },
@@ -43,8 +43,19 @@ export const PLAN_PRICES: Record<
     },
     [PricingTier.DISCOUNTED]: {
       [CategoryPlan.FREE]: 0,
-      [CategoryPlan.PREMIUM]: 1249,
-      [CategoryPlan.PRO]: 1749,
+      [CategoryPlan.PREMIUM]: 1299,
+      [CategoryPlan.PRO]: 1799,
     },
+  },
+};
+
+export const UPGRADE_PRICES: Record<Currency, Record<PaidTier, number>> = {
+  [Currency.USD]: {
+    [PricingTier.STANDARD]: 599,
+    [PricingTier.DISCOUNTED]: 299,
+  },
+  [Currency.AUD]: {
+    [PricingTier.STANDARD]: 999,
+    [PricingTier.DISCOUNTED]: 499,
   },
 };
