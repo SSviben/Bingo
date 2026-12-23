@@ -1,3 +1,4 @@
+import { LOCAL_CURRENCY_HEADER } from '@healthbingo/domain';
 import { API_BASE_URL } from '../config';
 import { useAuthStore } from '../store/auth.store';
 import { apiFetch, parseJsonSafe } from '../utils';
@@ -21,6 +22,7 @@ export const createChallenge = async (challenge: any) => {
       Authorization: `Bearer ${token}`,
       Accept: 'application/json',
       'Content-Type': 'application/json',
+      [LOCAL_CURRENCY_HEADER]: '1',
     },
     body: JSON.stringify(challenge),
   });
@@ -92,7 +94,12 @@ export const finishChallenge = async (challengeId: string) => {
 
 export const upgradeChallengeToPro = async (
   challengeId: string
-): Promise<{ payment_intent_id: string; client_secret: string; amount: number }> => {
+): Promise<{
+  payment_intent_id: string;
+  client_secret: string;
+  amount: number;
+  currency: string;
+}> => {
   const response = await apiFetch(`/api/challenge/${challengeId}/upgrade`, 'POST', {});
   return response;
 };

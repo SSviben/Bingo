@@ -1,4 +1,6 @@
 import { CategoryPlan } from './challenge';
+import { DEFAULT_CURRENCY, PLAN_PRICES } from './planPrice';
+import { PricingTier } from './pricingTier';
 
 export const APPLE_PRODUCT_IDS: Partial<Record<CategoryPlan, string>> = {
   [CategoryPlan.PREMIUM]: 'com.healthbingo.app.challenge.premium',
@@ -15,10 +17,7 @@ export const APPLE_DISCOUNTED_PRODUCT_IDS: Partial<Record<CategoryPlan, string>>
 export const APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID =
   'com.healthbingo.app.challenge.upgrade_pro_2';
 
-export const DISCOUNTED_PLAN_PRICES: Partial<Record<CategoryPlan, number>> = {
-  [CategoryPlan.PREMIUM]: 1299,
-  [CategoryPlan.PRO]: 1799,
-};
+const CATALOG_PRICES = PLAN_PRICES[DEFAULT_CURRENCY][PricingTier.STANDARD];
 
 export interface PaymentPlan {
   id: CategoryPlan;
@@ -36,8 +35,8 @@ export const PaymentPlans: PaymentPlan[] = [
     id: CategoryPlan.FREE,
     name: 'Free',
     description: 'Light, fun and ready to go',
-    price: 0,
-    currency: 'USD',
+    price: CATALOG_PRICES[CategoryPlan.FREE],
+    currency: DEFAULT_CURRENCY,
     maxWeek: 2,
     maxParticipants: 3,
     features: [
@@ -50,8 +49,8 @@ export const PaymentPlans: PaymentPlan[] = [
     id: CategoryPlan.PREMIUM,
     name: 'Premium',
     description: 'More players, more ways to play',
-    price: 2499,
-    currency: 'USD',
+    price: CATALOG_PRICES[CategoryPlan.PREMIUM],
+    currency: DEFAULT_CURRENCY,
     maxWeek: 12,
     maxParticipants: 10,
     features: [
@@ -65,8 +64,8 @@ export const PaymentPlans: PaymentPlan[] = [
     id: CategoryPlan.PRO,
     name: 'Pro',
     description: 'For bigger challenges and more features',
-    price: 3499,
-    currency: 'USD',
+    price: CATALOG_PRICES[CategoryPlan.PRO],
+    currency: DEFAULT_CURRENCY,
     maxWeek: 16,
     maxParticipants: 20,
     features: [

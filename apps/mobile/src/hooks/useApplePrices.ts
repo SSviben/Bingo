@@ -85,7 +85,7 @@ export const splitPriceLabel = (label: string): [string, string] => {
   return cut > 0 ? [label.slice(0, cut), label.slice(cut + 1)] : [label, ''];
 };
 
-// undefined means "use the caller's USD catalogue string": always on Android,
+// undefined means "use the caller's server-price string": always on Android,
 // and on iOS only once StoreKit has definitively failed.
 export const applePriceLabel = (
   applePrice: string | undefined,

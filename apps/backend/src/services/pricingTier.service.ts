@@ -3,17 +3,21 @@ import {
   APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID,
   APPLE_PRODUCT_IDS,
   APPLE_UPGRADE_PRODUCT_ID,
-  DISCOUNTED_PLAN_PRICES,
-  PaymentPlans,
 } from '../constants/plan';
-import { CategoryPlan, PricedItem, PricingTier, TierPricing } from '../interfaces';
+import {
+  CategoryPlan,
+  Currency,
+  DEFAULT_CURRENCY,
+  PLAN_PRICES,
+  PricedItem,
+  PricingTier,
+  TierPricing,
+} from '../interfaces';
 import { AppleInAppPurchase } from './appleIap.service';
 import { getActiveGrants } from './database.service/pricingTierGrant.service';
 
 const PAID_PLANS = [CategoryPlan.PREMIUM, CategoryPlan.PRO];
 const PURCHASABLE_TIERS = [PricingTier.STANDARD, PricingTier.DISCOUNTED];
-
-export const PRICING_CURRENCY = 'USD';
 
 export interface PricingOffer {
   tier: PricingTier;
@@ -44,21 +48,21 @@ export const resolvePricingTier = async (
   at: Date = new Date()
 ): Promise<PricingTier> => (await resolvePricingOffer(userId, at)).tier;
 
-export const getPlanPrice = (planId: string, tier: PricingTier): number => {
-  const plan = PaymentPlans.find(p => p.id === planId);
+export const getPlanPrice = (
+  planId: string,
+  tier: PricingTier,
+  currency: Currency
+): number =>
+  tier === PricingTier.COMPLIMENTARY
+    ? 0
+    : PLAN_PRICES[currency][tier][planId as CategoryPlan] ?? 0;
 
-  if (!plan || tier === PricingTier.COMPLIMENTARY) {
-    return 0;
-  }
-  if (tier === PricingTier.DISCOUNTED) {
-    return DISCOUNTED_PLAN_PRICES[plan.id] ?? plan.price;
-  }
-  return plan.price;
-};
-
-export const getUpgradePrice = (tier: PricingTier): number =>
-  getPlanPrice(CategoryPlan.PRO, tier) -
-  getPlanPrice(CategoryPlan.PREMIUM, tier);
+export const getUpgradePrice = (
+  tier: PricingTier,
+  currency: Currency
+): number =>
+  getPlanPrice(CategoryPlan.PRO, tier, currency) -
+  getPlanPrice(CategoryPlan.PREMIUM, tier, currency);
 
 const appleProductIds = (tier: PricingTier) => {
   if (tier === PricingTier.STANDARD) {
@@ -80,20 +84,21 @@ const priced = (price: number, appleProductId?: string): PricedItem => ({
 
 export const buildTierPricing = (
   tier: PricingTier,
+  currency: Currency,
   promoLabel?: string
 ): TierPricing => {
   const ids = appleProductIds(tier);
 
   return {
     tier,
-    currency: PRICING_CURRENCY,
+    currency,
     plans: Object.fromEntries(
       PAID_PLANS.map(plan => [
         plan,
-        priced(getPlanPrice(plan, tier), ids.plans[plan]),
+        priced(getPlanPrice(plan, tier, currency), ids.plans[plan]),
       ])
     ),
-    upgrade: priced(getUpgradePrice(tier), ids.upgrade),
+    upgrade: priced(getUpgradePrice(tier, currency), ids.upgrade),
     ...(promoLabel && { promo_label: promoLabel }),
   };
 };
@@ -109,7 +114,9 @@ export const listApplePurchaseMatches = (
   purchases: AppleInAppPurchase[],
   plan: CategoryPlan
 ): ApplePurchaseMatch[] => {
-  const pricings = PURCHASABLE_TIERS.map(tier => buildTierPricing(tier));
+  const pricings = PURCHASABLE_TIERS.map(tier =>
+    buildTierPricing(tier, DEFAULT_CURRENCY)
+  );
   const seen = new Set<string>();
 
   return purchases.flatMap(purchase => {

@@ -73,6 +73,7 @@ class StripeService {
       payment_intent_id: paymentIntent.id,
       status: paymentIntent.status,
       amount: paymentIntent.amount,
+      currency: paymentIntent.currency,
     };
   }
 }

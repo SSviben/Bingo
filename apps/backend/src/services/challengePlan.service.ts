@@ -1,5 +1,5 @@
 import { PaymentPlans } from '../constants/plan';
-import { CategoryPlan, ChallengeStatus, PricingTier } from '../interfaces';
+import { CategoryPlan, ChallengeStatus, Currency, PricingTier } from '../interfaces';
 import { AppError } from '../utils/error';
 import { mintPaymentIntent } from './paymentIntent.service';
 import { getPlanPrice, resolvePricingTier } from './pricingTier.service';
@@ -67,7 +67,8 @@ export const checkPlanCapacity = (
 
 export const repricePlanChange = async (
   challenge: RepricableChallenge,
-  requestedPlan: string
+  requestedPlan: string,
+  currency: Currency
 ): Promise<PlanChangeResult> => {
   if (challenge.status !== ChallengeStatus.UNPAID) {
     return {
@@ -114,13 +115,18 @@ export const repricePlanChange = async (
   }
 
   const tier = await resolvePricingTier(challenge.organizer_id || '');
-  const amount = getPlanPrice(plan.id, tier);
+  const amount = getPlanPrice(plan.id, tier, currency);
 
   if (amount <= 0) {
     return { pricing_tier: tier };
   }
 
-  const paymentIntent = await mintPaymentIntent(challenge, plan.id, amount);
+  const paymentIntent = await mintPaymentIntent(
+    challenge,
+    plan.id,
+    amount,
+    currency
+  );
 
   return {
     payment_intent_id: paymentIntent.payment_intent_id,

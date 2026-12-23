@@ -92,6 +92,7 @@ export const ChoosePlan: React.FC = () => {
                   description={plan.description}
                   subtitle={plan.subtitle}
                   price={(item?.price ?? plan.price) / 100}
+                  currency={pricing?.currency ?? plan.currency}
                   hidePrice={isPaidPlan && (isComplimentary || pricingFailed)}
                   promoLabel={isPaidPlan ? pricing?.promo_label : undefined}
                   applePrice={

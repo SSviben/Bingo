@@ -1,4 +1,5 @@
 import React from 'react';
+import CurrencyAmounts from '@/components/CurrencyAmounts';
 import { useRevenue } from '@/hooks/useRevenue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -14,10 +15,14 @@ import {
   formatDate,
   formatWeeklyDate,
   formatMonthlyDate,
+  formatMoney,
 } from '@/utils/revenueFormatters';
 
 const Revenue: React.FC = () => {
   const {
+    currencies,
+    currency,
+    setCurrency,
     period,
     setPeriod,
     totalRevenue,
@@ -33,14 +38,6 @@ const Revenue: React.FC = () => {
     error,
     fetchRevenueByDateRange,
   } = useRevenue();
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-    }).format(amount / 100);
-  };
 
   const getChartData = () => {
     if (period === 'daily') {
@@ -69,9 +66,9 @@ const Revenue: React.FC = () => {
     if (period === 'daily') {
       return dailyRevenue;
     } else if (period === 'weekly') {
-      return weeklyRevenue.map(item => ({ date: item.week, revenue: item.revenue }));
+      return weeklyRevenue.map(item => ({ date: item.week, revenue: item.revenue, currency: item.currency }));
     } else if (period === 'monthly') {
-      return monthlyRevenue.map(item => ({ date: item.month, revenue: item.revenue }));
+      return monthlyRevenue.map(item => ({ date: item.month, revenue: item.revenue, currency: item.currency }));
     }
     return [];
   };
@@ -116,9 +113,7 @@ const Revenue: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary-green">
-              {formatCurrency(totalRevenue)}
-            </div>
+            <CurrencyAmounts amounts={totalRevenue} />
           </CardContent>
         </Card>
 
@@ -130,9 +125,7 @@ const Revenue: React.FC = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-primary-green">
-                {formatCurrency(dateRangeRevenue.revenue)}
-              </div>
+              <CurrencyAmounts amounts={dateRangeRevenue.revenue} />
               <p className="text-xs text-muted-foreground mt-1">
                 {formatDate(dateRangeRevenue.startDate)} - {formatDate(dateRangeRevenue.endDate)}
               </p>
@@ -182,6 +175,20 @@ const Revenue: React.FC = () => {
         >
           Custom Range
         </button>
+        {period !== 'range' && currencies.length > 1 && (
+          <select
+            aria-label="Currency"
+            value={currency}
+            onChange={e => setCurrency(e.target.value)}
+            className="px-4 py-2 rounded-full bg-gray-light text-text-primary font-medium"
+          >
+            {currencies.map(code => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {period === 'range' && (
@@ -250,7 +257,7 @@ const Revenue: React.FC = () => {
                     <ChartTooltip
                       content={
                         <ChartTooltipContent
-                          formatter={(value) => `$${Number(value).toLocaleString()}`}
+                          formatter={(value) => formatMoney(Number(value) * 100, currency)}
                         />
                       }
                     />
@@ -293,7 +300,7 @@ const Revenue: React.FC = () => {
                               : formatDate(item.date)}
                           </td>
                           <td className="p-3 text-right font-medium">
-                            {formatCurrency(item.revenue)}
+                            {formatMoney(item.revenue, item.currency)}
                           </td>
                         </tr>
                       ))}
@@ -333,7 +340,7 @@ const Revenue: React.FC = () => {
                             })}
                           </td>
                           <td className="p-3 text-right font-medium">
-                            {formatCurrency(payment.amount)}
+                            {formatMoney(payment.amount, payment.currency)}
                           </td>
                           <td className="p-3">
                             {payment.user ? (

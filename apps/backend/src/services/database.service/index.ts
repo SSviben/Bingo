@@ -9,6 +9,7 @@ export * from './participants.service';
 export * from './payment.service';
 export * from './progress.service';
 export * from './pricingTierGrant.service';
+export * from './revenue.service';
 export * from './user.service';
 export * from './verificationCode.service';
 

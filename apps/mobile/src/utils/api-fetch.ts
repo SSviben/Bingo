@@ -1,3 +1,4 @@
+import { LOCAL_CURRENCY_HEADER } from '@healthbingo/domain';
 import { API_BASE_URL } from '../config';
 import { useAuthStore } from '../store/auth.store';
 import { parseJsonSafe } from './parse-json';
@@ -58,6 +59,7 @@ export const apiFetch = async (
       headers: {
         'Content-Type': multipart ? 'multipart/form-data' : 'application/json',
         Authorization: `Bearer ${token}`,
+        [LOCAL_CURRENCY_HEADER]: '1',
       },
       body:
         method === 'GET'

@@ -99,7 +99,7 @@ Compose services + stores (barrel `index.ts`). Key ones:
 - `useLeaderboard`, `usePlans`, `useCards`, `useCategories`, `useUser` — data hooks over the matching service/store.
 - `usePricing(enabled)` / `usePlanPrice(planId, catalogPrice, enabled)` / `useUpgradePrice(enabled)` —
   the caller's pricing tier from `GET /api/payment/pricing` and the price label to render for a plan
-  or the upgrade (StoreKit's on iOS, the server's USD figure on Android, nothing for complimentary).
+  or the upgrade (StoreKit's on iOS, the server's price and currency on Android, nothing for complimentary).
   See `docs/features/pricing-tiers.md` § *Mobile*.
 - `useNotificationHandler` / `useFCM` — FCM listeners. Their setup is async, so each keeps a
   `cancelled` flag set by the effect cleanup and does not subscribe once it is set; otherwise a
@@ -110,7 +110,7 @@ Compose services + stores (barrel `index.ts`). Key ones:
   against the one challenge each can belong to, then re-syncs challenges. See
   `docs/features/challenge-payments.md` § *Restore purchases*.
 - `useApplePrices(skus)` — StoreKit `localizedPrice` per sku (iOS only, empty on Android) so the
-  in-app price matches Apple's purchase sheet instead of the USD catalogue. See
+  in-app price matches Apple's purchase sheet instead of the server's price list. See
   `docs/features/challenge-payments.md` § *Displayed price on iOS uses Apple's StoreKit price*.
 - `useFCM` / `useNotificationHandler` / `useChallengeUpdates` — push registration, foreground/tap handling, realtime challenge-update subscription.
 - `useWhatsNextTutorial` / `useCardSetupTutorial` — the two host-tutorial steppers (both over
@@ -141,7 +141,7 @@ and use camelCase client shapes — treat the domain package as the source of tr
 ## Utils (`src/utils`)
 | File | Exports | Logic |
 |---|---|---|
-| `api-fetch.ts` | `apiFetch(url, method, body, multipart?, retryCount?)` | **The authenticated REST client.** Reads the token from `auth.store`; JSON or multipart body; on **401** (once, if a refresh token exists) calls the internal `refreshToken()` (`POST /api/auth/refresh-token` with `Refresh-token` header), stores the new pair, and retries once; on failure `reset()`s auth. Distinguishes `NetworkError` from server errors; unwraps `{data}` via `parseJsonSafe`. |
+| `api-fetch.ts` | `apiFetch(url, method, body, multipart?, retryCount?)` | **The authenticated REST client.** Reads the token from `auth.store`; sends `X-Local-Currency: 1` so the server prices in the user's currency (`docs/features/pricing-tiers.md` § *Currency*); JSON or multipart body; on **401** (once, if a refresh token exists) calls the internal `refreshToken()` (`POST /api/auth/refresh-token` with `Refresh-token` header), stores the new pair, and retries once; on failure `reset()`s auth. Distinguishes `NetworkError` from server errors; unwraps `{data}` via `parseJsonSafe`. |
 | `parse-json.ts` | `parseJsonSafe(res)` | Safe JSON parse returning `{data, error}` (tolerates empty/non-JSON bodies). Used by every service. |
 | `date.utils.ts` | `getNextOccurrenceOfDay`, `getTimeRemaining`, `getWeekStartDate` | Timezone-aware (`moment-timezone`) date math; also re-exports the pure day/countdown helpers from `@healthbingo/utils`. |
 | `firebase.ts` | `getDatabase`, `getRealtimeDatabaseRef(path)`, `getMessagingSafe()` | RTDB + messaging accessors (`getMessagingSafe` returns null when unavailable, e.g. no Play services). |

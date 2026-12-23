@@ -14,6 +14,23 @@ issues, or covers work not yet committed. Once its durable content lives in a ca
 it; `git log` holds the narrative. Entries predating 2026-08-05 were removed on 2026-08-16 for exactly
 that reason.
 
+## 2026-12-23 — Lower prices, and AUD for Australian users on Android
+
+**Task:** update (client request). **Apps:** domain, backend, mobile, admin. New price list and a
+currency chosen from the profile country; rules in `features/pricing-tiers.md` § *Currency*. Revenue is
+now reported per currency, which changes the `/revenue/*` response shape, so backend and admin must
+deploy together. Rejected: live exchange rates (prices would drift and look odd) and switching old app
+versions to AUD (they print "USD"). Needs an Android release, and the same prices set by hand in App
+Store Connect. Prices, intent replacement and revenue SQL verified by a throwaway script; no live
+Stripe payment or device run yet.
+
+## 2026-12-16 — Discounted Apple product IDs changed to `premium_2`, `pro_2`, `upgrade_pro_2`
+
+**Task:** update. **Apps:** domain (used by backend and mobile), docs. The original Premium ID was
+lost when its App Store Connect product was deleted, and the developer chose `_2` for all three; rule in `features/pricing-tiers.md` § *Open questions*.
+Rejected: only setting `APPLE_IAP_PREMIUM_DISCOUNTED_ID` on the backend, because the mobile Restore
+Purchases mapping uses the package default. Needs a backend deploy **and** a new iOS build.
+
 ## 2026-12-15 — Production website published an empty blog
 
 **Task:** bug fix. **Apps:** web (build config), docs. The first `prod` deploy of the admin-managed

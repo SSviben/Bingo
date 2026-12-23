@@ -51,7 +51,10 @@ export const PayChallenge: React.FC = () => {
     resetToRoot(SCREEN_NAMES.DASHBOARD);
   };
 
-  const initializePaymentSheet = async (clientSecret: string) => {
+  const initializePaymentSheet = async (
+    clientSecret: string,
+    currencyCode: string
+  ) => {
     const { error } = await initPaymentSheet({
       merchantDisplayName: 'Health Bingo',
       paymentIntentClientSecret: clientSecret,
@@ -62,7 +65,7 @@ export const PayChallenge: React.FC = () => {
       googlePay: {
         merchantCountryCode: 'AU',
         testEnv: __DEV__,
-        currencyCode: 'usd',
+        currencyCode,
       },
     });
 
@@ -144,7 +147,10 @@ export const PayChallenge: React.FC = () => {
           return;
         }
 
-        const isInitialized = await initializePaymentSheet(intent.client_secret);
+        const isInitialized = await initializePaymentSheet(
+          intent.client_secret,
+          intent.currency
+        );
 
         if (!isInitialized) {
           console.log('Payment sheet initialization failed');

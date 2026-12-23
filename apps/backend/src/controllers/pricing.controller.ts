@@ -8,6 +8,7 @@ import {
   resolvePricingOffer,
   resolvePricingTier,
 } from '../services/pricingTier.service';
+import { requestCurrency } from '../utils/currency';
 import { AppError } from '../utils/error';
 
 const fail = (message: string, status: number) =>
@@ -19,7 +20,7 @@ export const getPricing = async (req: AuthRequest, res: Response, next: NextFunc
 
     res.status(200).json({
       message: 'Pricing fetched successfully',
-      data: buildTierPricing(tier, promoLabel),
+      data: buildTierPricing(tier, requestCurrency(req), promoLabel),
     });
   } catch (error) {
     next(new AppError(error as Error, 500));

@@ -1,3 +1,9 @@
+export const formatMoney = (cents: number, currency: string) =>
+  `$${(cents / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${currency.toUpperCase()}`;
+
 export const formatDate = (dateString: string, includeYear = false) => {
   const date = new Date(dateString);
   return date.toLocaleDateString('en-US', {

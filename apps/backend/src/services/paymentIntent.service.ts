@@ -1,14 +1,11 @@
+import { Currency } from '../interfaces';
 import { AppError } from '../utils/error';
 import type { RepricableChallenge } from './challengePlan.service';
 import {
   getChallengeById,
   swapChallengePaymentIntent,
 } from './database.service/challenge.service';
-import {
-  getPlanPrice,
-  PRICING_CURRENCY,
-  resolvePricingTier,
-} from './pricingTier.service';
+import { getPlanPrice, resolvePricingTier } from './pricingTier.service';
 import { stripeService } from './stripe.service';
 
 export interface SyncedPaymentIntent {
@@ -16,6 +13,7 @@ export interface SyncedPaymentIntent {
   client_secret?: string | null;
   payment_intent_id?: string;
   status?: string;
+  currency?: string;
 }
 
 const SETTLING_STATUSES = ['succeeded', 'processing'];
@@ -23,11 +21,12 @@ const SETTLING_STATUSES = ['succeeded', 'processing'];
 export const mintPaymentIntent = async (
   challenge: RepricableChallenge,
   planId: string,
-  amount: number
+  amount: number,
+  currency: Currency
 ) =>
   stripeService.createPaymentIntent({
     amount,
-    currency: PRICING_CURRENCY,
+    currency,
     user_id: challenge.organizer_id || '',
     metadata: { planType: planId },
   });
@@ -47,10 +46,11 @@ export const cancelPaymentIntentQuietly = async (
 };
 
 export const syncPaymentIntent = async (
-  challenge: RepricableChallenge
+  challenge: RepricableChallenge,
+  currency: Currency
 ): Promise<SyncedPaymentIntent> => {
   const tier = await resolvePricingTier(challenge.organizer_id || '');
-  const amount = getPlanPrice(challenge.plan || '', tier);
+  const amount = getPlanPrice(challenge.plan || '', tier, currency);
 
   if (amount <= 0) {
     return {
@@ -66,7 +66,9 @@ export const syncPaymentIntent = async (
   if (previousIntentId) {
     const existing = await stripeService.getClientSecret(previousIntentId);
     const isUsable =
-      existing.status !== 'canceled' && existing.amount === amount;
+      existing.status !== 'canceled' &&
+      existing.amount === amount &&
+      existing.currency === currency.toLowerCase();
 
     if (SETTLING_STATUSES.includes(existing.status) || isUsable) {
       return existing;
@@ -76,7 +78,8 @@ export const syncPaymentIntent = async (
   const paymentIntent = await mintPaymentIntent(
     challenge,
     challenge.plan || '',
-    amount
+    amount,
+    currency
   );
 
   const swapped = await swapChallengePaymentIntent(
@@ -107,5 +110,6 @@ export const syncPaymentIntent = async (
     client_secret: paymentIntent.client_secret,
     payment_intent_id: paymentIntent.payment_intent_id,
     status: 'requires_payment_method',
+    currency: paymentIntent.currency,
   };
 };

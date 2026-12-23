@@ -70,11 +70,16 @@ returned by the API (secrets/internal fields stripped). Only the non-obvious spe
 | `payment.ts` | `PaymentAttributes`, `Creation`, `Response`, `CreatePaymentIntentRequest`, `CreatePaymentIntentResponse` | Imports `IBase` (used as `metadata` type). `Response` strips internal `metadata`. Intent request/response model the Stripe client-secret handshake. |
 | `blogPost.ts` | `BlogPostAttributes`, `BlogPostCreationAttributes` | The `blog_posts` row. See `docs/features/blog.md`. |
 | `pricingTier.ts` | enum `PricingTier` (standard/discounted/complimentary); const `GRANTABLE_PRICING_TIERS`; `PricedItem`, `TierPricing`; `PricingTierGrantAttributes`, `Creation`, `PricingTierGrantUser`, `PricingTierGrantUserAttributes` | Type-imports `CategoryPlan`. `TierPricing` is the `GET /api/payment/pricing` payload. See `docs/features/pricing-tiers.md`. |
+| `planPrice.ts` | enum `Currency`; `DEFAULT_CURRENCY`, `LOCAL_CURRENCY_HEADER`, `currencyForCountry`, `PLAN_PRICES` | Imports `CategoryPlan`, `PricingTier`. Every price, in **cents**, by currency → tier → plan. See `docs/features/pricing-tiers.md` § *Currency*. |
 | `verificationCode.ts` | enum `VerificationCodeType` (password_reset/account_activation); `VerificationCodeAttributes`, `Creation`, `Response` | OTP row: `code`, `type`, `expires_at`, `used`. |
 | `email.ts` | `EmailOptions`, `InvitationEmailData`, `VerificationEmailData` | Nodemailer payloads. `EmailOptions.attachments` = `{filename?,path?,cid?}[]`. `VerificationEmailData.type` mirrors `VerificationCodeType`. |
 | `firebase.ts` | `FirebaseConfig`, `NotificationPayload`, `TopicMessage`, `TokenMessage`, `MulticastMessage`, `FirestoreQueryCondition`, `FirebaseUserData`, `FirebaseAuthResponse` | FCM/Firestore shapes. `FirestoreQueryCondition.operator` is the full Firestore operator union (`==`,`in`,`array-contains`,…). |
 | `awards.ts` | `AwardTypes` (const map, 5 keys), derived `AwardType`, `AwardTypesList`, `AwardDescriptions`, `AwardPoints` | `AwardType` is `(typeof AwardTypes)[keyof typeof AwardTypes]` — **type derived from the const**, so the two are inseparable. `AwardPoints`: Bingo Winner 2, Bingo Complete 1, Weightloss Any 1, Highest Weightloss 2, Streak 1. |
-| `plan.ts` | `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`, `APPLE_DISCOUNTED_PRODUCT_IDS`, `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`, `DISCOUNTED_PLAN_PRICES`, `PaymentPlan`, `PaymentPlans` | Imports `CategoryPlan`. `PaymentPlans` catalogue (price in **cents**): Free $0 / 2wk / 3 players; Premium $24.99 / 12wk / 10; Pro $34.99 / 16wk / 20 (Pro adds weight tracking + badges). `APPLE_PRODUCT_IDS` are the **canonical** IAP defaults; backend layers `APPLE_IAP_*_ID` env overrides on top. |
+| `plan.ts` | `APPLE_PRODUCT_IDS`, `APPLE_UPGRADE_PRODUCT_ID`, `APPLE_DISCOUNTED_PRODUCT_IDS`, `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`, `PaymentPlan`, `PaymentPlans` | Imports `CategoryPlan`, and the USD standard prices from `planPrice.ts`. `PaymentPlans` catalogue: Free 2wk / 3 players; Premium 12wk / 10; Pro 16wk / 20 (Pro adds weight tracking + badges). `APPLE_PRODUCT_IDS` are the **canonical** IAP defaults; backend layers `APPLE_IAP_*_ID` env overrides on top. |
+
+> **Admin cannot import runtime values from this package.** Vite does not convert the linked CommonJS
+> `dist`, so a named value import passes `tsc` but fails `vite build` ("not exported by …"). Types are
+> fine.
 
 ## `@healthbingo/tsconfig`
 `base.json` (safe common options) → `node.json` (strict, `module`/`moduleResolution: node16`) and

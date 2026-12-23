@@ -50,7 +50,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     priceLabel,
   } = usePlanPrice(selectedChallenge?.plan, planDetails?.price, visible);
 
-  const initializePaymentSheet = async (client_secret: string) => {
+  const initializePaymentSheet = async (
+    client_secret: string,
+    currencyCode: string
+  ) => {
     const { error } = await initPaymentSheet({
       merchantDisplayName: 'Health Bingo',
       paymentIntentClientSecret: client_secret,
@@ -61,7 +64,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       googlePay: {
         merchantCountryCode: 'AU',
         testEnv: __DEV__,
-        currencyCode: 'usd',
+        currencyCode,
       },
     });
 
@@ -155,7 +158,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         }
 
         const isInitialized = await initializePaymentSheet(
-          intent.client_secret
+          intent.client_secret,
+          intent.currency
         );
 
         if (!isInitialized) {

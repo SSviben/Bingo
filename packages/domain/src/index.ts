@@ -12,6 +12,7 @@ export * from './message';
 export * from './participant';
 export * from './payment';
 export * from './plan';
+export * from './planPrice';
 export * from './progress';
 export * from './pricingTier';
 export * from './user';

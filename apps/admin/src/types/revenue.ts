@@ -1,18 +1,20 @@
 export type RevenuePeriod = 'daily' | 'weekly' | 'monthly' | 'range';
 
-export interface DailyRevenue {
+export interface CurrencyRevenue {
+  currency: string;
+  revenue: number;
+}
+
+export interface DailyRevenue extends CurrencyRevenue {
   date: string;
-  revenue: number;
 }
 
-export interface WeeklyRevenue {
+export interface WeeklyRevenue extends CurrencyRevenue {
   week: string;
-  revenue: number;
 }
 
-export interface MonthlyRevenue {
+export interface MonthlyRevenue extends CurrencyRevenue {
   month: string;
-  revenue: number;
 }
 
 export interface PaymentHistoryUser {
@@ -56,10 +58,10 @@ export interface PaymentHistory {
 export interface DateRangeRevenue {
   startDate: string;
   endDate: string;
-  revenue: number;
+  revenue: CurrencyRevenue[];
   paymentHistory?: PaymentHistory[];
 }
 
 export interface TotalRevenue {
-  totalRevenue: number;
+  totalRevenue: CurrencyRevenue[];
 }

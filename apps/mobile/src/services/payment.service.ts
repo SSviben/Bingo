@@ -45,6 +45,7 @@ export const confirmPayment = async (
 export interface ChallengePaymentIntent {
   client_secret: string;
   payment_intent_id: string;
+  currency: string;
 }
 
 export const getClientSecret = async (

@@ -3,7 +3,13 @@ import type { Stripe } from 'stripe';
 import { env } from '../config';
 import { PAYMENT_EVENT_TYPES } from '../constants/payment';
 import { PaymentPlans } from '../constants/plan';
-import { AuthRequest, CategoryPlan, ChallengeStatus, IBase } from '../interfaces';
+import {
+  AuthRequest,
+  CategoryPlan,
+  ChallengeStatus,
+  DEFAULT_CURRENCY,
+  IBase,
+} from '../interfaces';
 import { getReceiptPurchases, verifyAppleReceipt } from '../services/appleIap.service';
 import {
   finishAppliedPurchase,
@@ -18,16 +24,18 @@ import {
 } from '../services/database.service/challenge.service';
 import {
   createPayment,
+  getPaymentsByDateRange,
+} from '../services/database.service/payment.service';
+import {
   getDailyRevenue,
   getMonthlyRevenue,
-  getPaymentsByDateRange,
   getRevenueByDateRange,
   getTotalRevenue,
   getWeeklyRevenue,
-} from '../services/database.service/payment.service';
-import { PRICING_CURRENCY } from '../services/pricingTier.service';
+} from '../services/database.service/revenue.service';
 import { notifyChallengeUpdated } from '../services/notification.service';
 import { stripeService } from '../services/stripe.service';
+import { requestCurrency } from '../utils/currency';
 import { AppError } from '../utils/error';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -64,7 +72,7 @@ export const getClientSecret = async (
     }
 
     const result = payable
-      ? await syncPaymentIntent(payable)
+      ? await syncPaymentIntent(payable, requestCurrency(req))
       : await stripeService.getClientSecret(paymentIntentId || '');
 
     if ('error' in result && result.error) {
@@ -214,7 +222,7 @@ export const verifyApplePayment = async (
       stripe_payment_id: match.transaction_id,
       object: 'apple_iap',
       amount: matched.amount,
-      currency: PRICING_CURRENCY.toLowerCase(),
+      currency: DEFAULT_CURRENCY.toLowerCase(),
       status: 'succeeded',
       metadata: match as unknown as IBase,
       type: upgradeMatch ? 'apple_iap.upgrade' : 'apple_iap.purchase',

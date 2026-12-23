@@ -21,15 +21,41 @@ likely repeat rejection. Tiers stay inside the guideline:
 
 ## The three tiers
 
-| Tier | Premium | Pro | Upgrade Premium→Pro | How the organizer pays |
-|---|---|---|---|---|
-| `standard` (default) | $24.99 | $34.99 | $9.99 iOS / $10.00 Android | Apple IAP / Stripe |
-| `discounted` | $12.99 | $17.99 | $4.99 iOS / $5.00 Android | Apple IAP (separate products) / Stripe |
-| `complimentary` | free | free | free | No payment; server activates |
+| Tier | Currency | Premium | Pro | Upgrade Premium→Pro (Android) | How the organizer pays |
+|---|---|---|---|---|---|
+| `standard` (default) | AUD | $24.99 | $34.99 | $10.00 | Apple IAP / Stripe |
+| | USD | $14.99 | $21.99 | $7.00 | |
+| `discounted` | AUD | $12.49 | $17.49 | $5.00 | Apple IAP (separate products) / Stripe |
+| | USD | $7.49 | $10.99 | $3.50 | |
+| `complimentary` | any | free | free | free | No payment; server activates |
+
+These are the Stripe (Android) prices. iOS charges whatever each product costs in App Store Connect,
+so a price change must be made in both places.
 
 `standard` is never stored — it is what a user has when no grant applies. The Android upgrade price is
 the difference between the tier's two plan prices; on iOS it is the price of the upgrade product. The
 Free plan is unaffected.
+
+## Currency
+
+Android users pay in the currency of their **profile country**: `AU` → AUD, every other or missing
+country → USD (`currencyForCountry`). Prices are a fixed list per currency (`PLAN_PRICES`), not a
+conversion, so they stay round and do not move with exchange rates. To add a currency: add it to the
+`Currency` enum, `COUNTRY_CURRENCIES` and `PLAN_PRICES` in `packages/domain/src/planPrice.ts`. The
+app labels every price `$<amount> <code>`, so a currency with another symbol also needs
+`serverPriceLabel`, `PriceCard` and the admin's `formatMoney` changed.
+
+**Only app versions that ask for it get local currency.** The app sends the `X-Local-Currency: 1`
+header (`LOCAL_CURRENCY_HEADER`) from `apiFetch` and `createChallenge`; `requestCurrency(req)`
+(`apps/backend/src/utils/currency.ts`) returns USD when it is absent. Older versions print "USD"
+after every amount, so charging them AUD would show the wrong currency.
+
+- The currency is decided per request, like the tier: `syncPaymentIntent` replaces an unpaid
+  challenge's intent when its amount **or** currency no longer matches.
+- A user can change their profile country to get the other price list. Accepted: the two lists are
+  of similar value.
+- Apple rows in `payments` are recorded at the USD list price, because the receipt does not say what
+  the buyer was charged. App Store Connect has the exact iOS revenue.
 
 ## Grants
 
@@ -84,12 +110,15 @@ discounted purchase writes its normal row with the discounted amount.
 
 ## Shared package (`packages/domain/src`)
 
+- `planPrice.ts` — `Currency` enum, `DEFAULT_CURRENCY` (USD), `LOCAL_CURRENCY_HEADER`,
+  `currencyForCountry(country)` (trims and upper-cases; unknown → USD) and `PLAN_PRICES`
+  (currency → tier → plan, in cents), the only place prices are written.
 - `pricingTier.ts` — `PricingTier` enum; `GRANTABLE_PRICING_TIERS` (the two storable tiers, used by
   the Sequelize enum and the Joi schema); `PricedItem` (`price` in cents + optional
   `apple_product_id`); `TierPricing` (`tier`, `currency`, `plans` keyed by `CategoryPlan`, `upgrade`,
   optional `promo_label`) — the shape of `GET /api/payment/pricing`; grant attribute types.
-- `plan.ts` — added `DISCOUNTED_PLAN_PRICES` (premium 1299, pro 1799), `APPLE_DISCOUNTED_PRODUCT_IDS`
-  and `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`.
+- `plan.ts` — `APPLE_DISCOUNTED_PRODUCT_IDS` and `APPLE_DISCOUNTED_UPGRADE_PRODUCT_ID`. The
+  `PaymentPlans` catalogue takes its prices from the USD standard list.
 - `challenge.ts` — `ChallengeAttributes.pricing_tier`.
 
 ## Backend (`apps/backend/src`)
@@ -101,11 +130,10 @@ Pure pricing logic plus the one DB-backed resolver.
   arrive newest-start first, so the first trimmed non-empty `note` is the label.
 - `resolvePricingTier(userId, at = now)` — the `tier` of `resolvePricingOffer`; what every payment
   path uses.
-- `getPlanPrice(planId, tier)` — cents. `0` for `complimentary` and for unknown plans; the
-  `DISCOUNTED_PLAN_PRICES` entry for `discounted` (falling back to the catalogue price, which is what
-  keeps the Free plan at 0); otherwise the `PaymentPlans` price.
-- `getUpgradePrice(tier)` — Pro price minus Premium price for that tier.
-- `buildTierPricing(tier, promoLabel?)` — the `TierPricing` payload; `promo_label` is included only
+- `getPlanPrice(planId, tier, currency)` — cents, from `PLAN_PRICES`. `0` for `complimentary`, the
+  Free plan and unknown plans.
+- `getUpgradePrice(tier, currency)` — Pro price minus Premium price for that tier and currency.
+- `buildTierPricing(tier, currency, promoLabel?)` — the `TierPricing` payload; `promo_label` is included only
   when a label is passed. Apple product IDs come from
   `constants/plan.ts`: the standard set, the discounted set, or none for `complimentary` (so a
   comped iOS client has nothing to buy).
@@ -116,7 +144,6 @@ Pure pricing logic plus the one DB-backed resolver.
   `latest_receipt_info`. Which entry is honoured is decided by `applePurchase.service.ts`
   (`docs/features/challenge-payments.md` § *Choosing the receipt entry*). It does **not** consult the
   organizer's current tier — see *Edge cases*.
-- `PRICING_CURRENCY` — `'USD'`.
 
 ### `services/database.service/pricingTierGrant.service.ts`
 - `getActiveGrants(userId, at)` — two queries: the user's `grant_id`s from the join table, then
@@ -128,12 +155,12 @@ Pure pricing logic plus the one DB-backed resolver.
 - `deleteGrant`, `countUsersByIds` (used to reject unknown user IDs).
 
 ### `services/paymentIntent.service.ts`
-- `mintPaymentIntent(challenge, planId, amount)` — creates a PaymentIntent; shared with
+- `mintPaymentIntent(challenge, planId, amount, currency)` — creates a PaymentIntent; shared with
   `repricePlanChange`.
 - `cancelPaymentIntentQuietly(id)` — cancels an intent; a failure is logged, not thrown.
-- `syncPaymentIntent(challenge)` — the pay-time evaluation for Stripe. Resolves the organizer's tier
+- `syncPaymentIntent(challenge, currency)` — the pay-time evaluation for Stripe. Resolves the organizer's tier
   and price and returns a 409 error if nothing is owed. It returns the existing intent when that is
-  `succeeded`/`processing`, or when it has the right amount and is not `canceled`. Otherwise it
+  `succeeded`/`processing`, or when it has the right amount and currency and is not `canceled`. Otherwise it
   replaces it in an order that can never leave the challenge on a dead intent: mint the new one, then
   `swapChallengePaymentIntent` (an `UPDATE … WHERE payment_intent_id = <the one we read>`), and only
   then cancel the old one. If the swap matches no row, another request replaced the intent first: the
@@ -141,7 +168,7 @@ Pure pricing logic plus the one DB-backed resolver.
   requests cannot each hand out a payable intent.
 
 ### `services/challengePlan.service.ts`
-`repricePlanChange` prices the new plan at the organizer's tier and mints the new intent with
+`repricePlanChange` prices the new plan at the organizer's tier in the request's currency and mints the new intent with
 `mintPaymentIntent`. It does not cancel the old one: `updateChallenge` cancels it only after the new
 id has been saved. For a complimentary organizer it mints nothing and leaves the old intent in place;
 `syncPaymentIntent` corrects a stale intent if the organizer ever has to pay.
@@ -197,7 +224,8 @@ field **Offer Name**. Code, the API and backend error messages keep `grant` and 
   30 s and passes it to `grantStatus`, so a badge and its actions change when a grant starts or ends
   even though the refetched list is identical and would not re-render the table by itself.
 - `components/GrantFormModal.tsx` — create form (tier, selected users / all users, optional start,
-  duration in days or "No end date", note) and, when given a `grant`, an edit form with only the
+  duration in days or "No end date", note; the discounted option reads "half price" because the
+  amounts differ per currency) and, when given a `grant`, an edit form with only the
   user list (selected-users grants) and the note, both seeded from the grant. Saving an edit sends
   `note` always (trimmed; empty clears it) and `user_ids` only for a selected-users grant, because
   the API rejects `user_ids` on an all-users grant. A hint under the note follows the selected tier: shown in the app for `discounted`, internal only
@@ -218,7 +246,7 @@ field **Offer Name**. Code, the API and backend error messages keep `grant` and 
 ## Mobile (`apps/mobile/src`)
 
 - `services/payment.service.ts` — `getPricing()` (undefined on failure), `getClientSecret(challengeId)`
-  (now returns `{ client_secret, payment_intent_id }`), `activateComplimentary(challengeId, action)`.
+  (returns `{ client_secret, payment_intent_id, currency }`; the currency is passed to Google Pay), `activateComplimentary(challengeId, action)`.
 - `config/index.ts` — `APPLE_IAP_PLAN_BY_PRODUCT_ID` and `APPLE_IAP_UPGRADE_PRODUCT_IDS`
   (standard **and** discounted, for restore). Purchase screens never read product IDs from here;
   they take them from the server.
@@ -233,7 +261,7 @@ field **Offer Name**. Code, the API and backend error messages keep `grant` and 
     and `useApplePrices` and return `{ pricing, pricingFailed, reloadPricing, isComplimentary, sku,
     priceLabel, isPricePending }`. `priceLabel` is `"…"` while pricing is loading, `undefined` for a
     complimentary item or after a failure (**no price is rendered at all**), otherwise StoreKit's
-    label on iOS or `"$12.99 USD"` from the server price. `sku` is iOS-only.
+    label on iOS or `"$12.49 AUD"` from the server's price and currency (`serverPriceLabel`). `sku` is iOS-only.
 - `screens/create-challenge/ChoosePlan.tsx` — asks StoreKit for the server-chosen SKUs; paid cards
   show `"…"` until pricing arrives and hide the price (`PriceCard` `hidePrice`) for a complimentary
   user or when pricing could not be loaded. After a failure a "Prices could not be loaded. Tap to try
@@ -294,7 +322,7 @@ characters, later ones exactly 12. Dropping both is a separate decision.
   reject the build for IAPs they cannot locate. Do not run one while a build is in review.
 - **The discounted Apple products must exist and be approved before a `discounted` grant is
   created.** Until then StoreKit returns no product for those IDs and a discounted iOS organizer
-  cannot pay (the price stays `"…"`, then falls back to the USD figure, and purchase fails).
+  cannot pay (the price stays `"…"`, then falls back to the server's price, and purchase fails).
 - **Durations are exact:** "15 days" is 15 × 24 hours from the start, stored in UTC.
 - **No usage limit.** Within its window a grant covers every challenge the user creates.
 - **Not exact at the window edge.** Tier resolution and the write that follows are separate steps;
@@ -307,19 +335,22 @@ characters, later ones exactly 12. Dropping both is a separate decision.
 ## Client decisions (confirmed 2026-11-30)
 
 The client confirmed the proposal as sent: the admin-assigned tier approach and the names
-Standard / Discounted / Complimentary; the discounted prices ($12.99 / $17.99 / $4.99); limiting a
+Standard / Discounted / Complimentary; limiting a
 tier by **duration** (no cap on the number of challenges); and replacing promo codes with tiers on
 Android as well as iOS.
+
+On 2026-12-23 the client set the prices in *The three tiers* (lower than before, to favour adoption)
+and chose AUD for Australian users and USD for everyone else.
 
 ## Open questions
 
 1. **Promo code cut-off.** Are there distributed codes not yet redeemed? If so, convert the holders
    to a complimentary grant before deploying.
-2. **Discounted Apple products.** The IDs
-   `com.healthbingo.app.challenge.{premium,pro,upgrade_pro}_discounted` are this repo's proposal and
-   the products do not exist yet. Who creates them in App Store Connect is
-   `[UNKNOWN — needs verification]`. Their display names should stay neutral ("Premium Challenge"),
-   since the purchase sheet shows them.
+2. **Discounted Apple products.** Being created in App Store Connect as
+   `com.healthbingo.app.challenge.premium_2`, `….pro_2` and `….upgrade_pro_2`. App Store Connect
+   never releases the ID of a deleted product (`….premium_discounted` was lost that way on
+   2026-12-16): **never delete a product to correct it; edit it.** Display names stay neutral
+   ("Premium Challenge"), since the purchase sheet shows them.
 3. **Complimentary wording on iOS** — "Activate Challenge" / "Activate" with no price shown was not
    part of what the client reviewed; confirm before submitting for review.
 4. **Apple offer codes** as a future iOS alternative — `[UNKNOWN — needs verification]` whether they

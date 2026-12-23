@@ -13,7 +13,7 @@ Zustand stores or local React state.
 | `/login` | `Login.tsx` | `useAuth().login` | Operator login (only unprotected route). |
 | `/` | `UserManagement.tsx` (same as `/users`) | see `/users` | Landing after login. |
 | `/users` | `UserManagement.tsx` | `useUsers` + `userStore`, `CreateAdminModal`, `MarketingConsentCell`, `SortableTable` | List/search/paginate users; create admins; delete. Marketing column (with admin **Opt out**), consent filter and **Download email list** — `docs/features/user-auth.md` § *Marketing consent*. Two effects refetch: one on page/sort/`consentFilter`, one on a 500ms-debounced `searchTerm`. |
-| `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue; bar chart + tables. A payment outlives its user and its challenge (both are nullable in `types/revenue.ts`), so the payment-history table shows "Deleted user" / "-" for those. |
+| `/revenue` | `Revenue.tsx` | `useRevenue` + `utils/revenueFormatters`, `recharts` | Total + daily/weekly/monthly/date-range revenue, per currency (`CurrencyAmounts` lists the totals; a selector picks the chart/table currency when there are several); bar chart + tables. A payment outlives its user and its challenge (both are nullable in `types/revenue.ts`), so the payment-history table shows "Deleted user" / "-" for those. |
 | `/bingocards` | `BingoCardManagement.tsx` | `useBingoCards` + `bingoCardStore`, `CreateBingoCardModal`, `BingoCardItem` | CRUD bingo-card templates, filter by category. |
 | `/challenges` | `ChallengeManagement.tsx` | `useChallenges` (**local state**), `SortableTable` | List challenges, status transitions, start-next-week, delete. `SortableTable` sorts by reading `row[column.key]`, so a sortable column's `key` must be the row's field name (`starting_day_of_week`, `createdAt`). |
 | `/pricingtiers` | `PricingTiers.tsx` | `usePricingTiers` (TanStack Query), `GrantFormModal`, `UserPicker` | List/create/end/delete pricing tier grants; edit a grant's users and note. See `docs/features/pricing-tiers.md`. |
@@ -71,7 +71,7 @@ its store. **Architectural inconsistency:** `useUsers`/`useBingoCards` back onto
   and hands them to `downloadCsv`; a failure lands in the store's `error`.
 
 ## Utils (`src/utils`)
-- `revenueFormatters.ts` — formatting helpers for the Revenue page.
+- `revenueFormatters.ts` — date labels for the Revenue page and `formatMoney(cents, currency)` (`"$24.99 AUD"`).
 - `csv.ts` — `toCsv(rows)` quotes every cell, doubles embedded quotes, and prefixes `'` to a cell
   starting with `=`, `+`, `-`, `@`, tab or CR so a spreadsheet cannot run it as a formula (names are
   user-supplied). `downloadCsv(filename, rows)` prepends a UTF-8 BOM (so Excel reads accented names),
@@ -80,7 +80,7 @@ its store. **Architectural inconsistency:** `useUsers`/`useBingoCards` back onto
 - `usePricingTiers.ts` — `useQuery` for the grant list plus create/update/delete mutations that invalidate it; exports `grantStatus(grant)` (`scheduled`/`active`/`ended`).
 - `useBlogPosts.ts` — `useQuery` for the post list plus create/update/delete mutations that invalidate it; also exports `useWebsiteUpdate`. Detail in `docs/features/blog.md`.
 - `useChallenges.ts` — local state; two effects refetch on page/status change and on a 500ms-debounced `searchTerm`; exposes `startNextWeek`/`deleteChallenge`/`updateChallengeStatus` (each refetches).
-- `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range.
+- `useRevenue.ts` — local state; loads total once, then daily/weekly/monthly on `period` change; `fetchRevenueByDateRange` for the custom range. `currencies` comes from the totals; `currency` is the selected one (first by default) and the period rows are returned filtered to it.
 - `useTheme.ts` — wraps `themeStore`. `use-toast.ts` / `use-mobile.tsx` — stock shadcn hooks (kebab-case by shadcn convention).
 
 ## Types (`src/types/`)

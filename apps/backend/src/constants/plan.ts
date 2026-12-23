@@ -7,7 +7,7 @@ import {
   APPLE_UPGRADE_PRODUCT_ID as DEFAULT_APPLE_UPGRADE_PRODUCT_ID,
 } from '../interfaces';
 
-export { DISCOUNTED_PLAN_PRICES, PaymentPlans } from '../interfaces';
+export { PaymentPlans } from '../interfaces';
 
 // Apple IAP product IDs (iOS only). Canonical defaults live in @healthbingo/domain;
 // the backend layers env overrides on top so deployments can point at different

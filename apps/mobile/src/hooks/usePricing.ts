@@ -1,5 +1,6 @@
 import {
   CategoryPlan,
+  DEFAULT_CURRENCY,
   PricedItem,
   PricingTier,
   TierPricing,
@@ -18,8 +19,8 @@ const RETRY_DELAYS_MS = [1000, 3000];
 const wait = (ms: number) =>
   new Promise<void>(resolve => setTimeout(resolve, ms));
 
-export const usdPriceLabel = (cents: number) =>
-  `$${(cents / 100).toFixed(2)} USD`;
+export const serverPriceLabel = (cents: number, currency: string) =>
+  `$${(cents / 100).toFixed(2)} ${currency}`;
 
 // See docs/features/pricing-tiers.md § "Mobile".
 export const usePricing = (enabled: boolean = true) => {
@@ -79,7 +80,11 @@ const useItemPrice = (
 
   let priceLabel: string | undefined;
   if (pricing && !isComplimentary) {
-    priceLabel = storePrice ?? usdPriceLabel(item?.price ?? catalogPrice);
+    priceLabel =
+      storePrice ??
+      (item
+        ? serverPriceLabel(item.price, pricing.currency)
+        : serverPriceLabel(catalogPrice, DEFAULT_CURRENCY));
   } else if (!pricing && !failed) {
     priceLabel = PENDING_PRICE_LABEL;
   }

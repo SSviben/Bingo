@@ -59,7 +59,10 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
   } = useUpgradePrice(visible);
   const [priceAmount, priceCurrency] = splitPriceLabel(priceLabel ?? '');
 
-  const initializePaymentSheet = async (clientSecret: string) => {
+  const initializePaymentSheet = async (
+    clientSecret: string,
+    currencyCode: string
+  ) => {
     const { error } = await initPaymentSheet({
       merchantDisplayName: 'Health Bingo',
       paymentIntentClientSecret: clientSecret,
@@ -68,7 +71,7 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
       googlePay: {
         merchantCountryCode: 'AU',
         testEnv: __DEV__,
-        currencyCode: 'usd',
+        currencyCode,
       },
     });
 
@@ -135,11 +138,13 @@ export const UpgradeToProModal: React.FC<UpgradeToProModalProps> = ({
         return;
       }
 
-      const { payment_intent_id, client_secret } = await upgradeChallengeToPro(
-        selectedChallenge.id
-      );
+      const { payment_intent_id, client_secret, currency } =
+        await upgradeChallengeToPro(selectedChallenge.id);
 
-      const isInitialized = await initializePaymentSheet(client_secret);
+      const isInitialized = await initializePaymentSheet(
+        client_secret,
+        currency
+      );
       if (!isInitialized) {
         setIsProcessing(false);
         return;

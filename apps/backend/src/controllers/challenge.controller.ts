@@ -49,12 +49,12 @@ import { cancelPaymentIntentQuietly } from '../services/paymentIntent.service';
 import {
   getPlanPrice,
   getUpgradePrice,
-  PRICING_CURRENCY,
   resolvePricingTier,
 } from '../services/pricingTier.service';
 import { stripeService } from '../services/stripe.service';
 import { postWeighInPromptIfDue } from '../services/systemMessage.service';
 import { getTodayDayOfWeek } from '../utils/date';
+import { requestCurrency } from '../utils/currency';
 import { AppError } from '../utils/error';
 import { generateCode, shuffleArray } from '../utils/random';
 
@@ -288,13 +288,14 @@ export const createChallenge = async (
     const pricingTier = isPaidPlan
       ? await resolvePricingTier(user?.id || '')
       : PricingTier.STANDARD;
-    const price = getPlanPrice(plan.id, pricingTier);
+    const currency = requestCurrency(req);
+    const price = getPlanPrice(plan.id, pricingTier, currency);
 
     let paymentIntent = undefined;
     if (price > 0) {
       paymentIntent = await stripeService.createPaymentIntent({
         amount: price,
-        currency: plan.currency,
+        currency,
         user_id: req.user?.id || '',
         metadata: {
           planType: challengeData.plan,
@@ -471,7 +472,11 @@ export const updateChallenge = async (
     let supersededIntentId: string | undefined;
 
     if (updateData.plan !== undefined && updateData.plan !== challenge.plan) {
-      const repriced = await repricePlanChange(challenge, updateData.plan);
+      const repriced = await repricePlanChange(
+        challenge,
+        updateData.plan,
+        requestCurrency(req)
+      );
 
       if (repriced.error) {
         return next(repriced.error);
@@ -599,8 +604,10 @@ export const upgradeChallengeToPro = async (
       );
     }
 
+    const currency = requestCurrency(req);
     const upgradeCost = getUpgradePrice(
-      await resolvePricingTier(challenge.organizer_id)
+      await resolvePricingTier(challenge.organizer_id),
+      currency
     );
 
     if (upgradeCost <= 0) {
@@ -611,7 +618,7 @@ export const upgradeChallengeToPro = async (
 
     const paymentIntent = await stripeService.createPaymentIntent({
       amount: upgradeCost,
-      currency: PRICING_CURRENCY,
+      currency,
       user_id: user?.id || '',
       metadata: {
         planType: CategoryPlan.PRO,
@@ -626,7 +633,7 @@ export const upgradeChallengeToPro = async (
         payment_intent_id: paymentIntent.payment_intent_id,
         client_secret: paymentIntent.client_secret,
         amount: upgradeCost,
-        currency: PRICING_CURRENCY,
+        currency,
       },
     });
   } catch (error) {

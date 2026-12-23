@@ -45,6 +45,11 @@ one, so the organizer cannot settle the *original* amount and activate on the *n
 `docs/api.md` for the status codes.
 
 ## Revenue reporting
+**Amounts are never added across currencies.** `revenue.service.ts` groups every sum by
+`UPPER(currency)`: `total` and `range` return one `{ currency, revenue }` per currency, and `daily` /
+`weekly` / `monthly` return one row per period **and** currency. The admin page lists each currency's
+total and shows a currency selector for the chart and table once there is more than one.
+
 The admin dashboard's revenue endpoints aggregate `payments` rows filtered to
 `status: 'succeeded'` **and** `type IN REVENUE_PAYMENT_TYPES` — `charge.succeeded`,
 `apple_iap.purchase`, `apple_iap.upgrade`. Two traps this encodes:
@@ -247,7 +252,7 @@ The plan catalogue (`PaymentPlans`) and the **canonical** Apple IAP product-ID d
   restore-purchase matching.
 
 ## Displayed price on iOS uses Apple's StoreKit price, not the USD catalogue
-`PaymentPlans` prices are always `'USD'` cents — that's what Stripe charges on Android, but it is
+The server's prices (`PLAN_PRICES`) are what Stripe charges on Android, but they are
 **not** what Apple actually charges, since each product's real price is set by a price tier in App
 Store Connect and converted to the buyer's storefront currency by Apple. Showing the raw catalogue
 figure on iOS let the in-app price (e.g. "$24.99") visibly disagree with the price StoreKit's own
@@ -257,7 +262,7 @@ cause of purchase abandonment.
 Fixed by fetching each product's `localizedPrice` from `react-native-iap`'s `getProducts` (wrapped as
 `iap.service.ts`'s `getProductList`) via the `useApplePrices(skus)` hook (`hooks/useApplePrices.ts`),
 which returns `{ prices: { [sku]: localizedPrice }, failed }` — iOS only; on Android `prices` stays
-empty and `failed` false, since the server's USD price is correct there (Stripe is the actual
+empty and `failed` false, since the server's price is correct there (Stripe is the actual
 charge). Four call sites: `ChoosePlan.tsx`'s `PriceCard`s (Premium **and** Pro, the first prices a
 user sees, one `useApplePrices` call over the SKUs the server returned for this user), and
 `PayChallenge.tsx`, `PaymentModal.tsx` and `UpgradeToProModal.tsx` through `usePlanPrice` /
@@ -315,10 +320,9 @@ on the plan screen". Two guards now:
 
 Do not call `react-native-iap`'s `getProducts` directly anywhere else — go through `getProductList`.
 
-**Android shows USD on purpose.** Stripe charges the `PaymentPlans` USD amount, so the USD figure is
-the real charge; a local-currency figure there would be an estimate that disagrees with the Stripe
-sheet. Local pricing on Android needs a product decision first (per-currency Stripe prices or
-conversion) — it is not a display fix.
+**Android shows the server's price in the user's currency.** Stripe charges exactly that amount and
+currency, so the label always matches the payment sheet. How the currency is chosen:
+`docs/features/pricing-tiers.md` § *Currency*.
 
 **On the iOS Simulator, StoreKit never returns products** unless a StoreKit Configuration file is
 attached to the run scheme — there is none in `ios/` today, so a simulator run shows `"…"` for ~5.5 s

@@ -1,5 +1,6 @@
 import { revenueService } from '@/services/revenueService';
 import {
+  CurrencyRevenue,
   RevenuePeriod,
   TotalRevenue,
   DailyRevenue,
@@ -11,7 +12,8 @@ import { useState, useEffect } from 'react';
 
 export const useRevenue = () => {
   const [period, setPeriod] = useState<RevenuePeriod>('daily');
-  const [totalRevenue, setTotalRevenue] = useState<number>(0);
+  const [totalRevenue, setTotalRevenue] = useState<CurrencyRevenue[]>([]);
+  const [selectedCurrency, setCurrency] = useState<string | null>(null);
   const [dailyRevenue, setDailyRevenue] = useState<DailyRevenue[]>([]);
   const [weeklyRevenue, setWeeklyRevenue] = useState<WeeklyRevenue[]>([]);
   const [monthlyRevenue, setMonthlyRevenue] = useState<MonthlyRevenue[]>([]);
@@ -106,13 +108,20 @@ export const useRevenue = () => {
     }
   }, [period]);
 
+  const currencies = totalRevenue.map(item => item.currency);
+  const currency = selectedCurrency ?? currencies[0] ?? 'USD';
+  const inCurrency = (item: CurrencyRevenue) => item.currency === currency;
+
   return {
+    currencies,
+    currency,
+    setCurrency,
     period,
     setPeriod,
     totalRevenue,
-    dailyRevenue,
-    weeklyRevenue,
-    monthlyRevenue,
+    dailyRevenue: dailyRevenue.filter(inCurrency),
+    weeklyRevenue: weeklyRevenue.filter(inCurrency),
+    monthlyRevenue: monthlyRevenue.filter(inCurrency),
     dateRangeRevenue,
     startDate,
     setStartDate,
